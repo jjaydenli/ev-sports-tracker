@@ -12,7 +12,7 @@ export const LOCAL_TIP =
   "Local board: shows the last ./ev run in this checkout. Refresh runs ./ev --top-n all " +
   "once; Auto-refresh reruns it until you press Stop or the time it shows. " +
   "Terminal runs show up on their own.";
-const LOCAL_POLL_MS = 5_000;
+export const LOCAL_POLL_MS = 5_000;
 
 type RunState = {
   running: boolean;
@@ -126,6 +126,8 @@ export function useLocalRun(enabled: boolean): LocalRun | null {
 
   useEffect(() => {
     if (!enabled || shutDown) return;
+    // A false positive: poll sets state only once its fetch resolves, never synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     poll();
     const timer = setInterval(poll, LOCAL_POLL_MS);
     return () => clearInterval(timer);

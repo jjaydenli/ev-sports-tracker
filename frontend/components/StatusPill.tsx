@@ -1,9 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 import { InfoTip } from "@/components/InfoTip";
-import { LOCAL_TIP, LocalBar, localPillState, useLocalRun } from "@/components/LocalRunControls";
+import {
+  LOCAL_POLL_MS,
+  LOCAL_TIP,
+  LocalBar,
+  localPillState,
+  useLocalRun,
+} from "@/components/LocalRunControls";
 import {
   type Board,
   type LatestRun,
@@ -78,6 +84,25 @@ export function pillState(
 }
 
 /**
+ * The time, floored to `everyMs` so it holds still between ticks; null on the server and in
+ * the hydrating render, so the first client render matches the cached HTML.
+ */
+function useNow(everyMs: number): number | null {
+  const subscribe = useCallback(
+    (tick: () => void) => {
+      const timer = setInterval(tick, everyMs);
+      return () => clearInterval(timer);
+    },
+    [everyMs],
+  );
+  return useSyncExternalStore(
+    subscribe,
+    () => Math.floor(Date.now() / everyMs) * everyMs,
+    () => null,
+  );
+}
+
+/**
  * Client component so the relative age stays current inside cached HTML. The server
  * render (and the first client render, to match it) shows the absolute time only. `local`
  * (the page's `isLocalBoard()`) puts the pill in the local board's row of run controls and
@@ -92,16 +117,12 @@ export function StatusPill({
   board: Board | null;
   local: boolean;
 }) {
-  const [nowMs, setNowMs] = useState<number | null>(null);
-  useEffect(() => {
-    setNowMs(Date.now());
-    const timer = setInterval(() => setNowMs(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, []);
-
+  // The local board re-checks its auto-refresh end as often as it polls.
+  const nowMs = useNow(isLocal ? LOCAL_POLL_MS : 60_000);
   const local = useLocalRun(isLocal);
   const { tone, text } =
-    (local && localPillState(local, board, Date.now())) ?? pillState(run, board, nowMs, isLocal);
+    (local && nowMs !== null ? localPillState(local, board, nowMs) : null) ??
+    pillState(run, board, nowMs, isLocal);
   const pill = (
     <p className={`pill pill-${tone}`} role="status">
       <span className="pill-dot" aria-hidden="true" />

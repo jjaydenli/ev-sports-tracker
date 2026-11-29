@@ -12,7 +12,7 @@ export const LOCAL_TIP =
   "Local board: shows the last ./ev run in this checkout. Refresh runs ./ev --top-n all " +
   "once; Auto-refresh reruns it until you press Stop or the time it shows. " +
   "Terminal runs show up on their own.";
-const LOCAL_POLL_MS = 5_000;
+export const LOCAL_POLL_MS = 5_000;
 
 type RunState = {
   running: boolean;

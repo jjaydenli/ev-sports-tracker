@@ -110,7 +110,7 @@ describe("universal search", () => {
   });
 
   it("runs within the picked filters, and a chip never anchors", () => {
-    const dalNba: Filters = { ...NO_FILTERS, team: new Set(["NBA|DAL"]) };
+    const dalNba: Filters = { ...NO_FILTERS, team: { except: false, set: new Set(["NBA|DAL"]) } };
     // "bkn" matches only the DAL players' opponent, and the chip is not a word.
     expect(found("bkn", dalNba)).toEqual([]);
     expect(found("kyrie", dalNba)).toEqual(["kyriePts", "kyriePr", "kyrieDd"]);

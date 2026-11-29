@@ -28,18 +28,29 @@ export function ChipRow({
   filtersButtonRef: RefObject<HTMLButtonElement | null>;
 }) {
   /** Chip ids in the order they were added; a chip that goes keeps no place. */
-  const order = useRef<string[]>([]);
+  const [order, setOrder] = useState<string[]>([]);
   const rowRef = useRef<HTMLDivElement>(null);
   /** The chip position to focus once a removal has re-rendered the row. */
   const focusAt = useRef<number | null>(null);
-  /** Chips playing their exit, then the change to apply and the position to focus. */
+  /**
+   * Chips playing their exit, then the change to apply and the position to focus. The change
+   * waits for the exit: re-rendering the board mid-exit stalls it. The row draws from `was`
+   * meanwhile, so a refresh can't take a leaving chip away before its exit ends. `empties`
+   * means the whole row leaves as one.
+   */
   const [leaving, setLeaving] = useState<{
     ids: string[];
+    was: Chip[];
     change: Partial<Filters>;
     at: number;
+    empties: boolean;
   } | null>(null);
   const leave = (ids: string[], change: Partial<Filters>, at: number) => {
-    if (!leaving) setLeaving({ ids, change, at });
+    if (leaving) return;
+    const empties = ids.length === chips.length;
+    const row = rowRef.current;
+    if (empties && row) row.style.setProperty("--h", `${row.offsetHeight}px`);
+    setLeaving({ ids, was: chips, change, at, empties });
   };
   /** Where each chip (and Clear all) sat before a removal, so the rest slide into the gap. */
   const before = useRef<Map<Element, DOMRect> | null>(null);
@@ -75,16 +86,16 @@ export function ChipRow({
 
   const current = activePicks(options, filters);
   const ids = current.map((chip) => chip.id);
-  order.current = [
-    ...order.current.filter((id) => ids.includes(id)),
-    ...ids.filter((id) => !order.current.includes(id)),
+  // Adjusted while rendering, React's pattern for state that follows its inputs.
+  const next = [
+    ...order.filter((id) => ids.includes(id)),
+    ...ids.filter((id) => !order.includes(id)),
   ];
-  const chips = order.current.map((id) => current.find((chip) => chip.id === id) as Chip);
+  if (next.length !== order.length || next.some((id, i) => id !== order[i])) setOrder(next);
+  const chips = next.map((id) => current.find((chip) => chip.id === id) as Chip);
 
   // After a chip goes, focus the one that took its place (or the new last one).
   useEffect(() => {
-    // A refresh took the leaving chip away before its exit ended: apply its change now.
-    if (leaving && !ids.includes(leaving.ids[0])) return gone();
     const at = focusAt.current;
     if (at === null) return;
     focusAt.current = null;
@@ -93,15 +104,23 @@ export function ChipRow({
     else filtersButtonRef.current?.focus();
   });
 
-  if (!chips.length) return null;
+  const shown = leaving?.was ?? chips;
+  if (!shown.length) return null;
 
   return (
-    <div className="chips" role="group" aria-label="Picked filters" ref={rowRef}>
-      {chips.map((chip, i) => (
+    <div
+      className={leaving?.empties ? "chips leaving" : "chips"}
+      role="group"
+      aria-label="Picked filters"
+      ref={rowRef}
+      onAnimationEnd={(event) => {
+        if (event.target === event.currentTarget && leaving?.empties) gone();
+      }}
+    >
+      {shown.map((chip, i) => (
         <span
           key={chip.id}
-          title={chip.title}
-          className={leaving?.ids.includes(chip.id) ? "chip leaving" : "chip"}
+          className={!leaving?.empties && leaving?.ids.includes(chip.id) ? "chip leaving" : "chip"}
           onAnimationEnd={(event) => {
             if (event.animationName === "shrink" && chip.id === leaving?.ids[0]) gone();
           }}

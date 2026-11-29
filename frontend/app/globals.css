@@ -554,6 +554,54 @@ button {
   text-align: center;
 }
 
+/* A hidden bold copy of the label holds its pressed width, so pressing never shifts a neighbour. */
+.fcat .fl {
+  display: inline-grid;
+}
+
+.fcat .fl::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+/* The tab and its clear ×, siblings: the × sits over the tab's right edge, which makes room for it. */
+.fcatw {
+  position: relative;
+  display: flex;
+}
+
+.fcatw .fcat {
+  flex: 1;
+}
+
+.fcatw:has(.fx) .fcat {
+  padding-right: 34px;
+}
+
+.fx {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.fx:hover {
+  color: var(--fg);
+}
+
 .fpanel {
   display: flex;
   flex-direction: column;
@@ -572,6 +620,10 @@ button {
   justify-content: space-between;
   padding: 8px 12px;
   border-top: 1px solid var(--sep);
+}
+
+.ffoot .link {
+  min-height: 32px;
 }
 
 .ffoot .link.idle {
@@ -620,10 +672,10 @@ button {
   overflow: auto;
 }
 
-/* league tag | name | count | check circle */
+/* name | count | check circle */
 .opt {
   display: grid;
-  grid-template-columns: 34px 1fr auto 20px;
+  grid-template-columns: 1fr auto 20px;
   align-items: center;
   gap: 8px;
   width: 100%;
@@ -638,11 +690,12 @@ button {
   cursor: pointer;
 }
 
-.opt.notag {
-  grid-template-columns: 1fr auto 20px;
+/* The All row has no count: the footer's "Show N props" carries the total. */
+.opt.allrow {
+  grid-template-columns: 1fr 20px;
 }
 
-.lhead ~ .opt.notag {
+.lhead ~ .opt {
   padding-left: 28px;
 }
 
@@ -656,15 +709,8 @@ button {
   outline-offset: -2px;
 }
 
-.opt[aria-pressed="true"] {
+.opt[aria-checked="true"] {
   background: var(--accent-soft);
-}
-
-.opt .tag {
-  font-size: var(--fs-xs);
-  font-weight: 700;
-  letter-spacing: 0.03em;
-  color: var(--muted);
 }
 
 .opt .nm {
@@ -674,8 +720,58 @@ button {
   font-weight: 500;
 }
 
-.opt[aria-pressed="true"] .nm {
+.opt[aria-checked="true"] .nm {
   font-weight: 600;
+}
+
+/* Hide mode: a picked row is one the board leaves out. Its name steps back, struck through (not
+   its LIVE tag), and its tick is an ×. */
+.opts.hide .opt[aria-checked="true"] .nm {
+  color: var(--muted);
+}
+
+.opts.hide .opt[aria-checked="true"] :is(.nt, .code) {
+  text-decoration: line-through;
+}
+
+/* Show / Hide: the tab's mode, disabled while the tab is on All. */
+.fmode {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.fmode button {
+  flex: 1;
+  min-height: 30px;
+  border: 0;
+  border-radius: calc(var(--r-md) - 2px);
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.fmode button:hover {
+  color: var(--fg);
+}
+
+.fmode button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* On All there is nothing to show or hide yet. */
+.fmode button:disabled {
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 0.5;
+  cursor: default;
 }
 
 .opt .live {
@@ -703,14 +799,89 @@ button {
   display: none;
 }
 
-.opt[aria-pressed="true"] .tick {
+.opt[aria-checked="true"] .tick {
   border-color: var(--focus);
   background: var(--focus);
   color: var(--bg);
 }
 
-.opt[aria-pressed="true"] .tick svg {
+/* Mixed: the All row once something is picked. An unfilled ring with a dash, so it reads as
+   "some picked" rather than on. */
+.opt[aria-checked="mixed"] .tick {
+  border-color: var(--focus);
+  color: var(--focus);
+}
+
+.opt:is([aria-checked="true"], [aria-checked="mixed"]) .tick svg {
   display: block;
+}
+
+/* Leagues as tiles: a circle over the name and count. Picked = a ring with a gap and a bold
+   name; a league with no props is greyed in place. */
+.ltiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px 8px;
+  padding: 16px 0 8px;
+}
+
+.opt.ltile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  text-align: center;
+}
+
+.opt.ltile[aria-checked="true"] {
+  background: none;
+}
+
+.ltile .disc {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--fg);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  transition: box-shadow var(--t-quick);
+}
+
+.ltile .disc img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.ltile[aria-checked="true"] .disc {
+  box-shadow: 0 0 0 3px var(--row), 0 0 0 4.5px var(--accent);
+}
+
+.ltile:disabled {
+  cursor: default;
+}
+
+.ltile:disabled:hover {
+  background: none;
+}
+
+.ltile:disabled .disc {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.ltile:disabled .nm,
+.ltile:disabled .n {
+  color: var(--muted);
+  opacity: 0.7;
 }
 
 /* A league heading on a multi-league board; folds its choices away. */
@@ -746,8 +917,12 @@ button {
   transform: rotate(-90deg);
 }
 
-.lhead .lsum {
+.lhead .lpick {
   margin-left: auto;
+}
+
+.lhead .lsum,
+.lhead .lpick {
   font-weight: 400;
   letter-spacing: 0;
   color: var(--muted);
@@ -816,13 +991,16 @@ button {
     flex-direction: row;
     gap: 6px;
     overflow-x: auto;
-    padding: 4px 12px 8px;
+    padding: 4px 8px 8px;
     border-right: 0;
     border-bottom: 1px solid var(--sep);
   }
 
-  .fcat {
+  .fcatw {
     flex: none;
+  }
+
+  .fcat {
     gap: 8px;
     min-height: 40px;
     border: 1px solid var(--border);
@@ -1066,10 +1244,6 @@ body:has([aria-modal="true"]) .sbox .skey {
 
 .chip button:hover {
   color: var(--fg);
-}
-
-.opt.picked .tick svg {
-  display: block;
 }
 
 .opt .code {
@@ -1556,11 +1730,11 @@ table.board {
 }
 
 @keyframes drop {
-  from { opacity: 0; translate: 0 calc(-1 * var(--rise)); }
+  from { opacity: 0; translate: 0 calc(-1 * var(--rise)); scale: var(--pop-scale, 1); }
 }
 
 @keyframes drop-out {
-  to { opacity: 0; translate: 0 calc(-1 * var(--rise)); }
+  to { opacity: 0; translate: 0 calc(-1 * var(--rise)); scale: var(--pop-scale, 1); }
 }
 
 @keyframes fade {
@@ -1587,14 +1761,18 @@ table.board {
     border-color var(--t-quick), box-shadow var(--t-quick);
 }
 
-/* Overlays: the Filters popup drops in from its button (a sheet rises on phones). */
-.fpop { animation: drop var(--t-open) var(--ease-open); }
+/* Overlays: the Filters popup drops in and grows from its button (a sheet rises on phones). */
+.fpop {
+  --pop-scale: 0.97;
+  transform-origin: top left;
+  animation: drop var(--t-open) var(--ease-open);
+}
 .fpop.closing { animation: drop-out var(--t-close) var(--ease-close) forwards; }
 .scrim { animation: fade var(--t-open) var(--ease-open); }
 .scrim.closing { animation: fade-out var(--t-close) var(--ease-close) forwards; }
 
 @media (max-width: 720px) {
-  .fpop { --rise: -24px; }
+  .fpop { --rise: -24px; --pop-scale: 1; }
 }
 
 /* Shut down's dialog: fades and settles in, and back out, with its backdrop. */
@@ -1628,9 +1806,32 @@ table.board {
 .opt.unfold { animation: fade var(--t-open) var(--ease-open); }
 .chip { animation: grow var(--t-open) var(--ease-open); }
 
-/* A removed chip is the one in-page close with motion: short, then the chips after it slide
-   into the gap (ChipRow, on --t-open). */
+/* The chip row holds the only in-page closes with motion. A removed chip: short, then the
+   chips after it slide into the gap (ChipRow, on --t-open). */
 .chip.leaving {
   animation: shrink calc(var(--t-close) * 0.75) var(--ease-close) forwards;
   pointer-events: none;
 }
+
+/* Emptying the row (Clear all, or the last chip's ×) fades it while its height (--h, set by
+   ChipRow) collapses, so the board below slides up instead of snapping. As short as a chip's
+   exit, since the board only updates once the row is gone. */
+.chips.leaving {
+  overflow: hidden;
+  animation: collapse calc(var(--t-close) * 0.75) var(--ease-open) forwards;
+  pointer-events: none;
+}
+@keyframes collapse {
+  from { height: var(--h); }
+  to { height: 0; margin-top: 0; margin-bottom: 0; opacity: 0; }
+}
+
+/* A tick (or the All row's dash) draws its stroke; unticking is instant. */
+.tick path { stroke-dasharray: 1 2; }
+.opt:is([aria-checked="true"], [aria-checked="mixed"]) .tick path {
+  animation: draw var(--t-quick) var(--ease-open) backwards;
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+

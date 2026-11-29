@@ -453,10 +453,15 @@ export function BoardTable({ rows, teamNames }: { rows: BoardRow[]; teamNames: T
     return <p className="empty">No props on the board.</p>;
   }
 
-  // Any filter or sort change goes back to the first page.
+  // Any filter or sort change goes back to the first page, scrolled to its top: left where it
+  // was, the shorter table would snap to wherever its new end falls.
+  const firstPage = () => {
+    setShownCount(PAGE_SIZE);
+    gridRef.current?.scrollTo({ top: 0 });
+  };
   const changeFilters = (change: Partial<Filters>) => {
     setFilters((current) => ({ ...current, ...change }));
-    setShownCount(PAGE_SIZE);
+    firstPage();
   };
   // The zero-result row's buttons vanish with it, so focus goes to what each one cleared.
   const clearPicks = () => {
@@ -475,7 +480,7 @@ export function BoardTable({ rows, teamNames }: { rows: BoardRow[]; teamNames: T
         ? { key, dir: current.dir === 1 ? -1 : 1 }
         : { key, dir: key === "player" ? 1 : -1 },
     );
-    setShownCount(PAGE_SIZE);
+    firstPage();
   };
 
   const visible = matching.slice(0, shownCount);

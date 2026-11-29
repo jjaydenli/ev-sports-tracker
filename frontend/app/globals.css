@@ -554,6 +554,54 @@ button {
   text-align: center;
 }
 
+/* A hidden bold copy of the label holds its pressed width, so pressing never shifts a neighbour. */
+.fcat .fl {
+  display: inline-grid;
+}
+
+.fcat .fl::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
+/* The tab and its clear ×, siblings: the × sits over the tab's right edge, which makes room for it. */
+.fcatw {
+  position: relative;
+  display: flex;
+}
+
+.fcatw .fcat {
+  flex: 1;
+}
+
+.fcatw:has(.fx) .fcat {
+  padding-right: 34px;
+}
+
+.fx {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-lg);
+  line-height: 1;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.fx:hover {
+  color: var(--fg);
+}
+
 .fpanel {
   display: flex;
   flex-direction: column;
@@ -572,6 +620,10 @@ button {
   justify-content: space-between;
   padding: 8px 12px;
   border-top: 1px solid var(--sep);
+}
+
+.ffoot .link {
+  min-height: 32px;
 }
 
 .ffoot .link.idle {
@@ -656,7 +708,7 @@ button {
   outline-offset: -2px;
 }
 
-.opt[aria-pressed="true"] {
+.opt[aria-checked="true"] {
   background: var(--accent-soft);
 }
 
@@ -674,8 +726,58 @@ button {
   font-weight: 500;
 }
 
-.opt[aria-pressed="true"] .nm {
+.opt[aria-checked="true"] .nm {
   font-weight: 600;
+}
+
+/* Hide mode: a picked row is one the board leaves out. Its name steps back, struck through (not
+   its LIVE tag), and its tick is an ×. */
+.opts.hide .opt[aria-checked="true"] .nm {
+  color: var(--muted);
+}
+
+.opts.hide .opt[aria-checked="true"] :is(.nt, .code) {
+  text-decoration: line-through;
+}
+
+/* Show / Hide: the tab's mode, disabled while the tab is on All. */
+.fmode {
+  display: flex;
+  gap: 2px;
+  margin: 0 0 6px;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+}
+
+.fmode button {
+  flex: 1;
+  min-height: 30px;
+  border: 0;
+  border-radius: calc(var(--r-md) - 2px);
+  background: none;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  cursor: pointer;
+}
+
+.fmode button:hover {
+  color: var(--fg);
+}
+
+.fmode button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--fg);
+  font-weight: 600;
+}
+
+/* On All there is nothing to show or hide yet. */
+.fmode button:disabled {
+  background: none;
+  color: var(--muted);
+  font-weight: 400;
+  opacity: 0.5;
+  cursor: default;
 }
 
 .opt .live {
@@ -703,13 +805,20 @@ button {
   display: none;
 }
 
-.opt[aria-pressed="true"] .tick {
+.opt[aria-checked="true"] .tick {
   border-color: var(--focus);
   background: var(--focus);
   color: var(--bg);
 }
 
-.opt[aria-pressed="true"] .tick svg {
+/* Mixed: the All row once something is picked. An unfilled ring with a dash, so it reads as
+   "some picked" rather than on. */
+.opt[aria-checked="mixed"] .tick {
+  border-color: var(--focus);
+  color: var(--focus);
+}
+
+.opt:is([aria-checked="true"], [aria-checked="mixed"]) .tick svg {
   display: block;
 }
 
@@ -816,13 +925,16 @@ button {
     flex-direction: row;
     gap: 6px;
     overflow-x: auto;
-    padding: 4px 12px 8px;
+    padding: 4px 8px 8px;
     border-right: 0;
     border-bottom: 1px solid var(--sep);
   }
 
-  .fcat {
+  .fcatw {
     flex: none;
+  }
+
+  .fcat {
     gap: 8px;
     min-height: 40px;
     border: 1px solid var(--border);
@@ -1066,10 +1178,6 @@ body:has([aria-modal="true"]) .sbox .skey {
 
 .chip button:hover {
   color: var(--fg);
-}
-
-.opt.picked .tick svg {
-  display: block;
 }
 
 .opt .code {

@@ -12,17 +12,21 @@ import {
 
 import { Chevron, Magnifier, Sliders, Tick } from "@/components/icons";
 import {
+  ALL,
   allLabel,
+  allState,
+  available,
   FACET_KEYS,
+  flip,
   FACETS,
   type FacetKey,
   type Filters,
-  available,
   type MenuOption,
-  NONE,
   NO_PICKS,
   pickCount,
+  picked,
   popupMatches,
+  tick,
   unscoped,
 } from "@/lib/filters";
 import { isSlashShortcut } from "@/lib/keys";
@@ -66,8 +70,9 @@ export function FiltersPopup({
   const popId = useId();
 
   const facet = FACETS[cat];
-  const picked = filters[cat];
+  const pick = filters[cat];
   const total = pickCount(filters);
+  const mixed = allState(pick) === "mixed";
   const text = filters.text.trim();
 
   /** Set while the popup plays its way out; it unmounts when that ends. */
@@ -125,8 +130,7 @@ export function FiltersPopup({
   };
 
   const toggle = (o: MenuOption) => {
-    const next = new Set(picked);
-    if (!next.delete(o.value)) next.add(o.value);
+    const next = tick(pick, o.value);
     // Unpicked with nothing left, the row leaves the list under the focus: move focus first.
     if (!available(o, next)) focusList();
     onChange({ [cat]: next });
@@ -134,7 +138,7 @@ export function FiltersPopup({
 
   const needle = query.trim().toLowerCase();
   // Only what still has props under the other picks (plus what is picked), narrowed by the search.
-  const fits = options[cat].filter((o) => available(o, picked));
+  const fits = options[cat].filter((o) => available(o, pick));
   const list = needle ? fits.filter((o) => popupMatches(o, needle)) : fits;
   // Search words that only match what the other picks have filtered out.
   const hiddenHit = needle && !list.length && options[cat].some((o) => popupMatches(o, needle));
@@ -144,7 +148,7 @@ export function FiltersPopup({
     foldState[cat] ??
     new Set(
       sectionLeagues.filter(
-        (lg) => !options[cat].some((o) => o.league === lg && picked.has(o.value)),
+        (lg) => !options[cat].some((o) => o.league === lg && picked(pick, o.value)),
       ),
     );
   const toggleFold = (lg: string) => {
@@ -200,12 +204,13 @@ export function FiltersPopup({
         className={`${tagged ? "opt" : "opt notag"}${o === only ? " armed" : ""}${
           !tagged && o.league === unfolded ? " unfold" : ""
         }`}
-        aria-pressed={picked.has(o.value)}
+        role="checkbox"
+        aria-checked={picked(pick, o.value)}
         onClick={() => toggle(o)}
       >
         {tagged && <span className="tag">{o.league}</span>}
         <span className="nm">
-          {code ?? o.name}
+          <span className="nt">{code ?? o.name}</span>
           {code && code !== o.name && <span className="code">{o.name}</span>}
           {o.live && <span className="live">LIVE</span>}
         </span>
@@ -218,7 +223,7 @@ export function FiltersPopup({
           )}
           {o.count}
         </span>
-        <Tick />
+        <Tick hide={pick.except} />
       </button>
     );
   };
@@ -261,18 +266,41 @@ export function FiltersPopup({
             </div>
             <div className="fbody">
               <div className="fcats" role="group" aria-label="Category">
-                {FACET_KEYS.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    className="fcat"
-                    aria-pressed={key === cat}
-                    onClick={() => pickCategory(key)}
-                  >
-                    <span>{FACETS[key].title}</span>
-                    {filters[key].size > 0 && <span className="fn">{filters[key].size}</span>}
-                  </button>
-                ))}
+                {FACET_KEYS.map((key) => {
+                  const { title } = FACETS[key];
+                  const n = filters[key].set.size;
+                  // The × is a sibling of the tab button, never inside it: a button can't hold one.
+                  return (
+                    <div key={key} className="fcatw">
+                      <button
+                        type="button"
+                        className="fcat"
+                        aria-pressed={key === cat}
+                        onClick={() => pickCategory(key)}
+                      >
+                        {/* data-label holds the bold copy that reserves the pressed width. */}
+                        <span className="fl" data-label={title}>
+                          {title}
+                        </span>
+                        {n > 0 && <span className="fn">{n}</span>}
+                      </button>
+                      {n > 0 && (
+                        <button
+                          type="button"
+                          className="fx"
+                          aria-label={`Clear ${title}`}
+                          onClick={(event) => {
+                            // The × leaves with the picks; focus moves to its tab.
+                            (event.currentTarget.previousElementSibling as HTMLElement).focus();
+                            onChange({ [key]: ALL });
+                          }}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
               <div className="fpanel">
                 {facet.search && (
@@ -309,24 +337,39 @@ export function FiltersPopup({
                     )}
                   </div>
                 )}
-                <div className="opts" ref={listRef} role="group" aria-label={facet.title} onKeyDown={onListKey}>
+                {/* Always laid out, disabled on All, so a first pick moves nothing. */}
+                <div className="fmode" role="group" aria-label="Picked rows">
+                  {[false, true].map((except) => (
+                    <button
+                      key={String(except)}
+                      type="button"
+                      aria-pressed={pick.except === except}
+                      disabled={!pick.set.size}
+                      onClick={() => pick.except !== except && onChange({ [cat]: flip(pick) })}
+                    >
+                      {except ? "Hide" : "Show"}
+                    </button>
+                  ))}
+                </div>
+                <div className={pick.except ? "opts hide" : "opts"} ref={listRef} role="group" aria-label={facet.title} onKeyDown={onListKey}>
                   {!needle && (
                     <button
                       type="button"
                       className="opt notag allrow"
-                      aria-pressed={picked.size === 0}
-                      onClick={() => onChange({ [cat]: NONE })}
+                      role="checkbox"
+                      aria-checked={mixed ? "mixed" : true}
+                      onClick={() => onChange({ [cat]: ALL })}
                     >
-                      <span className="nm">{allLabel(cat, filters)}</span>
+                      <span className="nm">{allLabel(cat, filters, options.league)}</span>
                       <span className="n">{counts[cat]}</span>
-                      <Tick />
+                      <Tick mixed={mixed} />
                     </button>
                   )}
                   {sectioned
                     ? sectionLeagues.map((lg) => {
                         const mine = list.filter((o) => o.league === lg);
                         const shut = !needle && folded.has(lg);
-                        const pickedHere = mine.filter((o) => picked.has(o.value)).length;
+                        const pickedHere = mine.filter((o) => picked(pick, o.value)).length;
                         return (
                           <Fragment key={lg}>
                             <button

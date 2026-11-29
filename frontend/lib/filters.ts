@@ -17,27 +17,64 @@ import { startsWord } from "@/lib/search";
 
 export type GameState = "all" | "pre" | "live";
 
-/** The filters picked in the Filters popup; each holds several picks, and none means no filter. */
+/** The Filters popup's tabs. Each opens on All; a click picks a row. */
 export type FacetKey = "league" | "game" | "team" | "market";
+
+/**
+ * One tab's picks. `set` holds the picked rows; `except` says whether they are the only rows
+ * shown (`false`, the default) or the rows hidden (`true`), so a new arrival stays hidden in
+ * the first and shows in the second. An empty set is All, whatever the mode.
+ */
+export type Pick = { except: boolean; set: ReadonlySet<string> };
 
 export type Filters = {
   plusEvOnly: boolean;
   gameState: GameState;
   /** What was typed in the search box: filters live by player and team, no pick needed. */
   text: string;
-} & Record<FacetKey, ReadonlySet<string>>;
+} & Record<FacetKey, Pick>;
 
 export const NONE: ReadonlySet<string> = new Set();
 
+/** Nothing picked: the tab filters nothing. */
+export const ALL: Pick = { except: false, set: NONE };
+
 export const NO_FILTERS: Filters = {
   plusEvOnly: false,
-  league: NONE,
+  league: ALL,
   gameState: "all",
-  market: NONE,
-  game: NONE,
-  team: NONE,
+  market: ALL,
+  game: ALL,
+  team: ALL,
   text: "",
 };
+
+/** Whether a value's row is picked: its checkbox, in either mode. */
+export function picked(pick: Pick, value: string): boolean {
+  return pick.set.has(value);
+}
+
+/** Whether a tab lets a value through: picked in show mode, unpicked in hide mode. */
+export function shows(pick: Pick, value: string): boolean {
+  return pick.except !== pick.set.has(value);
+}
+
+/** The tab after one row is picked or unpicked. The mode stays; an emptied set is All. */
+export function tick(pick: Pick, value: string): Pick {
+  const set = new Set(pick.set);
+  if (!set.delete(value)) set.add(value);
+  return set.size ? { except: pick.except, set } : ALL;
+}
+
+/** The tab with its picks read the other way: shown becomes hidden. All stays All. */
+export function flip(pick: Pick): Pick {
+  return pick.set.size ? { except: !pick.except, set: pick.set } : pick;
+}
+
+/** What the All row shows: ticked when nothing is picked, – when something is. */
+export function allState(pick: Pick): "all" | "mixed" {
+  return pick.set.size ? "mixed" : "all";
+}
 
 export type Facet = {
   /** The menu button with nothing picked, the phone sheet's title, the search heading. */
@@ -47,8 +84,8 @@ export type Facet = {
   /** The search box's placeholder; a menu without one has no search. */
   search?: string;
   /**
-   * What a pick stores, and the picks a row passes. Each carries the league, so NBA Points is
-   * not NHL Points; none means the row passes no pick.
+   * What a pick stores, and the values a row passes on. Each carries the league, so NBA Points
+   * is not NHL Points.
    */
   values: (row: BoardRow) => string[];
   /** `value` is one of the row's `values` (a row can stand for two teams). */
@@ -113,15 +150,15 @@ export const FACETS: Record<FacetKey, Facet> = {
 
 export const FACET_KEYS = Object.keys(FACETS) as FacetKey[];
 
-/** The change that empties every popup category: what Clear all does. */
-export const NO_PICKS = Object.fromEntries(FACET_KEYS.map((key) => [key, NONE])) as Record<
+/** The change that resets every tab to All: what Clear all does. */
+export const NO_PICKS = Object.fromEntries(FACET_KEYS.map((key) => [key, ALL])) as Record<
   FacetKey,
-  ReadonlySet<string>
+  Pick
 >;
 
-/** How many options are picked across the popup's categories. */
+/** Picks across the tabs, one chip each: the Filters button's (N), and whether Clear all shows. */
 export function pickCount(f: Filters): number {
-  return FACET_KEYS.reduce((sum, key) => sum + f[key].size, 0);
+  return FACET_KEYS.reduce((sum, key) => sum + f[key].set.size, 0);
 }
 
 /** The +EV only and game state toggles: the filters outside the popup and the search box. */
@@ -132,9 +169,15 @@ function passesToggles(row: BoardRow, f: Filters): boolean {
   );
 }
 
-/** Whether a row passes one popup category's picks (none picked passes every row). */
+/**
+ * Whether a row passes one tab: the tab shows one of its values. A row with no value for the
+ * tab passes hide mode and fails show mode.
+ */
 function passesPicks(row: BoardRow, f: Filters, key: FacetKey): boolean {
-  return !f[key].size || FACETS[key].values(row).some((value) => f[key].has(value));
+  const pick = f[key];
+  if (!pick.set.size) return true;
+  const values = FACETS[key].values(row);
+  return values.length ? values.some((value) => shows(pick, value)) : pick.except;
 }
 
 /** Whether a row passes every filter but the search text. */
@@ -154,9 +197,9 @@ export type MenuOption = {
   count: number;
 };
 
-/** Props left under the other picks, or picked so it can be removed; the rest are unlisted. */
-export function available(option: MenuOption, picked: ReadonlySet<string>): boolean {
-  return option.count > 0 || picked.has(option.value);
+/** Props left under the other tabs, or picked here; the rest are unlisted. */
+export function available(option: MenuOption, pick: Pick): boolean {
+  return option.count > 0 || picked(pick, option.value);
 }
 
 /**
@@ -243,57 +286,52 @@ export function breakdown(props: readonly { row: BoardRow }[]): string {
   return `${live} live · ${props.length - live} pre-game · ${plusEv} +EV`;
 }
 
-/** What a pick reads as on its chip: "NBA", "BKN @ DAL", "DAL (NBA)", "Points". */
+/** What a row reads as on its chip: "NBA", "BKN @ DAL (NBA)", "DAL (NBA)", "Points (NBA)". */
 export function chipLabel(key: FacetKey, option: MenuOption): string {
-  return key === "team" ? `${unscoped(option.value)} (${option.league})` : option.name;
+  if (key === "league") return option.name;
+  return `${key === "team" ? unscoped(option.value) : option.name} (${option.league})`;
 }
 
 /**
  * The popup's "everything" row: "All markets", "All markets in NBA, NHL", "All live markets in
  * NBA, NHL", and "All markets in 3 leagues" past two leagues. Games, teams and markets follow
- * the picked leagues, and the game state when it narrows.
+ * the leagues the Leagues tab shows (`leagues`: its options, in LEAGUE_ORDER), and the game
+ * state when it narrows.
  */
-export function allLabel(key: FacetKey, f: Filters): string {
+export function allLabel(key: FacetKey, f: Filters, leagues: readonly MenuOption[]): string {
   const noun = `${FACETS[key].one}s`;
   const state = f.gameState === "live" ? "live " : f.gameState === "pre" ? "pre-game " : "";
-  if (key === "league" || !f.league.size) return `All ${state}${noun}`;
-  const leagues = [...f.league].sort(
-    (a, b) => orderRank(LEAGUE_ORDER, a) - orderRank(LEAGUE_ORDER, b),
-  );
-  return leagues.length > 2
-    ? `All ${state}${noun} in ${leagues.length} leagues`
-    : `All ${state}${noun} in ${leagues.join(", ")}`;
+  const on = leagues.filter((o) => shows(f.league, o.value)).map((o) => o.value);
+  if (key === "league" || !f.league.set.size || !on.length || on.length === leagues.length) {
+    return `All ${state}${noun}`;
+  }
+  return on.length > 2
+    ? `All ${state}${noun} in ${on.length} leagues`
+    : `All ${state}${noun} in ${on.join(", ")}`;
 }
 
 export type Chip = {
   id: string;
   label: string;
-  /** Hover text where the label alone is ambiguous ("Points" in which league). */
-  title?: string;
-  /** The change that takes this pick off. */
+  /** The change that takes this chip off: unpicks its row, or resets its tab after the last. */
   remove: Partial<Filters>;
 };
 
-function without(set: ReadonlySet<string>, value: string): ReadonlySet<string> {
-  const next = new Set(set);
-  next.delete(value);
-  return next;
-}
-
 /**
- * Every popup pick, as a chip. +EV only and the game state get none: their toggles in the bar
- * already show them.
+ * Every pick, as a chip: `LAL @ BOS (NBA)`, or `Not LAL @ BOS (NBA)` in hide mode. +EV only and
+ * the game state get none: their toggles in the bar already show them.
  */
 export function activePicks(options: Record<FacetKey, MenuOption[]>, filters: Filters): Chip[] {
-  return FACET_KEYS.flatMap((key) =>
-    [...filters[key]].map((value): Chip => {
+  return FACET_KEYS.flatMap((key) => {
+    const pick = filters[key];
+    return [...pick.set].map((value): Chip => {
       const option = options[key].find((o) => o.value === value);
+      const name = option ? chipLabel(key, option) : unscoped(value);
       return {
         id: `${key}:${value}`,
-        label: option ? chipLabel(key, option) : unscoped(value),
-        title: option && key === "market" ? `${option.league} ${option.name}` : undefined,
-        remove: { [key]: without(filters[key], value) },
+        label: pick.except ? `Not ${name}` : name,
+        remove: { [key]: tick(pick, value) },
       };
-    }),
-  );
+    });
+  });
 }

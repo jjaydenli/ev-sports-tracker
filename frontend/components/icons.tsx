@@ -37,12 +37,13 @@ export function Magnifier() {
   );
 }
 
-export function Tick() {
+/** A row's check circle: a tick, a dash (`mixed`, the All row) or an × (`hide`, a hidden pick). */
+export function Tick({ mixed = false, hide = false }: { mixed?: boolean; hide?: boolean }) {
   return (
     <span className="tick">
       <svg width="12" height="12" viewBox="0 0 12 12" {...ICON_PROPS}>
         <path
-          d="M2.5 6.2 5 8.5 9.5 3.5"
+          d={mixed ? "M3 6h6" : hide ? "M3.5 3.5l5 5M8.5 3.5l-5 5" : "M2.5 6.2 5 8.5 9.5 3.5"}
           fill="none"
           stroke="currentColor"
           strokeWidth="1.8"

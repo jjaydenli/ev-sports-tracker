@@ -100,7 +100,6 @@ export function ChipRow({
       {chips.map((chip, i) => (
         <span
           key={chip.id}
-          title={chip.title}
           className={leaving?.ids.includes(chip.id) ? "chip leaving" : "chip"}
           onAnimationEnd={(event) => {
             if (event.animationName === "shrink" && chip.id === leaving?.ids[0]) gone();

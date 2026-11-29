@@ -126,6 +126,8 @@ export function useLocalRun(enabled: boolean): LocalRun | null {
 
   useEffect(() => {
     if (!enabled || shutDown) return;
+    // A false positive: poll sets state only once its fetch resolves, never synchronously.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     poll();
     const timer = setInterval(poll, LOCAL_POLL_MS);
     return () => clearInterval(timer);

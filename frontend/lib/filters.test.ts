@@ -1,6 +1,8 @@
+import { existsSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
-import { type BoardRow, F } from "@/lib/board";
+import { type BoardRow, F, LEAGUE_ORDER } from "@/lib/board";
 import {
   ALL,
   activePicks,
@@ -11,6 +13,8 @@ import {
   type FacetKey,
   type Filters,
   filterMenus,
+  leagueLogo,
+  leagueTiles,
   flip,
   type MenuOption,
   NO_FILTERS,
@@ -252,5 +256,32 @@ describe("chipLabel names the league", () => {
     expect(label("game", "NBA|LAL@BOS")).toBe("LAL @ BOS (NBA)");
     expect(label("team", "NBA|DAL")).toBe("DAL (NBA)");
     expect(label("league", "NBA")).toBe("NBA");
+  });
+});
+
+describe("leagueTiles", () => {
+  // Hand-counted from ROWS + one KBL row under no picks: NBA 4, NHL 1, KBL 1. Every ordered
+  // league keeps its place, 0 or not; KBL, outside LEAGUE_ORDER, comes last.
+  it("keeps every ordered league in place, then the board's others", () => {
+    const rows = [...ROWS, row("KBL", "SEO@BUS", "SEO", "points")];
+    const tiles = leagueTiles(filterMenus(rows, NO_FILTERS, {}).options.league);
+    expect(tiles.map((o) => [o.value, o.count])).toEqual([
+      ["NFL", 0],
+      ["NBA", 4],
+      ["MLB", 0],
+      ["NHL", 1],
+      ["WNBA", 0],
+      ["KBL", 1],
+    ]);
+  });
+});
+
+describe("leagueLogo", () => {
+  it("has a file for every ordered league, and none for others", () => {
+    const missing = LEAGUE_ORDER.filter(
+      (lg) => !existsSync(`public${leagueLogo(lg)}`),
+    );
+    expect(missing, "leagues with no logo file in public/leagues").toEqual([]);
+    expect(leagueLogo("KBL")).toBeNull();
   });
 });

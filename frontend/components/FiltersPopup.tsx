@@ -20,6 +20,8 @@ import {
   flip,
   FACETS,
   type FacetKey,
+  leagueLogo,
+  leagueTiles,
   type Filters,
   type MenuOption,
   NO_PICKS,
@@ -44,15 +46,12 @@ export function FiltersPopup({
   options,
   filters,
   onChange,
-  counts,
   shown,
   triggerRef,
 }: {
   options: Record<FacetKey, MenuOption[]>;
   filters: Filters;
   onChange: (change: Partial<Filters>) => void;
-  /** Rows left with this category's own picks ignored: the "All …" row's count. */
-  counts: Record<FacetKey, number>;
   /** Rows left with everything applied, the search text included. */
   shown: number;
   /** The Filters button; the chip row hands focus back to it. */
@@ -143,7 +142,7 @@ export function FiltersPopup({
   // Search words that only match what the other picks have filtered out.
   const hiddenHit = needle && !list.length && options[cat].some((o) => popupMatches(o, needle));
   const sectionLeagues = [...new Set(list.map((o) => o.league))];
-  const sectioned = cat !== "league" && sectionLeagues.length > 1;
+  const sectioned = !facet.tiles && sectionLeagues.length > 1;
   const folded =
     foldState[cat] ??
     new Set(
@@ -163,7 +162,7 @@ export function FiltersPopup({
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
     const items = [
-      ...(listRef.current?.querySelectorAll<HTMLElement>(".opt, .lhead") ?? []),
+      ...(listRef.current?.querySelectorAll<HTMLElement>(".opt:not(:disabled), .lhead") ?? []),
     ];
     const at = items.indexOf(document.activeElement as HTMLElement);
     const step = event.key === "ArrowDown" ? 1 : -1;
@@ -194,6 +193,33 @@ export function FiltersPopup({
 
   // One result left: Enter picks it. Marked on the row so the key's target is visible.
   const only = needle && list.length === 1 ? list[0] : null;
+
+  // A league as a tile: a circle over its name and count. A league with no props is greyed in
+  // place, never hidden; a picked one stays clickable at 0 so the pick can be undone.
+  const tile = (o: MenuOption) => {
+    const on = picked(pick, o.value);
+    const empty = !o.count && !on;
+    const logo = leagueLogo(o.value);
+    return (
+      <button
+        key={o.value}
+        type="button"
+        className="opt ltile"
+        role="checkbox"
+        aria-checked={on}
+        disabled={empty}
+        onClick={() => toggle(o)}
+      >
+        <span className="disc" aria-hidden="true">
+          {logo ? <img src={logo} alt="" width={48} height={48} /> : o.name}
+        </span>
+        <span className="nm">
+          <span className="nt">{o.name}</span>
+        </span>
+        <span className="n">{o.count ? `${o.count} ${o.count === 1 ? "prop" : "props"}` : "No props"}</span>
+      </button>
+    );
+  };
 
   const row = (o: MenuOption, tagged: boolean) => {
     const code = cat === "team" ? unscoped(o.value) : null;
@@ -352,7 +378,7 @@ export function FiltersPopup({
                   ))}
                 </div>
                 <div className={pick.except ? "opts hide" : "opts"} ref={listRef} role="group" aria-label={facet.title} onKeyDown={onListKey}>
-                  {!needle && (
+                  {!needle && !facet.tiles && (
                     <button
                       type="button"
                       className="opt notag allrow"
@@ -361,7 +387,6 @@ export function FiltersPopup({
                       onClick={() => onChange({ [cat]: ALL })}
                     >
                       <span className="nm">{allLabel(cat, filters, options.league)}</span>
-                      <span className="n">{counts[cat]}</span>
                       <Tick mixed={mixed} />
                     </button>
                   )}
@@ -389,8 +414,10 @@ export function FiltersPopup({
                           </Fragment>
                         );
                       })
-                    : list.map((o) => row(o, cat !== "league"))}
-                  {!list.length && (
+                    : facet.tiles
+                      ? <div className="ltiles">{leagueTiles(options[cat]).map(tile)}</div>
+                      : list.map((o) => row(o, true))}
+                  {!list.length && !facet.tiles && (
                     <p className="nomatch">
                       {!needle
                         ? "Nothing left under your other filters."

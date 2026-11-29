@@ -231,8 +231,11 @@ export const MARKET_ALIASES: Readonly<Record<string, string>> = {
   hrr: "h+r+rbi",
 };
 
-/** Filter menus list leagues in this order; any other league follows, A–Z. */
-export const LEAGUE_ORDER: readonly string[] = ["NBA", "NFL", "NHL", "MLB"];
+/**
+ * Filter menus list leagues in this order, by US popularity, so each keeps its place for a
+ * returning user; any other league follows, A–Z.
+ */
+export const LEAGUE_ORDER: readonly string[] = ["NFL", "NBA", "MLB", "NHL", "WNBA"];
 
 /**
  * Each league's markets in the filter menu, by market key; any other market follows, A–Z.

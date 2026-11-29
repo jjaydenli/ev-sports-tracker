@@ -694,6 +694,11 @@ button {
   grid-template-columns: 1fr auto 20px;
 }
 
+/* The All row has no count: the footer's "Show N props" carries the total. */
+.opt.allrow {
+  grid-template-columns: 1fr 20px;
+}
+
 .lhead ~ .opt.notag {
   padding-left: 28px;
 }
@@ -820,6 +825,74 @@ button {
 
 .opt:is([aria-checked="true"], [aria-checked="mixed"]) .tick svg {
   display: block;
+}
+
+/* Leagues as tiles: a circle over the name and count. Picked = a ring with a gap and a bold
+   name; a league with no props is greyed in place. */
+.ltiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px 8px;
+  padding: 16px 0 8px;
+}
+
+.opt.ltile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px;
+  text-align: center;
+}
+
+.opt.ltile[aria-checked="true"] {
+  background: none;
+}
+
+.ltile .disc {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 8px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+  color: var(--fg);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--fs-xs);
+  letter-spacing: 0.06em;
+  transition: box-shadow var(--t-quick);
+}
+
+.ltile .disc img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+.ltile[aria-checked="true"] .disc {
+  box-shadow: 0 0 0 3px var(--row), 0 0 0 4.5px var(--accent);
+}
+
+.ltile:disabled {
+  cursor: default;
+}
+
+.ltile:disabled:hover {
+  background: none;
+}
+
+.ltile:disabled .disc {
+  opacity: 0.35;
+  filter: grayscale(1);
+}
+
+.ltile:disabled .nm,
+.ltile:disabled .n {
+  color: var(--muted);
+  opacity: 0.7;
 }
 
 /* A league heading on a multi-league board; folds its choices away. */

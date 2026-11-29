@@ -96,6 +96,11 @@ export type Facet = {
   rank: (row: BoardRow) => number;
   /** Tag in-progress options LIVE. */
   showsLive?: boolean;
+  /**
+   * A short, fixed list shown as tiles: no search, no All row (no ring on any tile is All), and
+   * the list is `leagueTiles`, so an empty league still shows.
+   */
+  tiles?: boolean;
 };
 
 /** "NBA|LAL" for a row's league and a code or name: the shape every facet's value takes. */
@@ -112,6 +117,7 @@ export const FACETS: Record<FacetKey, Facet> = {
   league: {
     title: "Leagues",
     one: "league",
+    tiles: true,
     values: (row) => (leagueOf(row) ? [leagueOf(row)] : []),
     name: leagueOf,
     rank: () => 0,
@@ -219,8 +225,6 @@ export function popupMatches(option: MenuOption, query: string): boolean {
 export type FilterMenus = {
   /** One choice per distinct value on the board, leagues in LEAGUE_ORDER. */
   options: Record<FacetKey, MenuOption[]>;
-  /** The props left with the category's own picks taken off. */
-  all: Record<FacetKey, number>;
 };
 
 /**
@@ -231,14 +235,12 @@ export function filterMenus(rows: BoardRow[], filters: Filters, names: TeamNames
   const byValue = Object.fromEntries(
     FACET_KEYS.map((key) => [key, new Map<string, MenuOption>()]),
   ) as Record<FacetKey, Map<string, MenuOption>>;
-  const all = Object.fromEntries(FACET_KEYS.map((key) => [key, 0])) as Record<FacetKey, number>;
   for (const row of rows) {
     const toggles = passesToggles(row, filters);
     const failed = FACET_KEYS.filter((key) => !passesPicks(row, filters, key));
     for (const key of FACET_KEYS) {
       // Counts toward k when nothing fails, or k's own picks are all that fail.
       const counts = toggles && (!failed.length || (failed.length === 1 && failed[0] === key));
-      if (counts) all[key] += 1;
       const facet = FACETS[key];
       for (const value of facet.values(row)) {
         let option = byValue[key].get(value);
@@ -272,7 +274,33 @@ export function filterMenus(rows: BoardRow[], filters: Filters, names: TeamNames
       ),
     ]),
   ) as Record<FacetKey, MenuOption[]>;
-  return { options, all };
+  return { options };
+}
+
+/** A league's logo in `public/leagues/`, or null for a league outside LEAGUE_ORDER (no file). */
+export function leagueLogo(league: string): string | null {
+  return LEAGUE_ORDER.includes(league) ? `/leagues/${league.toLowerCase()}.png` : null;
+}
+
+/**
+ * The Leagues tab's tiles: every league in LEAGUE_ORDER, on the board or not, then any other
+ * league on the board. Fixed places, never sorted by counts: a league with no props stays where
+ * it is, greyed, so a returning user finds each one where it was.
+ */
+export function leagueTiles(leagues: readonly MenuOption[]): MenuOption[] {
+  const missing = LEAGUE_ORDER.filter((lg) => !leagues.some((o) => o.value === lg));
+  const blank = (lg: string): MenuOption => ({
+    value: lg,
+    league: lg,
+    name: lg,
+    search: lg.toLowerCase(),
+    rank: 0,
+    live: false,
+    count: 0,
+  });
+  return [...leagues, ...missing.map(blank)].sort(
+    (a, b) => orderRank(LEAGUE_ORDER, a.value) - orderRank(LEAGUE_ORDER, b.value),
+  );
 }
 
 /** "22 live · 345 pre-game · 0 +EV", counted over the rows that match. */

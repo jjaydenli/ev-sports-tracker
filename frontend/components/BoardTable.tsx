@@ -293,7 +293,6 @@ function activeSummary(options: Record<FacetKey, MenuOption[]>, filters: Filters
 
 function FilterBar({
   options,
-  counts,
   filters,
   onChange,
   searchRef,
@@ -302,8 +301,6 @@ function FilterBar({
   shown,
 }: {
   options: Record<FacetKey, MenuOption[]>;
-  /** Each category's "All …" count. */
-  counts: Record<FacetKey, number>;
   filters: Filters;
   onChange: (change: Partial<Filters>) => void;
   searchRef: RefObject<HTMLInputElement | null>;
@@ -338,7 +335,6 @@ function FilterBar({
           options={options}
           filters={filters}
           onChange={onChange}
-          counts={counts}
           shown={shown}
           triggerRef={filtersButtonRef}
         />
@@ -423,7 +419,7 @@ export function BoardTable({ rows, teamNames }: { rows: BoardRow[]; teamNames: T
       ),
     [props, filters, sort, query],
   );
-  const { options, all } = useMemo(
+  const { options } = useMemo(
     () => filterMenus(rows, filters, teamNames),
     [rows, filters, teamNames],
   );
@@ -494,7 +490,6 @@ export function BoardTable({ rows, teamNames }: { rows: BoardRow[]; teamNames: T
     <>
       <FilterBar
         options={options}
-        counts={all}
         filters={filters}
         onChange={changeFilters}
         searchRef={searchRef}

@@ -221,22 +221,14 @@ describe("activePicks chips", () => {
   });
 });
 
-describe("allLabel follows the Leagues mode", () => {
-  const leagues = filterMenus(
-    [
-      row("NBA", "A@B", "A", "points"),
-      row("MLB", "C@D", "C", "hits"),
-      row("WNBA", "E@F", "E", "points"),
-    ],
-    NO_FILTERS,
-    {},
-  ).options.league;
-
-  it.each<[string, Pick, string]>([
-    ["show", { except: false, set: new Set(["NBA"]) }, "All games in NBA"],
-    ["hide", { except: true, set: new Set(["NBA"]) }, "All games in MLB, WNBA"],
-  ])("%s", (_, league, expected) => {
-    expect(allLabel("game", { ...NO_FILTERS, league }, leagues)).toBe(expected);
+describe("allLabel", () => {
+  // Oracle: decision 11 as revised in round (f); a league pick never scopes the words.
+  it.each<[string, Filters, string]>([
+    ["league picked", { ...NO_FILTERS, league: { except: false, set: new Set(["NBA"]) } }, "All games"],
+    ["live", { ...NO_FILTERS, gameState: "live" }, "All live games"],
+    ["pre-game", { ...NO_FILTERS, gameState: "pre" }, "All pre-game games"],
+  ])("%s", (_, f, expected) => {
+    expect(allLabel("game", f)).toBe(expected);
   });
 });
 

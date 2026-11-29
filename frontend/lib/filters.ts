@@ -34,10 +34,8 @@ export type Filters = {
   text: string;
 } & Record<FacetKey, Pick>;
 
-export const NONE: ReadonlySet<string> = new Set();
-
 /** Nothing picked: the tab filters nothing. */
-export const ALL: Pick = { except: false, set: NONE };
+export const ALL: Pick = { except: false, set: new Set() };
 
 export const NO_FILTERS: Filters = {
   plusEvOnly: false,
@@ -320,22 +318,18 @@ export function chipLabel(key: FacetKey, option: MenuOption): string {
   return `${key === "team" ? unscoped(option.value) : option.name} (${option.league})`;
 }
 
+/** "1 prop", "22 props": a count with its unit, for every count the popup words. */
+export function plural(n: number, one: string): string {
+  return `${n} ${one}${n === 1 ? "" : "s"}`;
+}
+
 /**
- * The popup's "everything" row: "All markets", "All markets in NBA, NHL", "All live markets in
- * NBA, NHL", and "All markets in 3 leagues" past two leagues. Games, teams and markets follow
- * the leagues the Leagues tab shows (`leagues`: its options, in LEAGUE_ORDER), and the game
- * state when it narrows.
+ * The popup's "everything" row: "All markets", or "All live markets" when the game state
+ * narrows. The leagues in scope show as the list's headings, so the row never names them.
  */
-export function allLabel(key: FacetKey, f: Filters, leagues: readonly MenuOption[]): string {
-  const noun = `${FACETS[key].one}s`;
+export function allLabel(key: FacetKey, f: Filters): string {
   const state = f.gameState === "live" ? "live " : f.gameState === "pre" ? "pre-game " : "";
-  const on = leagues.filter((o) => shows(f.league, o.value)).map((o) => o.value);
-  if (key === "league" || !f.league.set.size || !on.length || on.length === leagues.length) {
-    return `All ${state}${noun}`;
-  }
-  return on.length > 2
-    ? `All ${state}${noun} in ${on.length} leagues`
-    : `All ${state}${noun} in ${on.join(", ")}`;
+  return `All ${state}${FACETS[key].one}s`;
 }
 
 export type Chip = {

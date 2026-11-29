@@ -27,6 +27,7 @@ import {
   NO_PICKS,
   pickCount,
   picked,
+  plural,
   popupMatches,
   tick,
   unscoped,
@@ -142,12 +143,13 @@ export function FiltersPopup({
   // Search words that only match what the other picks have filtered out.
   const hiddenHit = needle && !list.length && options[cat].some((o) => popupMatches(o, needle));
   const sectionLeagues = [...new Set(list.map((o) => o.league))];
-  const sectioned = !facet.tiles && sectionLeagues.length > 1;
+  // One league or several, the list reads the same: a heading per league over its rows.
+  const one = sectionLeagues.length === 1;
   const folded =
     foldState[cat] ??
     new Set(
       sectionLeagues.filter(
-        (lg) => !options[cat].some((o) => o.league === lg && picked(pick, o.value)),
+        (lg) => !one && !options[cat].some((o) => o.league === lg && picked(pick, o.value)),
       ),
     );
   const toggleFold = (lg: string) => {
@@ -216,25 +218,22 @@ export function FiltersPopup({
         <span className="nm">
           <span className="nt">{o.name}</span>
         </span>
-        <span className="n">{o.count ? `${o.count} ${o.count === 1 ? "prop" : "props"}` : "No props"}</span>
+        <span className="n">{o.count ? plural(o.count, "prop") : "No props"}</span>
       </button>
     );
   };
 
-  const row = (o: MenuOption, tagged: boolean) => {
+  const row = (o: MenuOption) => {
     const code = cat === "team" ? unscoped(o.value) : null;
     return (
       <button
         key={o.value}
         type="button"
-        className={`${tagged ? "opt" : "opt notag"}${o === only ? " armed" : ""}${
-          !tagged && o.league === unfolded ? " unfold" : ""
-        }`}
+        className={`opt${o === only ? " armed" : ""}${o.league === unfolded ? " unfold" : ""}`}
         role="checkbox"
         aria-checked={picked(pick, o.value)}
         onClick={() => toggle(o)}
       >
-        {tagged && <span className="tag">{o.league}</span>}
         <span className="nm">
           <span className="nt">{code ?? o.name}</span>
           {code && code !== o.name && <span className="code">{o.name}</span>}
@@ -381,20 +380,22 @@ export function FiltersPopup({
                   {!needle && !facet.tiles && (
                     <button
                       type="button"
-                      className="opt notag allrow"
+                      className="opt allrow"
                       role="checkbox"
                       aria-checked={mixed ? "mixed" : true}
                       onClick={() => onChange({ [cat]: ALL })}
                     >
-                      <span className="nm">{allLabel(cat, filters, options.league)}</span>
+                      <span className="nm">{allLabel(cat, filters)}</span>
                       <Tick mixed={mixed} />
                     </button>
                   )}
-                  {sectioned
-                    ? sectionLeagues.map((lg) => {
+                  {facet.tiles
+                    ? <div className="ltiles">{leagueTiles(options[cat]).map(tile)}</div>
+                    : sectionLeagues.map((lg) => {
                         const mine = list.filter((o) => o.league === lg);
                         const shut = !needle && folded.has(lg);
-                        const pickedHere = mine.filter((o) => picked(pick, o.value)).length;
+                        const minePicked = mine.filter((o) => picked(pick, o.value));
+                        const props = minePicked.reduce((n, o) => n + o.count, 0);
                         return (
                           <Fragment key={lg}>
                             <button
@@ -405,18 +406,19 @@ export function FiltersPopup({
                             >
                               <Chevron className="fold" />
                               <span>{lg}</span>
-                              <span className="lsum">
-                                {pickedHere ? `${pickedHere} picked · ` : ""}
-                                {mine.length}
-                              </span>
+                              {/* Beside the name, not in the right column: that column counts props. */}
+                              <span className="lsum">{mine.length}</span>
+                              {minePicked.length > 0 && (
+                                <span className="lpick">
+                                  {pick.except && "Hiding "}
+                                  {plural(minePicked.length, facet.one)} · {plural(props, "prop")}
+                                </span>
+                              )}
                             </button>
-                            {!shut && mine.map((o) => row(o, false))}
+                            {!shut && mine.map(row)}
                           </Fragment>
                         );
-                      })
-                    : facet.tiles
-                      ? <div className="ltiles">{leagueTiles(options[cat]).map(tile)}</div>
-                      : list.map((o) => row(o, true))}
+                      })}
                   {!list.length && !facet.tiles && (
                     <p className="nomatch">
                       {!needle
@@ -460,7 +462,7 @@ export function FiltersPopup({
                 Clear all
               </button>
               <button type="button" className="more" onClick={() => close(true)}>
-                Show {shown} {shown === 1 ? "prop" : "props"}
+                Show {plural(shown, "prop")}
               </button>
             </div>
           </div>

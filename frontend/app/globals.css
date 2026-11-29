@@ -1664,11 +1664,11 @@ table.board {
 }
 
 @keyframes drop {
-  from { opacity: 0; translate: 0 calc(-1 * var(--rise)); }
+  from { opacity: 0; translate: 0 calc(-1 * var(--rise)); scale: var(--pop-scale, 1); }
 }
 
 @keyframes drop-out {
-  to { opacity: 0; translate: 0 calc(-1 * var(--rise)); }
+  to { opacity: 0; translate: 0 calc(-1 * var(--rise)); scale: var(--pop-scale, 1); }
 }
 
 @keyframes fade {
@@ -1695,14 +1695,18 @@ table.board {
     border-color var(--t-quick), box-shadow var(--t-quick);
 }
 
-/* Overlays: the Filters popup drops in from its button (a sheet rises on phones). */
-.fpop { animation: drop var(--t-open) var(--ease-open); }
+/* Overlays: the Filters popup drops in and grows from its button (a sheet rises on phones). */
+.fpop {
+  --pop-scale: 0.97;
+  transform-origin: top left;
+  animation: drop var(--t-open) var(--ease-open);
+}
 .fpop.closing { animation: drop-out var(--t-close) var(--ease-close) forwards; }
 .scrim { animation: fade var(--t-open) var(--ease-open); }
 .scrim.closing { animation: fade-out var(--t-close) var(--ease-close) forwards; }
 
 @media (max-width: 720px) {
-  .fpop { --rise: -24px; }
+  .fpop { --rise: -24px; --pop-scale: 1; }
 }
 
 /* Shut down's dialog: fades and settles in, and back out, with its backdrop. */
@@ -1736,9 +1740,32 @@ table.board {
 .opt.unfold { animation: fade var(--t-open) var(--ease-open); }
 .chip { animation: grow var(--t-open) var(--ease-open); }
 
-/* A removed chip is the one in-page close with motion: short, then the chips after it slide
-   into the gap (ChipRow, on --t-open). */
+/* The chip row holds the only in-page closes with motion. A removed chip: short, then the
+   chips after it slide into the gap (ChipRow, on --t-open). */
 .chip.leaving {
   animation: shrink calc(var(--t-close) * 0.75) var(--ease-close) forwards;
   pointer-events: none;
 }
+
+/* Emptying the row (Clear all, or the last chip's ×) fades it while its height (--h, set by
+   ChipRow) collapses, so the board below slides up instead of snapping. As short as a chip's
+   exit, since the board only updates once the row is gone. */
+.chips.leaving {
+  overflow: hidden;
+  animation: collapse calc(var(--t-close) * 0.75) var(--ease-open) forwards;
+  pointer-events: none;
+}
+@keyframes collapse {
+  from { height: var(--h); }
+  to { height: 0; margin-top: 0; margin-bottom: 0; opacity: 0; }
+}
+
+/* A tick (or the All row's dash) draws its stroke; unticking is instant. */
+.tick path { stroke-dasharray: 1 2; }
+.opt:is([aria-checked="true"], [aria-checked="mixed"]) .tick path {
+  animation: draw var(--t-quick) var(--ease-open) backwards;
+}
+@keyframes draw {
+  from { stroke-dashoffset: 1; }
+}
+

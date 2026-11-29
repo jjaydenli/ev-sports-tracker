@@ -64,7 +64,13 @@ cp config/.env.example config/.env   # fill in credentials; never commit this fi
 **Betr auth:** set `BETR_REFRESH_TOKEN` + `BETR_KEYCLOAK_TOKEN_URL` (from DevTools on login). Probe: `python -m scrapers.dfs.betr.betr_auth --try-grant`. See [`docs/betting_odds/betr.md`](docs/betting_odds/betr.md).
 
 ```bash
-pytest -q   # 750+ tests, offline fixtures only
+pytest -q   # 800+ tests, offline fixtures only
+```
+
+Frontend checks, once `npm --prefix frontend ci` has run ([Run the board locally](#run-the-board-locally)):
+
+```bash
+cd frontend && npm test && npx tsc --noEmit && npm run lint
 ```
 
 ## Usage

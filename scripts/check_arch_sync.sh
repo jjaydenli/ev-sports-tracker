@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pre-flight arch-sync check — called by open_pr.sh before pushing.
+# Pre-flight arch-sync check, run before opening a PR.
 # Exits 1 with actionable messages if backend changes on this branch
 # lack corresponding architecture doc updates.
 set -euo pipefail
@@ -62,5 +62,4 @@ echo "error: arch docs out of sync with backend changes on this branch:" >&2
 for m in "${msgs[@]}"; do echo "$m" >&2; done
 echo "" >&2
 echo "Update and commit the above before opening the PR." >&2
-echo "Use --skip-arch-check to bypass if this is a docs-only PR." >&2
 exit 1

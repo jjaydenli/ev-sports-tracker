@@ -19,9 +19,11 @@ DABBLE_BASE_HEADERS = {
     "Accept": "application/json",
 }
 
+CHROME_MAJOR = 152
+
 DK_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    f"(KHTML, like Gecko) Chrome/{CHROME_MAJOR}.0.0.0 Safari/537.36"
 )
 DK_MARKETS_URL = (
     "https://sportsbook-nash.draftkings.com/sites/US-SB/api/sportscontent/"
@@ -33,11 +35,14 @@ DK_LEAGUE_EVENTS_URL = (
 )
 DK_BASE_HEADERS = {
     "User-Agent": DK_USER_AGENT,
-    "Accept": "application/json",
+    "Accept": "*/*",
     "Accept-Language": "en-US,en;q=0.9",
     "Origin": "https://sportsbook.draftkings.com",
     "Referer": "https://sportsbook.draftkings.com/",
-    "sec-ch-ua": '"Not_A Brand";v="8", "Chromium";v="120", "Google Chrome";v="120"',
+    "sec-ch-ua": (
+        f'"Not_A Brand";v="8", "Chromium";v="{CHROME_MAJOR}", '
+        f'"Google Chrome";v="{CHROME_MAJOR}"'
+    ),
     "sec-ch-ua-mobile": "?0",
     "sec-ch-ua-platform": '"Windows"',
     "sec-fetch-dest": "empty",
@@ -55,7 +60,7 @@ FD_EVENT_PAGE_PATH = "/api/event-page"
 FD_API_KEY = os.getenv("FD_API_KEY", "FhMFpcPWXMeyZxOx")
 FD_USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+    f"(KHTML, like Gecko) Chrome/{CHROME_MAJOR}.0.0.0 Safari/537.36"
 )
 FD_BASE_HEADERS = {
     "User-Agent": FD_USER_AGENT,

@@ -6,6 +6,9 @@ Run by the scheduled workflow after ``./ev``, from ``backend``::
 
 Env: ``BOARD_API_URL``, ``BOARD_PUSH_TOKEN``. Workflow logs are public, so this prints
 one coverage line and never a prop.
+
+Exits 1 when the POST fails, or after a successful POST when any book in the coverage
+failed (named on stderr), so the workflow run goes red and GitHub emails the owner.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ import httpx
 from core.pipeline_artifacts import (
     EV_OUTPUT_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
+    failed_sources,
     format_coverage_summary,
     load_wrapped_board,
     utc_now_iso,
@@ -147,11 +151,19 @@ def main(
     payload = build_run_payload(args.data_dir, args.exit_code)
     dropped = cap_board_rows(payload)
     failure = post_run(payload, api_url=api_url, token=token, transport=transport)
-    summary = format_coverage_summary(payload["coverage"].get("sources") or {})
+    coverage = payload["coverage"]
+    sources = coverage.get("sources") or {}
+    summary = format_coverage_summary(sources)
     published = "ok" if failure is None else f"failed({failure})"
     truncated = f" truncated={dropped}" if dropped else ""
     print(f"{summary} outcome={payload['outcome']} publish={published}{truncated}")
-    return 0 if failure is None else 1
+    if failure is not None:
+        return 1
+    failed_books = failed_sources(sources, coverage.get("books") or [])
+    if failed_books:
+        print(f"publish: failed books: {' '.join(failed_books)}", file=sys.stderr)
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

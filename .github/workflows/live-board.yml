@@ -85,7 +85,6 @@ jobs:
           BETR_REFRESH_TOKEN: ${{ secrets.BETR_REFRESH_TOKEN }}
           BETR_KEYCLOAK_TOKEN_URL: https://account.betr.app/realms/betr/protocol/openid-connect/token
           BETR_KEYCLOAK_CLIENT_ID: betr-rn
-          # loguru forces colour under GitHub Actions; the grep below needs plain lines.
           LOGURU_COLORIZE: "0"
         # theScore Bet (the espn source) is off until its Cloudflare block is solved.
         run: |

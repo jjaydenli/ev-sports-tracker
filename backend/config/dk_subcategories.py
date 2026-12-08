@@ -47,27 +47,27 @@ DK_NBA_PREGAME_STAT_CATEGORIES: dict[str, str] = {
     "pts+ast": "9973",
     "reb+ast": "9974",
     "threes": "12497",
-    "steals": "2713508",
-    "blocks": "2713780",
-    "stl+blk": "2713781",
+    "steals": "13508",
+    "blocks": "13780",
+    "stl+blk": "13781",
 }
 
 # Over-only milestone prop tabs (1+, 2+, 3+, NBA pregame). Read ids off DevTools,
 # then confirm each:
 #   python -m scripts.verify_dk_subcategories --event-id <event_id> --verify <id> [<id> ...]
 # Only include IDs confirmed against DK market names (not sequential guesses).
-# stl+blk: O/U only on DK — no milestone tab observed.
 DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES: dict[str, str] = {
-    "points": "2716477",
-    "rebounds": "2716479",
-    "assists": "2716478",
-    "threes": "2716480",
-    "pts+reb": "2716482",
-    "pts+ast": "2716481",
-    "reb+ast": "2719560",
-    "pra": "2716483",
-    "blocks": "2716484",
-    "steals": "2716485",
+    "points": "16477",
+    "rebounds": "16479",
+    "assists": "16478",
+    "threes": "16480",
+    "pts+reb": "16482",
+    "pts+ast": "16481",
+    "reb+ast": "19560",
+    "pra": "16483",
+    "blocks": "16484",
+    "steals": "16485",
+    "stl+blk": "20277",
 }
 
 # NBA live O/U ids verified 2026-11-01 on two in-progress games (events 34930761,
@@ -89,8 +89,8 @@ DK_NBA_LIVE_STAT_CATEGORIES: dict[str, str] = {
 }
 
 # NBA live milestone ids verified 2026-11-01 on the same two games. Like the O/U
-# set they equal WNBA's live milestone ids (unlike the pregame milestone ids).
-# stl+blk: O/U only, matching pregame. Sweep of 16755-16784 found no tab.
+# set they equal WNBA's live milestone ids.
+# stl+blk: O/U only. Sweep of 16755-16784 found no tab.
 DK_NBA_LIVE_MILESTONE_STAT_CATEGORIES: dict[str, str] = {
     "points": "16761",
     "threes": "16764",
@@ -132,9 +132,7 @@ DK_WNBA_PREGAME_STAT_CATEGORIES: dict[str, str] = {
     if market not in {"steals", "blocks", "stl+blk"}
 }
 
-# WNBA pregame milestone ids verified 2026-08-04. These do NOT match NBA's
-# (e.g. points 16477 here vs NBA's 2716477) -- the identity alias does not hold
-# for milestone tabs, only O/U.
+# WNBA pregame milestone ids verified 2026-08-04.
 #
 # double-double (13762) and triple-double (13759) are confirmed WNBA ids but are
 # deliberately NOT wired; they are recorded in docs/betting_odds/draftkings.md

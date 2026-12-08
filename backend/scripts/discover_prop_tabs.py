@@ -25,7 +25,7 @@ examples:
 
   # sweep explicit ids and ranges on chosen events
   python -m scripts.discover_prop_tabs --league nba --state pregame \\
-      --event-id 34936963 34936964 --ids 2716470-2716500 13762
+      --event-id 34936963 34936964 --ids 16470-16500 13762
 """
 
 from __future__ import annotations

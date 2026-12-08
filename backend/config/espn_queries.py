@@ -5,7 +5,7 @@ sends only ``operationName`` + ``variables`` + an ``extensions`` blob carrying t
 ``sha256Hash`` of the server-side query body. Hashes and the app version rotate together
 when the web app ships a new build, so they live in one env-overridable home.
 
-Captured + validated live 2026-06-22 (app version ``26.12.0``). See ``docs/betting_odds/espn.md``.
+Captured + validated live 2026-12-07 (app version ``26.23.0``). See ``docs/betting_odds/espn.md``.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import os
 
 # App version the captured hashes belong to. Hashes rotate with the web build, so override
 # ESPN_APP_VERSION (and the hashes below, if needed) together when ESPN ships a new bundle.
-ESPN_APP_VERSION = os.getenv("ESPN_APP_VERSION", "26.12.0")
+ESPN_APP_VERSION = os.getenv("ESPN_APP_VERSION", "26.23.0")
 
 # Persisted-query version (the ``extensions.persistedQuery.version`` field). Stable at 1.
 ESPN_PERSISTED_QUERY_VERSION = int(os.getenv("ESPN_PERSISTED_QUERY_VERSION", "1"))
@@ -24,15 +24,15 @@ ESPN_PERSISTED_QUERY_VERSION = int(os.getenv("ESPN_PERSISTED_QUERY_VERSION", "1"
 # /graphql/persisted_queries/<sha256Hash>?operationName=<Op>&variables=...&extensions=...
 ESPN_PERSISTED_QUERIES: dict[str, str] = {
     # Anonymous bootstrap — mints data.startup.anonymousToken (the JWE). No auth header.
-    "Startup": "72b1ffd2b081b918369a7e942093ec666b55c2f3768608a7ec76150db5ebcf62",
+    "Startup": "07c1b66d1125277bc6573a8e98a04ee1606a1dae1ee32daa0c1c481531d80d32",
     # Competition (league) page → section list (Lines / Home Runs / Futures / …).
-    "CompetitionPage": "5a1f47ccb1ac7b7c1f7da8d6607e6d6c429b25ba57b749961711a6cd4aa32119",
+    "CompetitionPage": "c6c97a349ed652adc850b5fdca31c903ef9809dc69286c3d8879a66fcaa0cac6",
     # Default Lines section → the games list (StandardEvent ids).
     "CompetitionPageSectionLinesTabNode": (
-        "35c91eef7459e3a5edbc18424f85dfd6905fb0abf0a2a77660f6f34b51d4a72b"
+        "d7a2588f062bc3a2fadd57563537217188a6424f4eaf319c30b71782ff13c1a0"
     ),
     # Per-event page → that event's sections (pitcher-props / batter-props ids).
-    "EventPage": "10206a951d1f60440e00341961324273fe47ba879ff2271fb98eaa3d0d5ee679",
+    "EventPage": "ea73e76bd4a828b507a14359bc702885cf473358f8a519315f9ad9569f641aa1",
     # Per-event section → drawer stubs (one *(O/U) drawer per stat).
     "EventSection": "8ac31d28c8fd43e02a73beebd64e888bb0390db701907ecbd7b633a1bf00a750",
     # Per-drawer content → the actual OVER/UNDER markets + selections (the O/U leaf).

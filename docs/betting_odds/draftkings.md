@@ -9,36 +9,37 @@ DK reuses ``subCategoryId`` at two scopes (see module docstring in `dk_subcatego
 
 Event player props are fetched per prop `subCategoryId` in [`backend/config/dk_subcategories.py`](../../backend/config/dk_subcategories.py).
 
-| Canonical market | subCategoryId (NBA, verified) |
+| Canonical market | subCategoryId (NBA, verified; steals, blocks, stl+blk 2026-12-07) |
 |------------------|----------------------------|
 | points | 12488 |
 | rebounds | 12492 |
 | assists | 12495 |
 | threes | 12497 |
-| steals | 2713508 |
-| blocks | 2713780 |
-| stl+blk | 2713781 |
+| steals | 13508 |
+| blocks | 13780 |
+| stl+blk | 13781 |
 | pra | 5001 |
 | pts+reb | 9976 |
 | pts+ast | 9973 |
 | reb+ast | 9974 |
 
-**Milestone** (1+/2+/3+, over-only) — `DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES` (each ID verified against DK `market` / `marketType.name`, not assumed sequential):
+**Milestone** (1+/2+/3+, over-only) — `DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES` (verified 2026-12-07 against DK `market` / `marketType.name`, not assumed sequential):
 
 | Canonical market | subCategoryId (NBA) |
 |------------------|----------------------------|
-| points | 2716477 |
-| rebounds | 2716479 |
-| assists | 2716478 |
-| threes | 2716480 |
-| pts+reb | 2716482 |
-| pts+ast | 2716481 |
-| reb+ast | 2719560 |
-| pra | 2716483 |
-| blocks | 2716484 |
-| steals | 2716485 |
+| points | 16477 |
+| rebounds | 16479 |
+| assists | 16478 |
+| threes | 16480 |
+| pts+reb | 16482 |
+| pts+ast | 16481 |
+| reb+ast | 19560 |
+| pra | 16483 |
+| blocks | 16484 |
+| steals | 16485 |
+| stl+blk | 20277 |
 
-`stl+blk` has O/U on DK (`2713781`) but no 1+/2+/3+ milestone tab. `reb+ast` milestone id is outside the default probe scan range (`2716474–2716491`).
+The `reb+ast` (`19560`) and `stl+blk` (`20277`) milestone ids sit outside the `16477`-`16485` block.
 
 **WNBA pregame O/U** (verified 2026-08-04), `DK_WNBA_PREGAME_STAT_CATEGORIES`. Matches NBA's ids exactly for every market WNBA carries; `steals`/`blocks`/`stl+blk` are confirmed absent from the WNBA board, not just unprobed:
 
@@ -53,7 +54,7 @@ Event player props are fetched per prop `subCategoryId` in [`backend/config/dk_s
 | pts+ast | 9973 |
 | reb+ast | 9974 |
 
-**WNBA pregame milestone** (verified 2026-08-04), `DK_WNBA_PREGAME_MILESTONE_STAT_CATEGORIES`. Ids do **not** match NBA's (e.g. `points` `16477` here vs NBA's `2716477`):
+**WNBA pregame milestone** (verified 2026-08-04), `DK_WNBA_PREGAME_MILESTONE_STAT_CATEGORIES`. NBA and WNBA share these ids (verified 2026-12-07); NBA adds `blocks` and `steals`:
 
 | Canonical market | subCategoryId (WNBA, pregame) |
 |------------------|-------------------------------|
@@ -79,7 +80,7 @@ Event player props are fetched per prop `subCategoryId` in [`backend/config/dk_s
 | pts+ast | 16426 | 16767 |
 | reb+ast | pending | 19574 |
 
-**NBA live O/U and milestone** (verified 2026-11-01 on two in-progress games), `DK_NBA_LIVE_STAT_CATEGORIES` / `DK_NBA_LIVE_MILESTONE_STAT_CATEGORIES`. The ids WNBA also carries match, except O/U `reb+ast`. Live O/U posts one line per player; the milestone tabs carry the ladder. `steals`, `blocks` and `stl+blk` O/U are thin: 1 to 3 players, and only on one of the two games. `stl+blk` has no live milestone tab, matching pregame.
+**NBA live O/U and milestone** (verified 2026-11-01 on two in-progress games), `DK_NBA_LIVE_STAT_CATEGORIES` / `DK_NBA_LIVE_MILESTONE_STAT_CATEGORIES`. The ids WNBA also carries match, except O/U `reb+ast`. Live O/U posts one line per player; the milestone tabs carry the ladder. `steals`, `blocks` and `stl+blk` O/U are thin: 1 to 3 players, and only on one of the two games. `stl+blk` has no live milestone tab.
 
 | Canonical market | subCategoryId (NBA, live O/U) | subCategoryId (NBA, live milestone) |
 |------------------|-------------------------------|--------------------------------------|
@@ -219,9 +220,9 @@ A response hook (`DkBlockLedger`) records each URL's final status, so a request 
 |------|------:|-------|
 | League slate (event discovery) | 1 | Always first; also sets cookies for auto-discover |
 | Warm-up league (explicit event IDs only) | +1 | Skipped when IDs come from league discovery |
-| Event subcategory markets | 21 | 11 O/U + 10 milestone (`stl+blk` has no milestone tab) |
+| Event subcategory markets | 22 | 11 O/U + 11 milestone |
 
-For **one** `NOT_STARTED` event, expect **22** HTTP round-trips on the happy path (1 league + 21 markets). Each extra event adds **21** market calls (events are scraped in parallel).
+For **one** `NOT_STARTED` event, expect **23** HTTP round-trips on the happy path (1 league + 22 markets). Each extra event adds **22** market calls (events are scraped in parallel).
 
 ### Tuning `DK_MARKETS_MAX_CONCURRENT`
 

@@ -10,6 +10,7 @@ from config.dk_subcategories import (
     DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES,
     DK_NBA_PREGAME_STAT_CATEGORIES,
     build_markets_url,
+    subcategories_for_league,
 )
 from scrapers.sportsbooks.dk_api import (
     LIVE_EVENT_STATUSES,
@@ -32,6 +33,9 @@ FIXTURE_PATH = Path("tests/fixtures/dk_markets_points_34183767.json")
 STEALS_OU_FIXTURE_PATH = Path("tests/fixtures/dk_markets_steals_ou_34183767.json")
 STEALS_MILESTONE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_markets_steals_milestone_34183767.json"
+)
+NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH = Path(
+    "tests/fixtures/dk_markets_nba_pregame_points_milestone_35151198.json"
 )
 LEAGUE_FIXTURE_PATH = Path("tests/fixtures/dk_league_nba_events.json")
 MLB_HITS_FIXTURE_PATH = Path("tests/fixtures/dk_markets_mlb_hits.json")
@@ -161,6 +165,37 @@ def test_flatten_milestone_steals_fixture(steals_milestone_payload):
     assert two_plus["line_kind"] == "milestone"
     assert two_plus["over_odds"] == 110
     assert two_plus["under_odds"] is None
+
+
+def test_nba_pregame_points_milestone_capture_matches_config_and_flattens():
+    payload = json.loads(
+        NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH.read_text(encoding="utf-8")
+    )
+    points_id = subcategories_for_league("nba").pregame.milestone["points"]
+    assert {m["subcategoryId"] for m in payload["markets"]} == {points_id}
+
+    props = flatten_milestone_markets_response(
+        payload,
+        event_id="35151198",
+        market="points",
+        prop_subcategory_id=points_id,
+    )
+    assert len(props) == 127
+
+    harper = [p for p in props if p["player"] == "Dylan Harper"]
+    assert {(p["milestone_threshold"], p["line"]) for p in harper} == {
+        (10, 9.5),
+        (12, 11.5),
+        (15, 14.5),
+        (18, 17.5),
+        (20, 19.5),
+        (25, 24.5),
+        (30, 29.5),
+        (35, 34.5),
+    }
+    assert all(p["under_odds"] is None for p in harper)
+    twenty_plus = next(p for p in harper if p["milestone_threshold"] == 20)
+    assert twenty_plus["over_odds"] == 143
 
 
 def test_flatten_markets_response_uses_market_key_directly(points_payload):

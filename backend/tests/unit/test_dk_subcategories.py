@@ -12,7 +12,6 @@ from config.dk_subcategories import (
     DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES,
     DK_NBA_PREGAME_STAT_CATEGORIES,
     DK_SUBCATEGORIES,
-    DK_WNBA_PREGAME_MILESTONE_STAT_CATEGORIES,
     DK_WNBA_PREGAME_STAT_CATEGORIES,
     PropTabs,
     build_league_events_query,
@@ -54,25 +53,11 @@ def test_dk_nba_stat_categories_uses_canonical_combo_names():
     assert DK_NBA_PREGAME_STAT_CATEGORIES["reb+ast"] == "9974"
 
 
-def test_dk_nba_milestone_stat_categories_verified_ids():
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["points"] == "2716477"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["rebounds"] == "2716479"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["assists"] == "2716478"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["threes"] == "2716480"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["pts+reb"] == "2716482"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["pts+ast"] == "2716481"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["reb+ast"] == "2719560"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["pra"] == "2716483"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["blocks"] == "2716484"
-    assert DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["steals"] == "2716485"
-    assert "stl+blk" not in DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES
-    assert len(DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES) == 10
-
-
 def test_build_markets_url_steals_milestone_subcategory():
-    url = build_markets_url("34183767", DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["steals"])
+    steals_id = DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["steals"]
+    url = build_markets_url("34183767", steals_id)
     params = parse_qs(urlparse(url).query)
-    assert params["templateVars"] == ["34183767,2716485"]
+    assert params["templateVars"] == [f"34183767,{steals_id}"]
 
 
 def test_dk_nba_pending_stat_categories_registered():
@@ -145,15 +130,6 @@ def test_subcategories_for_league_wnba_pregame_ou_matches_nba_minus_absent_marke
         for market, sid in DK_NBA_PREGAME_STAT_CATEGORIES.items()
         if market not in {"steals", "blocks", "stl+blk"}
     }
-
-
-def test_subcategories_for_league_wnba_pregame_milestone_does_not_alias_nba():
-    # Verified 2026-08-04: milestone ids diverge from NBA's even though O/U
-    # ids match (e.g. points 16477 here vs NBA's 2716477).
-    wnba = subcategories_for_league("wnba")
-    assert wnba.pregame.milestone is DK_WNBA_PREGAME_MILESTONE_STAT_CATEGORIES
-    assert wnba.pregame.milestone != DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES
-    assert DK_WNBA_PREGAME_MILESTONE_STAT_CATEGORIES["points"] == "16477"
 
 
 def test_wnba_binary_milestone_tabs_stay_unwired():

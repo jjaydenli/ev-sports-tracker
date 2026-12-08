@@ -31,6 +31,7 @@ from core.pipeline_artifacts import (
     SCRAPE_COVERAGE_FILENAME,
     all_pipeline_artifacts,
     artifacts_for_sources,
+    failed_sources,
     format_coverage_summary,
     load_wrapped_board,
     pipeline_run_lock,
@@ -173,17 +174,6 @@ def _accumulate_results(
 
 def _source_has_props(accumulators: dict[str, list[dict]], sources: tuple[str, ...]) -> bool:
     return any(len(accumulators.get(source, [])) > 0 for source in sources)
-
-
-def _any_source_failed(
-    coverage: dict[str, dict],
-    sources: tuple[str, ...],
-) -> bool:
-    for key, entry in coverage.items():
-        source = key.split(":", 1)[0]
-        if source in sources and entry.get("status") == "failed":
-            return True
-    return False
 
 
 def normalize_league_flag_argv(argv: list[str] | None) -> list[str] | None:
@@ -415,7 +405,7 @@ def run_refresh(
                 )
                 return 1
 
-            if _any_source_failed(coverage, dfs_sources + book_sources):
+            if failed_sources(coverage, dfs_sources + book_sources):
                 if not (dfs_ok and books_ok):
                     return 1
                 logger.warning(

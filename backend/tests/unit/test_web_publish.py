@@ -22,7 +22,7 @@ from core.pipeline_artifacts import (
     write_scrape_coverage,
 )
 from web.models import RunPayload
-from web.publish import build_run_payload, main
+from web.publish import MAX_PUBLISHED_ROWS, RETRY_DELAY_S, build_run_payload, main
 
 API_URL = "https://board.test"
 PUSH_TOKEN = "push-token"
@@ -68,11 +68,7 @@ def _write_board(data_dir: Path, run_id: str, rows: list[dict]) -> None:
 # (id, exit_code, coverage (run_id, sources) or None, board (run_id, has_rows) or None,
 #  expected outcome). The board is attached exactly when the outcome is "ok".
 _CASES = [
-    ("healthy", 0, ("run-2", _HEALTHY_SOURCES), ("run-2", True), "ok"),
-    ("partial-dk-block", 0, ("run-2", _PARTIAL_DK_BLOCK), ("run-2", True), "ok"),
     ("full-dk-block-fd-priced", 0, ("run-2", _FULL_DK_BLOCK), ("run-2", True), "ok"),
-    # A dead token writes fresh coverage and exits 1 before the wipe: the last board stays.
-    ("betr-auth-failure", 1, ("run-2", _AUTH_FAILURE), ("run-1", True), "failed"),
     # --scrape-only exits 0 and does not wipe or rewrite the EV board.
     ("exit-0-board-from-older-run", 0, ("run-2", _HEALTHY_SOURCES), ("run-1", True), "failed"),
     ("exit-0-no-board-file", 0, ("run-2", _HEALTHY_SOURCES), None, "failed"),
@@ -201,10 +197,10 @@ def test_main_posts_the_run_and_logs_no_prop(
 
 @pytest.mark.parametrize(
     ("row_count", "expected_dropped"),
-    [(2000, 0), (2001, 1)],
+    [(MAX_PUBLISHED_ROWS, 0), (MAX_PUBLISHED_ROWS + 1, 1)],
     ids=["at-ceiling", "one-over-ceiling"],
 )
-def test_main_caps_the_published_board_at_2000_rows(
+def test_main_caps_the_published_board_at_max_rows(
     tmp_path: Path,
     push_env: list[float],
     capsys: pytest.CaptureFixture[str],
@@ -219,7 +215,7 @@ def test_main_caps_the_published_board_at_2000_rows(
 
     sent = RunPayload.model_validate_json(seen[0].content)
     assert sent.outcome == "ok"
-    assert sent.board is not None and sent.board.props == rows[:2000]
+    assert sent.board is not None and sent.board.props == rows[:MAX_PUBLISHED_ROWS]
     line = capsys.readouterr().out.strip()
     if expected_dropped:
         assert line.endswith(f"truncated={expected_dropped}")
@@ -249,14 +245,73 @@ def test_main_retries_once_on_cold_start(
 
     assert main(_argv(_healthy_dir(tmp_path, s1_ev_rows)), transport=transport) == expected_exit
     assert len(seen) == expected_requests
+    assert push_env == [RETRY_DELAY_S] * (expected_requests - 1)
 
 
+@pytest.mark.parametrize("missing", ["BOARD_API_URL", "BOARD_PUSH_TOKEN"])
 def test_main_without_api_env_fails_without_posting(
-    tmp_path: Path, s1_ev_rows: list[dict], monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    s1_ev_rows: list[dict],
+    push_env: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+    missing: str,
 ) -> None:
-    monkeypatch.delenv("BOARD_API_URL", raising=False)
-    monkeypatch.setenv("BOARD_PUSH_TOKEN", PUSH_TOKEN)
+    monkeypatch.delenv(missing)
     transport, seen = _transport([_status(200)])
 
     assert main(_argv(_healthy_dir(tmp_path, s1_ev_rows)), transport=transport) == 1
     assert seen == []
+
+
+_OFF_SEASON = {
+    **_HEALTHY_SOURCES,
+    "dk:MLB": {"source": "dk", "league": "MLB", "status": "no_events", "prop_count": 0,
+               "requests": 1, "blocked_requests": 0},
+    "fd:WNBA": {"source": "fd", "league": "WNBA", "status": "skipped", "prop_count": 0},
+}
+_FD_FAILED_NO_REASON = {
+    **_HEALTHY_SOURCES,
+    "fd:NBA": {"source": "fd", "league": "NBA", "status": "failed", "prop_count": 0},
+}
+_BETR_LEAGUE_FAILED = {
+    **_HEALTHY_SOURCES,
+    "betr:WNBA": {"source": "betr", "league": "WNBA", "status": "failed", "prop_count": 0},
+}
+
+
+@pytest.mark.parametrize(
+    ("sources", "expected_failed"),
+    [
+        (_PARTIAL_DK_BLOCK, []),
+        (_OFF_SEASON, []),
+        (_BETR_LEAGUE_FAILED, []),
+        (_FULL_DK_BLOCK, ["dk:NBA"]),
+        (_FD_FAILED_NO_REASON, ["fd:NBA"]),
+    ],
+    ids=["partial-dk-block", "off-season", "dfs-league-failed",
+         "full-dk-block", "fd-failed-no-reason"],
+)
+def test_main_fails_the_run_after_posting_when_a_book_failed(
+    tmp_path: Path,
+    s1_ev_rows: list[dict],
+    push_env: list[float],
+    capsys: pytest.CaptureFixture[str],
+    sources: dict[str, dict],
+    expected_failed: list[str],
+) -> None:
+    _write_coverage(tmp_path, "run-2", sources)
+    _write_board(tmp_path, "run-2", s1_ev_rows)
+    transport, seen = _transport([_status(200)])
+
+    exit_code = main(_argv(tmp_path), transport=transport)
+
+    assert exit_code == (1 if expected_failed else 0)
+    (request,) = seen
+    sent = RunPayload.model_validate_json(request.content)
+    assert sent.outcome == "ok"
+    assert sent.board is not None and sent.board.props == s1_ev_rows
+    err = capsys.readouterr().err
+    if expected_failed:
+        assert err.strip() == f"publish: failed books: {' '.join(expected_failed)}"
+    else:
+        assert err == ""

@@ -262,6 +262,17 @@ def format_coverage_summary(sources: dict[str, dict]) -> str:
     return " ".join(parts)
 
 
+def failed_sources(
+    sources: dict[str, dict], source_names: tuple[str, ...] | list[str]
+) -> list[str]:
+    """Sorted coverage keys whose source is in ``source_names`` and whose status is failed."""
+    return sorted(
+        key
+        for key, entry in sources.items()
+        if key.split(":", 1)[0] in source_names and entry.get("status") == "failed"
+    )
+
+
 def default_full_run_sources() -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
     """Default dfs, books, and leagues for a full ``./ev`` run."""
     return DFS_SOURCES, BOOK_SOURCES, PIPELINE_LEAGUES

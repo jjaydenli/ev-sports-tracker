@@ -107,17 +107,20 @@ def save_wrapped_board(
     props: list[dict],
 ) -> None:
     """Write master or normalized board with run metadata (atomic replace)."""
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "run_id": run_id,
         "generated_at": utc_now_iso(),
         "props": props,
     }
+    _atomic_write_json(Path(path), payload, indent=4)
+
+
+def _atomic_write_json(path: Path, payload: dict[str, Any], *, indent: int) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
         with tmp_path.open("w", encoding="utf-8") as file:
-            json.dump(payload, file, indent=4)
+            json.dump(payload, file, indent=indent)
             file.flush()
             os.fsync(file.fileno())
         os.replace(tmp_path, path)
@@ -243,9 +246,7 @@ def write_scrape_coverage(
             "previous_run_id": previous_run_id,
         },
     }
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as file:
-        json.dump(payload, file, indent=2)
+    _atomic_write_json(path, payload, indent=2)
 
 
 def format_coverage_summary(sources: dict[str, dict]) -> str:

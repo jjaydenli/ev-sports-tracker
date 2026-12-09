@@ -16,6 +16,7 @@ from core.pipeline_artifacts import (
     SCRAPE_COVERAGE_FILENAME,
     load_wrapped_board,
     save_wrapped_board,
+    write_scrape_coverage,
 )
 from core.pipeline_runner import (
     build_parser,
@@ -133,6 +134,31 @@ def _skipped(source: str, league: str) -> ScrapeResult:
         status="skipped",
         reason="not_configured",
     )
+
+
+def test_write_scrape_coverage_failed_replace_keeps_previous_file(tmp_path, monkeypatch):
+    path = tmp_path / SCRAPE_COVERAGE_FILENAME
+    previous = b'{"run_id": "prior-run"}'
+    path.write_bytes(previous)
+
+    def failing_replace(src, dst):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("core.pipeline_artifacts.os.replace", failing_replace)
+    with pytest.raises(OSError, match="disk full"):
+        write_scrape_coverage(
+            path,
+            run_id="new-run",
+            mode="full",
+            dfs_sources=("betr",),
+            book_sources=("espn",),
+            leagues=("NBA",),
+            sources={"espn:NBA": {"status": "ok", "prop_count": 3}},
+            ev_eligible=True,
+        )
+
+    assert path.read_bytes() == previous
+    assert [entry.name for entry in tmp_path.iterdir()] == [SCRAPE_COVERAGE_FILENAME]
 
 
 def test_build_parser_help_follows_cli_conventions():

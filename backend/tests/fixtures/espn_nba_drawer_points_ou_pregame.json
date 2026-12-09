@@ -1,0 +1,1305 @@
+{
+ "data": {
+  "eventDrawer": {
+   "id": "Drawer:71850447:Points(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+   "drawerChildren": [
+    {
+     "id": "MarketplaceShelf:Points(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+     "label": null,
+     "marketplaceShelfChildren": [
+      {
+       "id": "CompactMultipleMarketCard:9dcaae40-986c-5825-9596-8d9f4f067eac",
+       "rawId": "9dcaae40-986c-5825-9596-8d9f4f067eac",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:20d8d76c-9b69-4e3d-bab4-251939356ff2",
+         "name": "Victor Wembanyama Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-09T00:06:44.570122Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:08913b23-ef76-4c82-93dd-f52635199a28",
+           "rawId": "08913b23-ef76-4c82-93dd-f52635199a28",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 30.5",
+            "fullName": "Over 30.5",
+            "minimalName": "O 30.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "21",
+            "numeratorLong": "41",
+            "formattedOdds": "-105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 30.5,
+            "formattedPoints": "30.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:7cfd730e-5e34-4f27-ad1c-5b935ef14b36",
+           "rawId": "7cfd730e-5e34-4f27-ad1c-5b935ef14b36",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 30.5",
+            "fullName": "Under 30.5",
+            "minimalName": "U 30.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 30.5,
+            "formattedPoints": "30.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:bdb8aeea-bab5-46d2-acf9-837ddf15214d",
+        "mediumName": "V. Wembanyama",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:d754670c-d921-5a9e-8f5e-6dead96b8b5d",
+       "rawId": "d754670c-d921-5a9e-8f5e-6dead96b8b5d",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:7d153b8d-591f-4aea-a988-c21348b210d2",
+         "name": "Dylan Harper Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T20:49:49.667929Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:9a98c5f9-a22c-4847-a931-5d4040a964b0",
+           "rawId": "9a98c5f9-a22c-4847-a931-5d4040a964b0",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 19.5",
+            "fullName": "Over 19.5",
+            "minimalName": "O 19.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "21",
+            "numeratorLong": "41",
+            "formattedOdds": "-105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 19.5,
+            "formattedPoints": "19.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:c6ac6e6f-c783-4b22-89b2-ca3842e18acd",
+           "rawId": "c6ac6e6f-c783-4b22-89b2-ca3842e18acd",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 19.5",
+            "fullName": "Under 19.5",
+            "minimalName": "U 19.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 19.5,
+            "formattedPoints": "19.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:8b94dd50-08c7-4a6c-b617-c5dfb95528a6",
+        "mediumName": "D. Harper",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:3113eb32-b9dc-591a-bfb3-9c416cc9f31c",
+       "rawId": "3113eb32-b9dc-591a-bfb3-9c416cc9f31c",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:04a2d33c-0b7e-4788-8265-d424a33a3ec3",
+         "name": "Cam Spencer Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T22:04:19.941214Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:a77c680f-f4a9-4a9a-9683-9ee486fa66f6",
+           "rawId": "a77c680f-f4a9-4a9a-9683-9ee486fa66f6",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 15.5",
+            "fullName": "Over 15.5",
+            "minimalName": "O 15.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 15.5,
+            "formattedPoints": "15.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:65c9acfe-cd5c-45a0-8181-dfbc767d377d",
+           "rawId": "65c9acfe-cd5c-45a0-8181-dfbc767d377d",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 15.5",
+            "fullName": "Under 15.5",
+            "minimalName": "U 15.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "21",
+            "numeratorLong": "41",
+            "formattedOdds": "-105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 15.5,
+            "formattedPoints": "15.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:32a68a7c-ab9f-4b8c-98e1-5d60c18dd67b",
+        "mediumName": "C. Spencer",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:36f7e746-fa1f-5dfb-aa25-53527a23998f",
+       "rawId": "36f7e746-fa1f-5dfb-aa25-53527a23998f",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:7c3f0809-bf4c-400c-a6d4-a4cff182434a",
+         "name": "Stephon Castle Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-09T00:06:44.523788Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:1d35f3dd-689c-430b-9383-bc1fa1f1be76",
+           "rawId": "1d35f3dd-689c-430b-9383-bc1fa1f1be76",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 15.5",
+            "fullName": "Over 15.5",
+            "minimalName": "O 15.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "13",
+            "numeratorLong": "23",
+            "formattedOdds": "-130",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 15.5,
+            "formattedPoints": "15.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:981432aa-04df-47cc-9676-b2f866a119d5",
+           "rawId": "981432aa-04df-47cc-9676-b2f866a119d5",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 15.5",
+            "fullName": "Under 15.5",
+            "minimalName": "U 15.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "2",
+            "formattedOdds": "Even",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 15.5,
+            "formattedPoints": "15.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:91d741a1-d17b-41c6-aa41-f5eebe0beb30",
+        "mediumName": "S. Castle",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:1d84a75f-511f-51ed-9bee-63dfdbca9ee6",
+       "rawId": "1d84a75f-511f-51ed-9bee-63dfdbca9ee6",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:affabc4a-065f-4d83-9aa0-92c65b56e81e",
+         "name": "Cedric Coward Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T22:40:19.152183Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:fb5770e9-fef9-4b96-b146-b2f433cf8055",
+           "rawId": "fb5770e9-fef9-4b96-b146-b2f433cf8055",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 16.5",
+            "fullName": "Over 16.5",
+            "minimalName": "O 16.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "6",
+            "numeratorLong": "11",
+            "formattedOdds": "-120",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 16.5,
+            "formattedPoints": "16.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:aa838cf0-7f95-4472-82e7-d9192753c0d1",
+           "rawId": "aa838cf0-7f95-4472-82e7-d9192753c0d1",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 16.5",
+            "fullName": "Under 16.5",
+            "minimalName": "U 16.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "11",
+            "numeratorLong": "21",
+            "formattedOdds": "-110",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 16.5,
+            "formattedPoints": "16.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:730c1d8c-b97e-4d38-8786-3aa2f231e864",
+        "mediumName": "C. Coward",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:25a27fc6-8ee5-5fa5-88b8-972f77bbaefb",
+       "rawId": "25a27fc6-8ee5-5fa5-88b8-972f77bbaefb",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:f52e01da-5da0-49ff-8191-3fdd80db3074",
+         "name": "De'Aaron Fox Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T23:14:19.314512Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:f0f23f60-6d0f-4eea-ac74-264e07b5719c",
+           "rawId": "f0f23f60-6d0f-4eea-ac74-264e07b5719c",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 13.5",
+            "fullName": "Over 13.5",
+            "minimalName": "O 13.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "6",
+            "numeratorLong": "11",
+            "formattedOdds": "-120",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 13.5,
+            "formattedPoints": "13.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:8f1392bd-66a2-4f4d-913d-d2c2c3674be6",
+           "rawId": "8f1392bd-66a2-4f4d-913d-d2c2c3674be6",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 13.5",
+            "fullName": "Under 13.5",
+            "minimalName": "U 13.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "11",
+            "numeratorLong": "21",
+            "formattedOdds": "-110",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 13.5,
+            "formattedPoints": "13.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:651e8ed2-290c-44fb-a0e6-3544a85dab6f",
+        "mediumName": "D. Fox",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:15d453df-17ec-57e1-b31d-0797ab9d99d5",
+       "rawId": "15d453df-17ec-57e1-b31d-0797ab9d99d5",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:1bb99471-d96a-4ebc-83ec-05ae9aef1127",
+         "name": "Jaylen Wells Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-09T00:03:49.657885Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:73bb280a-4d5d-485a-a927-7296c9c6d25f",
+           "rawId": "73bb280a-4d5d-485a-a927-7296c9c6d25f",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 9.5",
+            "fullName": "Over 9.5",
+            "minimalName": "O 9.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "6",
+            "numeratorLong": "11",
+            "formattedOdds": "-120",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 9.5,
+            "formattedPoints": "9.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:30ff0ae1-b25b-41a0-b1af-9881a049a3db",
+           "rawId": "30ff0ae1-b25b-41a0-b1af-9881a049a3db",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 9.5",
+            "fullName": "Under 9.5",
+            "minimalName": "U 9.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "11",
+            "numeratorLong": "21",
+            "formattedOdds": "-110",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 9.5,
+            "formattedPoints": "9.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:da08e30d-66a2-473d-8b20-2b6092f33ccf",
+        "mediumName": "J. Wells",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:05a67f54-3617-5cc5-ae63-3cfaf7514613",
+       "rawId": "05a67f54-3617-5cc5-ae63-3cfaf7514613",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:4c0b1a0b-c270-4971-a816-72842ad10abd",
+         "name": "Isaiah Stewart Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T22:28:19.195630Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:38d16564-0180-4621-ad37-3977db5b6501",
+           "rawId": "38d16564-0180-4621-ad37-3977db5b6501",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 9.5",
+            "fullName": "Over 9.5",
+            "minimalName": "O 9.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "2",
+            "formattedOdds": "Even",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 9.5,
+            "formattedPoints": "9.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:6d0d504e-0e6d-4738-a4ce-cd2dcd1219c6",
+           "rawId": "6d0d504e-0e6d-4738-a4ce-cd2dcd1219c6",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 9.5",
+            "fullName": "Under 9.5",
+            "minimalName": "U 9.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "13",
+            "numeratorLong": "23",
+            "formattedOdds": "-130",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 9.5,
+            "formattedPoints": "9.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:4da072cf-ba79-4d24-a67f-dbff9b0b7025",
+        "mediumName": "I. Stewart",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:91d08f94-d94e-5220-a103-4da85fa2a1eb",
+       "rawId": "91d08f94-d94e-5220-a103-4da85fa2a1eb",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:9b439d7c-fcc1-40f2-bdf9-0e33fda42ea2",
+         "name": "Devin Vassell Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T23:31:19.132654Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:5dad4620-9098-4988-85c0-4f9240783b3c",
+           "rawId": "5dad4620-9098-4988-85c0-4f9240783b3c",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 11.5",
+            "fullName": "Over 11.5",
+            "minimalName": "O 11.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "11",
+            "numeratorLong": "21",
+            "formattedOdds": "-110",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 11.5,
+            "formattedPoints": "11.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:2aa98ec4-77fc-47bf-af94-47de00ca5269",
+           "rawId": "2aa98ec4-77fc-47bf-af94-47de00ca5269",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 11.5",
+            "fullName": "Under 11.5",
+            "minimalName": "U 11.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "6",
+            "numeratorLong": "11",
+            "formattedOdds": "-120",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 11.5,
+            "formattedPoints": "11.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:e8d291ed-82f4-42ee-aa8f-eb96f03d63eb",
+        "mediumName": "D. Vassell",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:8b66fbc2-ce2e-599e-8e88-33e7c1777048",
+       "rawId": "8b66fbc2-ce2e-599e-8e88-33e7c1777048",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:85f509da-dfd3-4542-a699-7cd1625c4171",
+         "name": "Taylor Hendricks Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T18:59:20.415113Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:a9d9a075-696a-4ad3-9364-00edf05ee300",
+           "rawId": "a9d9a075-696a-4ad3-9364-00edf05ee300",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 7.5",
+            "fullName": "Over 7.5",
+            "minimalName": "O 7.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "21",
+            "numeratorLong": "41",
+            "formattedOdds": "-105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 7.5,
+            "formattedPoints": "7.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:fa1654e2-0ea4-4bfe-9926-9cf577943cae",
+           "rawId": "fa1654e2-0ea4-4bfe-9926-9cf577943cae",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 7.5",
+            "fullName": "Under 7.5",
+            "minimalName": "U 7.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 7.5,
+            "formattedPoints": "7.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:5d683aa3-be58-4bf7-b7c7-5d8584e3a13c",
+        "mediumName": "T. Hendricks",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:6dfd3c0c-345e-529e-9389-9b11e24afce1",
+       "rawId": "6dfd3c0c-345e-529e-9389-9b11e24afce1",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:df703a47-4270-4a06-9e1d-2fab63182898",
+         "name": "Julian Champagnie Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T22:40:18.898050Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:6adfa5ca-806e-4ce0-841c-f1b54aab8872",
+           "rawId": "6adfa5ca-806e-4ce0-841c-f1b54aab8872",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 8.5",
+            "fullName": "Over 8.5",
+            "minimalName": "O 8.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "20",
+            "numeratorLong": "41",
+            "formattedOdds": "+105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 8.5,
+            "formattedPoints": "8.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:40547fdf-ba6e-4316-9d02-18cb4b54d063",
+           "rawId": "40547fdf-ba6e-4316-9d02-18cb4b54d063",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 8.5",
+            "fullName": "Under 8.5",
+            "minimalName": "U 8.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "7",
+            "numeratorLong": "12",
+            "formattedOdds": "-140",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 8.5,
+            "formattedPoints": "8.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:788aceef-da5f-4956-a405-ce73e0134ce0",
+        "mediumName": "Jul. Champagnie",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:08883c84-05ed-554b-b496-0283cc3b0fb7",
+       "rawId": "08883c84-05ed-554b-b496-0283cc3b0fb7",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:c5ce3992-bd35-4c07-b776-e4a95586a2bf",
+         "name": "Zach Edey Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-09T00:06:44.397363Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:7c914204-c1a7-4881-bb46-3eba3897e832",
+           "rawId": "7c914204-c1a7-4881-bb46-3eba3897e832",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 8.5",
+            "fullName": "Over 8.5",
+            "minimalName": "O 8.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "21",
+            "numeratorLong": "41",
+            "formattedOdds": "-105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 8.5,
+            "formattedPoints": "8.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:47faedb8-f43f-4906-a7e4-8b338ba5e083",
+           "rawId": "47faedb8-f43f-4906-a7e4-8b338ba5e083",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 8.5",
+            "fullName": "Under 8.5",
+            "minimalName": "U 8.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 8.5,
+            "formattedPoints": "8.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:e15f982c-5b34-4f98-b015-72361941b1bc",
+        "mediumName": "Z. Edey",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:e1bac0c9-8f00-5f7a-b3a9-8cbe5bca3d62",
+       "rawId": "e1bac0c9-8f00-5f7a-b3a9-8cbe5bca3d62",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:5f06779f-a222-4160-9a9a-a968de1480f7",
+         "name": "Kris Murray Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-09T00:03:49.633381Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:6c85dbaf-39c1-464d-a813-4ea11d7d4ae6",
+           "rawId": "6c85dbaf-39c1-464d-a813-4ea11d7d4ae6",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 5.5",
+            "fullName": "Over 5.5",
+            "minimalName": "O 5.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 5.5,
+            "formattedPoints": "5.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:b4db20bc-c6a0-4668-914c-bb93bd5818c8",
+           "rawId": "b4db20bc-c6a0-4668-914c-bb93bd5818c8",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 5.5",
+            "fullName": "Under 5.5",
+            "minimalName": "U 5.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "21",
+            "numeratorLong": "41",
+            "formattedOdds": "-105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 5.5,
+            "formattedPoints": "5.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:7d8ee634-bd39-4a5a-83da-1688f046e2f5",
+        "mediumName": "Kr. Murray",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      },
+      {
+       "id": "CompactMultipleMarketCard:a2a81822-1888-5e34-a012-e212251fc24a",
+       "rawId": "a2a81822-1888-5e34-a012-e212251fc24a",
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "markets": [
+        {
+         "id": "Market:ae8eedc8-3d23-4dee-8603-b4023730e499",
+         "name": "Keldon Johnson Total Points",
+         "status": "OPEN",
+         "type": "TOTAL",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T23:49:48.836346Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:8d90cbfe-8de6-4559-b3bc-0da2ae15e0e1",
+           "rawId": "8d90cbfe-8de6-4559-b3bc-0da2ae15e0e1",
+           "name": {
+            "cleanName": "Over",
+            "defaultName": "O 7.5",
+            "fullName": "Over 7.5",
+            "minimalName": "O 7.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "21",
+            "numeratorLong": "41",
+            "formattedOdds": "-105",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 7.5,
+            "formattedPoints": "7.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "OVER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:b8e7a6be-2444-4fbd-aa19-67fcb5dd7d7b",
+           "rawId": "b8e7a6be-2444-4fbd-aa19-67fcb5dd7d7b",
+           "name": {
+            "cleanName": "Under",
+            "defaultName": "U 7.5",
+            "fullName": "Under 7.5",
+            "minimalName": "U 7.5",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": {
+            "decimalPoints": 7.5,
+            "formattedPoints": "7.5",
+            "__typename": "Points"
+           },
+           "status": "OPEN",
+           "type": "UNDER",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "deepLink": null,
+       "marketTags": [
+        "NBA Player Points",
+        "NBA Player Specials",
+        "NCAAB Player Props",
+        "Prop Analyzer Additional Markets",
+        "TSM NBA PlayerProps",
+        "TSM Recommended Bets Props"
+       ],
+       "requiresMarketHeader": true,
+       "participant": {
+        "id": "Participant:00f0d100-9e04-41b5-8e53-bc5fda9e360d",
+        "mediumName": "Kel. Johnson",
+        "__typename": "Participant"
+       },
+       "__typename": "CompactMultipleMarketCard"
+      }
+     ],
+     "__typename": "MarketplaceShelf"
+    }
+   ],
+   "__typename": "Drawer"
+  }
+ }
+}

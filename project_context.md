@@ -44,7 +44,7 @@ Platform depth: [docs/betting_odds/](docs/betting_odds/). §3 is routing only �
 
 - **Role:** Third sharp book (`espn`). GraphQL persisted queries + anonymous JWE auth.
 - **Code:** `espn_api.py`, `espn_auth.py`, `espn_engine.py`, `espn_parser.py`, `config/espn_*.py`
-- **MLB:** Pregame + live O/U + batter milestones; OPEN-only guard; `_parse_odds` maps `"Even"` → `+100`.
+- **MLB, NBA:** Pregame + live O/U + milestones; OPEN-only guard; `_parse_odds` maps `"Even"` → `+100`. No props plus a blocked request (403/429) reports `failed`/`blocked`, like DK (shared `BlockLedger`).
 - **Detail:** [docs/betting_odds/espn.md](docs/betting_odds/espn.md)
 
 ### Dabble (archived)
@@ -59,7 +59,7 @@ Default: all leagues (NBA, MLB, WNBA). Filter with `--mlb` / `--nba` / `--wnba` 
 |--------|-------|--------|
 | MLB | Betr + DK/FD/ESPN (FD pregame only) | `./ev --mlb` |
 | WNBA | Betr + DK (FD skipped) | `./ev --wnba` |
-| NBA | Betr + DK + FD | `./ev --nba` |
+| NBA | Betr + DK/FD/ESPN | `./ev --nba` |
 
 `--live-only` scrapes in-progress games only: DK and ESPN skip pregame events, Betr keeps live rows, FD scrapes NBA live games and skips leagues with no live tabs (`no_live_support`). It cannot combine with `--skip-scrape`.
 

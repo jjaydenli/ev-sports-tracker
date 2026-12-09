@@ -8,7 +8,9 @@ The product is **TheScore Bet / ESPN BET**; code identifiers use **`espn`** (`es
 **Validated live 2026-06-22**; token mint revalidated 2026-12-07 (app version `26.23.0`). The real API is **GraphQL persisted
 queries (GET)** — not the FanDuel/DK REST shape the original scaffold assumed. Scrape → parse →
 normalize → board-visible on `espn_master_board.json` / `espn_normalized.json` /
-`unified_master_board.json`. O/U player props only (milestones/N+ deferred).
+`unified_master_board.json`. O/U player props plus milestone rungs (`line_kind: milestone`,
+line = N − 0.5). A league with no props and a blocked request (final 403/429) reports
+`failed`/`blocked`, like DK.
 
 ## Transport — GraphQL persisted queries (GET)
 
@@ -58,12 +60,16 @@ client-parity headers; escalate only if it actually blocks (decision 6).
 ## Read chain (per league)
 
 `CompetitionPage` (`canonicalUrl` → sections) → `CompetitionPageSectionLinesTabNode`
-(Lines section → games, `StandardEvent:<uuid>`) → `EventPage` (`canonicalUrl` → prop sections,
-slugs `pitcher-props`/`batter-props`) → `EventSection` (→ drawer stubs) → `EventDrawerContent`
+(Lines section → games, `StandardEvent:<uuid>`; root `data.competitionSection` since the
+2026-12-07 hash refresh, `data.node` before) → `EventPage` (`canonicalUrl` → prop sections,
+slugs per league in `ESPN_PROP_SECTION_SLUGS_BY_LEAGUE`) → `EventSection` (→ drawer stubs) → `EventDrawerContent`
 (→ the O/U leaf). **Player props are two hops below the event.**
 
-O/U drawers carry **literal** `groupId`s (`PitcherStrikeouts(O/U)`, `Hits(O/U)`, `TotalBases(O/U)`,
-`RBIs(O/U)`, `HomeRuns(O/U)`); UUID-`groupId` drawers are the N+/LIST milestone boards (deferred).
+O/U drawers carry **literal** `groupId`s (`Hits(O/U)`, `Points(O/U)`, …: `ESPN_OU_GROUP_TO_MARKET`);
+UUID-`groupId` drawers are the N+ milestone boards, routed by label (`ESPN_MILESTONE_LABEL_TO_MARKET`).
+A groupId listed in two sections (NBA `Steals + Blocks`) is fetched once per event. NBA milestone
+drawers repeat each selection in a `markets[]` card and a `rows[]` card (abbreviated names);
+the flatten keeps the first copy by selection id.
 
 ### O/U leaf shape
 
@@ -84,7 +90,7 @@ group-id → canonical: [`config/espn_markets.py`](../../backend/config/espn_mar
 |--------|--------------|---------|
 | **MLB** (shipped) | `ESPN_LEAGUE_SLATES["mlb"]` (canonicalUrl + Lines section id) | pitching_strikeouts, hits, total_bases, rbi, home_runs (O/U) |
 | **WNBA** (registered) | `ESPN_LEAGUE_SLATES["wnba"]` — canonicalUrl/section ids TBD after its own capture | TBD |
-| NBA | Deferred (out of season) | — |
+| **NBA** (shipped) | `ESPN_LEAGUE_SLATES["nba"]` | points, rebounds, assists, threes, pra, pts+reb, pts+ast, reb+ast (O/U + milestones); steals, blocks, stl+blk (milestones). Live O/U drawers vary by game |
 
 ## Probe (live)
 
@@ -114,5 +120,5 @@ Registry: `config/pipeline_sources.py` (`BOOK_SOURCES`, `BOOK_TO_PLATFORM`).
 ## Fixtures (offline tests)
 
 Trimmed GraphQL captures under `tests/fixtures/`:
-`espn_lines_games.json`, `espn_event_page.json`, `espn_event_section_{pitcher,batter}.json`,
-`espn_drawer_{pitcher_strikeouts,batter_hits}.json`.
+`espn_lines_games.json` (NBA, 2026-12-08), `espn_event_page.json`, `espn_event_section_{pitcher,batter}.json`,
+`espn_drawer_{pitcher_strikeouts,batter_hits}.json`, `espn_nba_*.json`.

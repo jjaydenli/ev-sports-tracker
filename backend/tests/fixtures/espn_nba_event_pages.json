@@ -1,0 +1,1067 @@
+{
+ "01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff": {
+  "data": {
+   "page": {
+    "id": "Page:acfc00b0-ff6e-4231-80f2-284a064ad49f",
+    "type": "PAGE",
+    "pageHeaders": [
+     {
+      "id": "EventDetailsHeader:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "fallbackEvent": {
+       "id": "StandardEvent:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+       "boxscore": {
+        "columnNames": [
+         "1",
+         "2",
+         "3",
+         "4",
+         "T"
+        ],
+        "participants": [
+         {
+          "id": "BoxscoreParticipant:4a6c4fee-7983-4deb-a4e9-bb8b2e447168",
+          "isDeemphasized": false,
+          "name": "BOS Celtics",
+          "resourceUri": "/basketball/teams/1",
+          "scores": [
+           {
+            "score": "9",
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": null,
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": null,
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": null,
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": "9",
+            "style": "NORMAL",
+            "visibility": "ALWAYS",
+            "__typename": "BoxscoreParticipantScore"
+           }
+          ],
+          "statuses": [],
+          "__typename": "BoxscoreParticipant"
+         },
+         {
+          "id": "BoxscoreParticipant:7da51233-9570-475a-8f47-e5231bad2581",
+          "isDeemphasized": false,
+          "name": "ATL Hawks",
+          "resourceUri": "/basketball/teams/11",
+          "scores": [
+           {
+            "score": "4",
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": null,
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": null,
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": null,
+            "style": "NORMAL",
+            "visibility": "WHEN_DETAILED",
+            "__typename": "BoxscoreParticipantScore"
+           },
+           {
+            "score": "4",
+            "style": "NORMAL",
+            "visibility": "ALWAYS",
+            "__typename": "BoxscoreParticipantScore"
+           }
+          ],
+          "statuses": [],
+          "__typename": "BoxscoreParticipant"
+         }
+        ],
+        "__typename": "Boxscore"
+       },
+       "deepLink": {
+        "canonicalUrl": "espn-sportsbook:/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+        "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+        "__typename": "TsbDeepLink"
+       },
+       "espnMedia": null,
+       "extraInformation": "NBA Cup: East Semifinal",
+       "name": "Boston Celtics @ Atlanta Hawks",
+       "startTime": "2026-12-09T00:00:00.000000Z",
+       "status": "IN_PLAY",
+       "slug": "2026-12-08-united-states-boston-celtics-atlanta-hawks",
+       "resourceUri": "/basketball/events/2481959",
+       "competition": {
+        "id": "Competition:41525cc0-18ca-436c-b381-26b7733377b9",
+        "name": "NBA",
+        "slug": "nba",
+        "resourceUri": "",
+        "__typename": "Competition"
+       },
+       "sport": {
+        "id": "Sport:29d74ed6-ca58-435e-b617-9fffe3a698cc",
+        "name": "Basketball",
+        "slug": "basketball",
+        "resourceUri": "",
+        "__typename": "Sport"
+       },
+       "organization": {
+        "id": "Organization:8e7f0499-6c1f-4cfd-bd8b-7ffbe0d15d58",
+        "slug": "united-states",
+        "__typename": "Organization"
+       },
+       "statistics": {
+        "homeScore": 4,
+        "awayScore": 9,
+        "progress": "1st 08:48",
+        "isInPlay": true,
+        "segments": [
+         {
+          "homeScore": 4,
+          "awayScore": 9,
+          "number": 1,
+          "shortName": "1st",
+          "__typename": "Segment"
+         },
+         {
+          "homeScore": null,
+          "awayScore": null,
+          "number": 2,
+          "shortName": "2nd",
+          "__typename": "Segment"
+         },
+         {
+          "homeScore": null,
+          "awayScore": null,
+          "number": 3,
+          "shortName": "3rd",
+          "__typename": "Segment"
+         },
+         {
+          "homeScore": null,
+          "awayScore": null,
+          "number": 4,
+          "shortName": "4th",
+          "__typename": "Segment"
+         }
+        ],
+        "__typename": "BasketballEventStatistics"
+       },
+       "homeKeyStarter": null,
+       "awayKeyStarter": null,
+       "eventLiveStream": null,
+       "homeParticipant": {
+        "id": "Participant:7da51233-9570-475a-8f47-e5231bad2581",
+        "abbreviation": "ATL",
+        "mediumName": "ATL Hawks",
+        "fullName": "Atlanta Hawks",
+        "resourceUri": "/basketball/teams/11",
+        "__typename": "Participant"
+       },
+       "awayParticipant": {
+        "id": "Participant:4a6c4fee-7983-4deb-a4e9-bb8b2e447168",
+        "abbreviation": "BOS",
+        "mediumName": "BOS Celtics",
+        "fullName": "Boston Celtics",
+        "resourceUri": "/basketball/teams/1",
+        "__typename": "Participant"
+       },
+       "__typename": "StandardEvent",
+       "updatedAtTime": "2026-12-09T00:16:40.847575Z"
+      },
+      "richEvent": {
+       "id": "LiveApiBasketballEvent:2481959",
+       "eventStatus": "IN_PROGRESS",
+       "league": {
+        "slug": "nba",
+        "__typename": "LiveApiBasketballLeague"
+       },
+       "gameInfo": {
+        "startsAt": "2026-12-09T00:00:00Z",
+        "__typename": "LiveApiBasketballGameInfo"
+       },
+       "resourceUri": "/basketball/events/2481959",
+       "sport": "BASKETBALL",
+       "homeTeam": {
+        "id": "LiveApiBasketballTeam:11",
+        "mediumName": "Hawks",
+        "colour1": "C9102F",
+        "logos": {
+         "w72xh72": "https://assets-sports-gcp.thescore.com/basketball/team/11/w72xh72_logo.png",
+         "w128xh128": "https://assets-sports-gcp.thescore.com/basketball/team/11/small_logo.png",
+         "w256xh256": "https://assets-sports-gcp.thescore.com/basketball/team/11/logo.png",
+         "__typename": "LiveApiTeamLogo"
+        },
+        "resourceUri": "/basketball/teams/11",
+        "pollRanking": null,
+        "tournamentSeed": null,
+        "__typename": "LiveApiBasketballTeam"
+       },
+       "awayTeam": {
+        "id": "LiveApiBasketballTeam:1",
+        "mediumName": "Celtics",
+        "colour1": "008348",
+        "logos": {
+         "w72xh72": "https://assets-sports-gcp.thescore.com/basketball/team/1/w72xh72_logo.png",
+         "w128xh128": "https://assets-sports-gcp.thescore.com/basketball/team/1/small_logo.png",
+         "w256xh256": "https://assets-sports-gcp.thescore.com/basketball/team/1/logo.png",
+         "__typename": "LiveApiTeamLogo"
+        },
+        "resourceUri": "/basketball/teams/1",
+        "pollRanking": null,
+        "tournamentSeed": null,
+        "__typename": "LiveApiBasketballTeam"
+       },
+       "homeStanding": {
+        "rankString": "5th Eastern",
+        "shortRecord": "14-8",
+        "rankAndRecordString": "14-8, 5th Eastern",
+        "__typename": "LiveApiBasketballStanding"
+       },
+       "awayStanding": {
+        "rankString": "2nd Eastern",
+        "shortRecord": "15-8",
+        "rankAndRecordString": "15-8, 2nd Eastern",
+        "__typename": "LiveApiBasketballStanding"
+       },
+       "boxScore": {
+        "id": "LiveApiBasketballBoxScore:251409",
+        "liveLastPlay": "ATL makes a three-pointer",
+        "awayBonus": false,
+        "awayTimeoutsLeft": 7,
+        "homeBonus": false,
+        "homeTimeoutsLeft": 7,
+        "__typename": "LiveApiBasketballBoxScore"
+       },
+       "__typename": "LiveApiBasketballEvent"
+      },
+      "__typename": "EventDetailsHeader"
+     }
+    ],
+    "pageChildren": [
+     {
+      "id": "Section:185c4b7b-f4c6-4890-931e-d80f23b5884b:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Popular",
+      "default": true,
+      "slug": "popular",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/popular",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:92c81050-215a-4985-a305-6c9df182ea48:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Player Points",
+      "default": false,
+      "slug": "player-points",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/player-points",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:5da76357-4b9a-43e0-a92c-95bdbe724b80:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Player Rebounds",
+      "default": false,
+      "slug": "player-rebounds",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/player-rebounds",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:8a32b270-c6a9-4e29-9131-06cf38c71e06:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Player Assists",
+      "default": false,
+      "slug": "player-assists",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/player-assists",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:69e71638-3975-4ab5-b4f2-3b94443aa917:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Player Threes",
+      "default": false,
+      "slug": "player-threes",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/player-threes",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:928b9d67-9fea-49e6-8451-dd14fab853e1:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Player Combos",
+      "default": false,
+      "slug": "player-combos",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/player-combos",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:13babb4d-ca30-4f0e-bd75-1153c83947d1:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Player Defense",
+      "default": false,
+      "slug": "player-defense",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/player-defense",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:0e6c27e8-c7fb-4c4f-bda9-5bef58ef54eb:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Quarter",
+      "default": false,
+      "slug": "quarter",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/quarter",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:5fe9b773-b9c5-4538-8d0e-40835c8b75b4:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Half",
+      "default": false,
+      "slug": "half",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/half",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:2749bf24-285d-430f-b5f9-9fe6f47f0be7:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Game Props",
+      "default": false,
+      "slug": "game-props",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/game-props",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:407d228b-f6b2-4866-92d8-e0c08c6cfe0b:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Specials",
+      "default": false,
+      "slug": "specials",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": false,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/specials",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:04089c7e-bc22-4c14-bf01-c9a3bd814d2b:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "label": "Featured Parlays",
+      "default": false,
+      "slug": "featured-bets",
+      "archetype": "FEATURED_BETS_EVENT",
+      "hasContent": false,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/section/featured-bets",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     }
+    ],
+    "quickBetDetails": {
+     "id": "QuickBetDetails:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+     "rawEventId": "01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+     "deepLink": {
+      "canonicalUrl": "espn-sportsbook:/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/quick-bets",
+      "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff/quick-bets",
+      "__typename": "TsbDeepLink"
+     },
+     "__typename": "QuickBetDetails"
+    },
+    "sideEffectDeepLink": null,
+    "__typename": "Page"
+   }
+  }
+ },
+ "ca49a1c6-3738-49f2-b6cd-1429d6ccd705": {
+  "data": {
+   "page": {
+    "id": "Page:acfc00b0-ff6e-4231-80f2-284a064ad49f",
+    "type": "PAGE",
+    "pageHeaders": [
+     {
+      "id": "EventDetailsHeader:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "fallbackEvent": {
+       "id": "StandardEvent:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+       "boxscore": null,
+       "deepLink": {
+        "canonicalUrl": "espn-sportsbook:/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+        "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+        "__typename": "TsbDeepLink"
+       },
+       "espnMedia": null,
+       "extraInformation": "NBA Cup: West Semifinal",
+       "name": "San Antonio Spurs @ Memphis Grizzlies",
+       "startTime": "2026-12-09T02:30:00.000000Z",
+       "status": "PRE_GAME",
+       "slug": "2026-12-08-united-states-san-antonio-spurs-memphis-grizzlies",
+       "resourceUri": "/basketball/events/2481960",
+       "competition": {
+        "id": "Competition:41525cc0-18ca-436c-b381-26b7733377b9",
+        "name": "NBA",
+        "slug": "nba",
+        "resourceUri": "",
+        "__typename": "Competition"
+       },
+       "sport": {
+        "id": "Sport:29d74ed6-ca58-435e-b617-9fffe3a698cc",
+        "name": "Basketball",
+        "slug": "basketball",
+        "resourceUri": "",
+        "__typename": "Sport"
+       },
+       "organization": {
+        "id": "Organization:8e7f0499-6c1f-4cfd-bd8b-7ffbe0d15d58",
+        "slug": "united-states",
+        "__typename": "Organization"
+       },
+       "statistics": null,
+       "homeKeyStarter": null,
+       "awayKeyStarter": null,
+       "eventLiveStream": null,
+       "homeParticipant": {
+        "id": "Participant:d6a701b6-eeb2-4858-ab0d-31036582a60e",
+        "abbreviation": "MEM",
+        "mediumName": "MEM Grizzlies",
+        "fullName": "Memphis Grizzlies",
+        "resourceUri": "/basketball/teams/23",
+        "__typename": "Participant"
+       },
+       "awayParticipant": {
+        "id": "Participant:9f010958-82bd-4653-9f9e-fa0881cd2e21",
+        "abbreviation": "SAS",
+        "mediumName": "SA Spurs",
+        "fullName": "San Antonio Spurs",
+        "resourceUri": "/basketball/teams/25",
+        "__typename": "Participant"
+       },
+       "__typename": "StandardEvent",
+       "updatedAtTime": "2026-12-08T16:30:25.074383Z"
+      },
+      "richEvent": {
+       "id": "LiveApiBasketballEvent:2481960",
+       "eventStatus": "PRE_GAME",
+       "league": {
+        "slug": "nba",
+        "__typename": "LiveApiBasketballLeague"
+       },
+       "gameInfo": {
+        "startsAt": "2026-12-09T02:30:00Z",
+        "__typename": "LiveApiBasketballGameInfo"
+       },
+       "resourceUri": "/basketball/events/2481960",
+       "sport": "BASKETBALL",
+       "homeTeam": {
+        "id": "LiveApiBasketballTeam:23",
+        "mediumName": "Grizzlies",
+        "colour1": "5E77A7",
+        "logos": {
+         "w72xh72": "https://assets-sports-gcp.thescore.com/basketball/team/23/w72xh72_logo.png",
+         "w128xh128": "https://assets-sports-gcp.thescore.com/basketball/team/23/small_logo.png",
+         "w256xh256": "https://assets-sports-gcp.thescore.com/basketball/team/23/logo.png",
+         "__typename": "LiveApiTeamLogo"
+        },
+        "resourceUri": "/basketball/teams/23",
+        "pollRanking": null,
+        "tournamentSeed": null,
+        "__typename": "LiveApiBasketballTeam"
+       },
+       "awayTeam": {
+        "id": "LiveApiBasketballTeam:25",
+        "mediumName": "Spurs",
+        "colour1": "343434",
+        "logos": {
+         "w72xh72": "https://assets-sports-gcp.thescore.com/basketball/team/25/w72xh72_logo.png",
+         "w128xh128": "https://assets-sports-gcp.thescore.com/basketball/team/25/small_logo.png",
+         "w256xh256": "https://assets-sports-gcp.thescore.com/basketball/team/25/logo.png",
+         "__typename": "LiveApiTeamLogo"
+        },
+        "resourceUri": "/basketball/teams/25",
+        "pollRanking": null,
+        "tournamentSeed": null,
+        "__typename": "LiveApiBasketballTeam"
+       },
+       "homeStanding": {
+        "rankString": "5th Western",
+        "shortRecord": "16-8",
+        "rankAndRecordString": "16-8, 5th Western",
+        "__typename": "LiveApiBasketballStanding"
+       },
+       "awayStanding": {
+        "rankString": "1st Western",
+        "shortRecord": "19-5",
+        "rankAndRecordString": "19-5, 1st Western",
+        "__typename": "LiveApiBasketballStanding"
+       },
+       "boxScore": null,
+       "__typename": "LiveApiBasketballEvent"
+      },
+      "__typename": "EventDetailsHeader"
+     }
+    ],
+    "pageChildren": [
+     {
+      "id": "Section:185c4b7b-f4c6-4890-931e-d80f23b5884b:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Popular",
+      "default": true,
+      "slug": "popular",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/popular",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:92c81050-215a-4985-a305-6c9df182ea48:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Player Points",
+      "default": false,
+      "slug": "player-points",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/player-points",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:5da76357-4b9a-43e0-a92c-95bdbe724b80:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Player Rebounds",
+      "default": false,
+      "slug": "player-rebounds",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/player-rebounds",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:8a32b270-c6a9-4e29-9131-06cf38c71e06:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Player Assists",
+      "default": false,
+      "slug": "player-assists",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/player-assists",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:69e71638-3975-4ab5-b4f2-3b94443aa917:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Player Threes",
+      "default": false,
+      "slug": "player-threes",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/player-threes",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:928b9d67-9fea-49e6-8451-dd14fab853e1:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Player Combos",
+      "default": false,
+      "slug": "player-combos",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/player-combos",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:13babb4d-ca30-4f0e-bd75-1153c83947d1:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Player Defense",
+      "default": false,
+      "slug": "player-defense",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/player-defense",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:0e6c27e8-c7fb-4c4f-bda9-5bef58ef54eb:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Quarter",
+      "default": false,
+      "slug": "quarter",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/quarter",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:5fe9b773-b9c5-4538-8d0e-40835c8b75b4:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Half",
+      "default": false,
+      "slug": "half",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/half",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:2749bf24-285d-430f-b5f9-9fe6f47f0be7:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Game Props",
+      "default": false,
+      "slug": "game-props",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/game-props",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:407d228b-f6b2-4866-92d8-e0c08c6cfe0b:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Specials",
+      "default": false,
+      "slug": "specials",
+      "archetype": "DYNAMIC_EVENT",
+      "hasContent": false,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/specials",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     },
+     {
+      "id": "Section:04089c7e-bc22-4c14-bf01-c9a3bd814d2b:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "label": "Featured Parlays",
+      "default": false,
+      "slug": "featured-bets",
+      "archetype": "FEATURED_BETS_EVENT",
+      "hasContent": true,
+      "fallbackChild": {
+       "id": "EmptyStateCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+       "title": "No bets available",
+       "description": "Check back soon!",
+       "imageCard": {
+        "id": "ImageCard:d76bcae3-6b23-4022-9dc2-2dc474d43ee6",
+        "image": {
+         "androidXxxhdpiThemable": "https://api-cdn.thescore.bet/cdn-cgi/image/fit=contain,width=360,height=636/assets/$theme$/illustrations/empty_state/basketball.png",
+         "__typename": "ResizableImage"
+        },
+        "__typename": "ImageCard"
+       },
+       "__typename": "EmptyStateCard"
+      },
+      "deepLink": {
+       "webUrl": "/sport/basketball/organization/united-states/competition/nba/event/ca49a1c6-3738-49f2-b6cd-1429d6ccd705/section/featured-bets",
+       "__typename": "TsbDeepLink"
+      },
+      "__typename": "Section"
+     }
+    ],
+    "quickBetDetails": {
+     "id": "QuickBetDetails:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+     "rawEventId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+     "deepLink": null,
+     "__typename": "QuickBetDetails"
+    },
+    "sideEffectDeepLink": null,
+    "__typename": "Page"
+   }
+  }
+ }
+}

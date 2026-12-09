@@ -19,11 +19,14 @@ from config.espn_markets import (
 )
 from config.team_abbrev import canonicalize_team_abbr
 
-# Per-league GraphQL slate (decision 8: MLB first, WNBA TBD until its own capture).
 ESPN_LEAGUE_SLATES: dict[str, dict[str, str]] = {
     "mlb": {
         "canonical_url": "/sport/baseball/organization/united-states/competition/mlb",
         "lines_section_id": "Section:d9513891-c315-4c16-8554-09d52d3ce9b2",
+    },
+    "nba": {
+        "canonical_url": "/sport/basketball/organization/united-states/competition/nba",
+        "lines_section_id": "Section:2c557d0d-18c7-40e5-890f-b59fb895b66e",
     },
     "wnba": {
         "canonical_url": "",

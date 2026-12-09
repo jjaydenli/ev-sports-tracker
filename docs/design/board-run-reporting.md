@@ -26,7 +26,7 @@ what a night with no games looks like. An empty board logged a green success lin
   `betr:<league>` entry `failed`, `reason: "auth"`. A scheduled run can read the reason instead of
   parsing logs.
 - **A DraftKings block is counted from final responses, not attempts.** A response hook on the
-  scrape client (`DkBlockLedger`) keeps the last status per URL. A request that 403s and then
+  scrape client (`BlockLedger`) keeps the last status per URL. A request that 403s and then
   succeeds on retry is served; one still 403/429 after the retry budget is blocked. Using the
   client the engine already owns means no fetch function signature changes.
 - **No props plus any block is `failed`, `reason: "blocked"`.** A partial block stays `ok`, with
@@ -50,7 +50,7 @@ what a night with no games looks like. An empty board logged a green success lin
 | `backend/core/pipeline_runner.py` | auth before wipe, auth-failure coverage, `blocked=N/M` in the summary |
 | `backend/core/ev_pipeline.py` | `_empty_board_reason` |
 | `backend/core/pipeline_scrape.py`, `core/scrape_result.py` | `blocked` status mapping, `requests` / `blocked_requests` |
-| `backend/scrapers/sportsbooks/dk_api.py`, `dk_engine.py` | `DkBlockLedger` and its hook |
+| `backend/scrapers/block_ledger.py`, `sportsbooks/dk_api.py`, `dk_engine.py` | `BlockLedger` and its hook |
 | `backend/config/team_abbrev.py` | NBA full names in Betr's NBA codes |
 
 ## Test plan

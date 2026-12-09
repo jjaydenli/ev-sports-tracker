@@ -17,37 +17,13 @@ from config.dk_subcategories import (
     build_markets_url,
     subcategory_market_labels,
 )
+from scrapers.sportsbooks.block_ledger import BLOCKED_STATUSES
 from utils.formatting import normalize_odds_string
 
 DK_SPORTSBOOK = "DraftKings"
 MAIN_POINT_LINE_TAG = "MainPointLine"
-DK_MARKETS_RETRY_STATUS = frozenset({403, 429})
 DK_MARKETS_MAX_ATTEMPTS = 5
 DK_MARKETS_RETRY_DELAYS_SEC = (0.5, 1.0, 2.0, 4.0)
-
-
-class DkBlockLedger:
-    """Final HTTP status per DK URL, fed by a response hook on the scrape client.
-
-    Keyed by URL so a request that 403s and then succeeds on retry counts as
-    served; only a URL whose last response is a retry status counts as blocked.
-    """
-
-    def __init__(self) -> None:
-        self._last_status: dict[str, int] = {}
-
-    async def record(self, response: httpx.Response) -> None:
-        self._last_status[str(response.request.url)] = response.status_code
-
-    @property
-    def requests(self) -> int:
-        return len(self._last_status)
-
-    @property
-    def blocked(self) -> int:
-        return sum(
-            1 for status in self._last_status.values() if status in DK_MARKETS_RETRY_STATUS
-        )
 
 
 def _dk_markets_max_concurrent() -> int:
@@ -438,7 +414,7 @@ async def fetch_event_subcategory_markets(
                     url, headers=DK_BASE_HEADERS, timeout=10.0
                 )
             last_status = response.status_code
-            if response.status_code in DK_MARKETS_RETRY_STATUS:
+            if response.status_code in BLOCKED_STATUSES:
                 if attempt < DK_MARKETS_MAX_ATTEMPTS:
                     delay = DK_MARKETS_RETRY_DELAYS_SEC[attempt - 1]
                     logger.warning(

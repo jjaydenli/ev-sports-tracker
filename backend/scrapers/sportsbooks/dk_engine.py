@@ -10,10 +10,10 @@ from loguru import logger
 from config.api_headers import DK_BASE_HEADERS
 from config.dk_subcategories import subcategories_for_league
 from scrapers.base_scraper import BaseScraper
+from scrapers.sportsbooks.block_ledger import BlockLedger
 from scrapers.sportsbooks.dk_api import (
     LIVE_EVENT_STATUSES,
     SCRAPABLE_EVENT_STATUSES,
-    DkBlockLedger,
     build_event_game_map,
     build_event_start_map,
     extract_event_ids,
@@ -77,7 +77,7 @@ class DraftKingsEngine(BaseScraper):
         self.stat_categories = self.subs.pregame.ou
         self.milestone_categories = self.subs.pregame.configured_milestone
         self.markets = markets or list(self.stat_categories.keys())
-        self.block_ledger = DkBlockLedger()
+        self.block_ledger = BlockLedger()
 
     async def authenticate(self) -> str | None:
         return None
@@ -133,7 +133,7 @@ class DraftKingsEngine(BaseScraper):
         live_ou = self.subs.live.configured_ou
         live_milestone = self.subs.live.configured_milestone
         all_props: list[dict[str, Any]] = []
-        self.block_ledger = DkBlockLedger()
+        self.block_ledger = BlockLedger()
 
         async with httpx.AsyncClient(
             headers=DK_BASE_HEADERS,

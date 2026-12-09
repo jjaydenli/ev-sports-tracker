@@ -10,7 +10,7 @@ from config.dk_subcategories import DK_NBA_PREGAME_STAT_CATEGORIES
 from core import pipeline_scrape
 from core.pipeline_runner import main
 from core.pipeline_scrape import scrape_betr_league
-from scrapers.sportsbooks.dk_api import DkBlockLedger
+from scrapers.sportsbooks.block_ledger import BlockLedger
 
 LIVE_PROP = {"player": "A", "is_live": True}
 MIXED_PROPS = [
@@ -36,7 +36,7 @@ class _FlagReportingEngine:
 
     def __init__(self, league, live_only=False):
         self.live_only = live_only
-        self.block_ledger = DkBlockLedger()
+        self.block_ledger = BlockLedger()
 
     async def scrape(self):
         return [LIVE_PROP] if self.live_only else list(MIXED_PROPS)

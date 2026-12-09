@@ -1,0 +1,583 @@
+{
+ "Section:8a32b270-c6a9-4e29-9131-06cf38c71e06:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff": {
+  "data": {
+   "eventSection": {
+    "id": "Section:8a32b270-c6a9-4e29-9131-06cf38c71e06:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-assists",
+    "sectionChildren": [
+     {
+      "id": "Drawer:24287998:Assists:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "0cc6fc04-dae2-4020-b827-4f42eab33028",
+      "labelText": "Assists",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:24287998:Assists(O/U):Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "Assists(O/U)",
+      "labelText": "Assists (O/U)",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:928b9d67-9fea-49e6-8451-dd14fab853e1:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff": {
+  "data": {
+   "eventSection": {
+    "id": "Section:928b9d67-9fea-49e6-8451-dd14fab853e1:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-combos",
+    "sectionChildren": [
+     {
+      "id": "Drawer:6950236:Pts+Reb+Ast:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "0842f449-8355-4c04-af51-29b577f0970c",
+      "labelText": "Pts + Reb + Ast",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:6950236:TripleDouble:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "TripleDouble",
+      "labelText": "Triple Double",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:6950236:Pts+Ast:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "0d43417d-4bbe-4a0e-b2b6-dcdea86fda41",
+      "labelText": "Pts + Ast",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:6950236:Pts+Reb:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "10bf7bfc-118f-4db0-b8a7-9e79e6001194",
+      "labelText": "Pts + Reb",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:6950236:Reb+Ast:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "e983c1eb-f6a3-440e-baaa-3657201646ee",
+      "labelText": "Reb + Ast",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:6950236:DoubleDouble:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "DoubleDouble",
+      "labelText": "Double Double",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:13babb4d-ca30-4f0e-bd75-1153c83947d1:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff": {
+  "data": {
+   "eventSection": {
+    "id": "Section:13babb4d-ca30-4f0e-bd75-1153c83947d1:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-defense",
+    "sectionChildren": [
+     {
+      "id": "Drawer:7106114:Steals:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "cfc7a1c1-96f4-4941-8ee7-f048d90dbe9a",
+      "labelText": "Steals",
+      "attributes": [],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:92c81050-215a-4985-a305-6c9df182ea48:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff": {
+  "data": {
+   "eventSection": {
+    "id": "Section:92c81050-215a-4985-a305-6c9df182ea48:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-points",
+    "sectionChildren": [
+     {
+      "id": "Drawer:109955443:Points:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "545bd27d-b585-4e77-8d3b-cf02ba32f4f6",
+      "labelText": "Points",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:109955443:Points(O/U):Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "Points(O/U)",
+      "labelText": "Points (O/U)",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:5da76357-4b9a-43e0-a92c-95bdbe724b80:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff": {
+  "data": {
+   "eventSection": {
+    "id": "Section:5da76357-4b9a-43e0-a92c-95bdbe724b80:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-rebounds",
+    "sectionChildren": [
+     {
+      "id": "Drawer:31059675:Rebounds:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "1c14f0f2-c041-43e7-9b23-57c17528fc59",
+      "labelText": "Rebounds",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:31059675:Rebounds(O/U):Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "Rebounds(O/U)",
+      "labelText": "Rebounds (O/U)",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:69e71638-3975-4ab5-b4f2-3b94443aa917:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff": {
+  "data": {
+   "eventSection": {
+    "id": "Section:69e71638-3975-4ab5-b4f2-3b94443aa917:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-threes",
+    "sectionChildren": [
+     {
+      "id": "Drawer:46085288:3-PointersMade:Event:01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff",
+      "groupId": "4e8538d9-2065-4122-a033-3f88fa14af7d",
+      "labelText": "3-Pointers Made",
+      "attributes": [
+       "IN_PLAY",
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:8a32b270-c6a9-4e29-9131-06cf38c71e06:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705": {
+  "data": {
+   "eventSection": {
+    "id": "Section:8a32b270-c6a9-4e29-9131-06cf38c71e06:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-assists",
+    "sectionChildren": [
+     {
+      "id": "Drawer:76646456:Assists:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "0cc6fc04-dae2-4020-b827-4f42eab33028",
+      "labelText": "Assists",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:76646456:1stQtrAssists:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "d63849d8-f9fb-4acf-9291-920a920aaec9",
+      "labelText": "1st Qtr Assists",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:76646456:Assists(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "Assists(O/U)",
+      "labelText": "Assists (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:928b9d67-9fea-49e6-8451-dd14fab853e1:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705": {
+  "data": {
+   "eventSection": {
+    "id": "Section:928b9d67-9fea-49e6-8451-dd14fab853e1:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-combos",
+    "sectionChildren": [
+     {
+      "id": "Drawer:127055597:Pts+Reb+Ast:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "0842f449-8355-4c04-af51-29b577f0970c",
+      "labelText": "Pts + Reb + Ast",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:DoubleDouble:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "DoubleDouble",
+      "labelText": "Double Double",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:TripleDouble:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "TripleDouble",
+      "labelText": "Triple Double",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Pts+Reb:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "10bf7bfc-118f-4db0-b8a7-9e79e6001194",
+      "labelText": "Pts + Reb",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Pts+Ast:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "0d43417d-4bbe-4a0e-b2b6-dcdea86fda41",
+      "labelText": "Pts + Ast",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Reb+Ast:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "e983c1eb-f6a3-440e-baaa-3657201646ee",
+      "labelText": "Reb + Ast",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Pts+Reb+Ast(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "Pts+Reb+Ast(O/U)",
+      "labelText": "Pts + Reb + Ast (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Pts+Reb(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "Pts+Reb(O/U)",
+      "labelText": "Pts + Reb (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Pts+Ast(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "Pts+Ast(O/U)",
+      "labelText": "Pts + Ast (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Reb+Ast(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "Reb+Ast(O/U)",
+      "labelText": "Reb + Ast (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:127055597:Steals+Blocks:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "bffa1d59-bb91-4b27-ba42-eb31a3abc89c",
+      "labelText": "Steals + Blocks",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": false,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:13babb4d-ca30-4f0e-bd75-1153c83947d1:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705": {
+  "data": {
+   "eventSection": {
+    "id": "Section:13babb4d-ca30-4f0e-bd75-1153c83947d1:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-defense",
+    "sectionChildren": [
+     {
+      "id": "Drawer:93925689:Blocks:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "e4e2f665-9ce0-44de-923a-c893c34b5cda",
+      "labelText": "Blocks",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:93925689:Steals:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "cfc7a1c1-96f4-4941-8ee7-f048d90dbe9a",
+      "labelText": "Steals",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:93925689:Steals+Blocks:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "bffa1d59-bb91-4b27-ba42-eb31a3abc89c",
+      "labelText": "Steals + Blocks",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:92c81050-215a-4985-a305-6c9df182ea48:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705": {
+  "data": {
+   "eventSection": {
+    "id": "Section:92c81050-215a-4985-a305-6c9df182ea48:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-points",
+    "sectionChildren": [
+     {
+      "id": "Drawer:71850447:Points:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "545bd27d-b585-4e77-8d3b-cf02ba32f4f6",
+      "labelText": "Points",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:71850447:1stQtrPoints:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "e702dae0-e539-4983-b9c3-f2b7c9cbe090",
+      "labelText": "1st Qtr Points",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:71850447:Points(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "Points(O/U)",
+      "labelText": "Points (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:5da76357-4b9a-43e0-a92c-95bdbe724b80:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705": {
+  "data": {
+   "eventSection": {
+    "id": "Section:5da76357-4b9a-43e0-a92c-95bdbe724b80:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-rebounds",
+    "sectionChildren": [
+     {
+      "id": "Drawer:90538618:Rebounds:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "1c14f0f2-c041-43e7-9b23-57c17528fc59",
+      "labelText": "Rebounds",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:90538618:1stQtrRebounds:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "bc7e8c4d-589d-46ce-afe7-12aaa217c974",
+      "labelText": "1st Qtr Rebounds",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:90538618:Rebounds(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "Rebounds(O/U)",
+      "labelText": "Rebounds (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ },
+ "Section:69e71638-3975-4ab5-b4f2-3b94443aa917:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705": {
+  "data": {
+   "eventSection": {
+    "id": "Section:69e71638-3975-4ab5-b4f2-3b94443aa917:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+    "pollingIntervalMilliseconds": 30000,
+    "slug": "player-threes",
+    "sectionChildren": [
+     {
+      "id": "Drawer:12959820:3-PointersMade:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "4e8538d9-2065-4122-a033-3f88fa14af7d",
+      "labelText": "3-Pointers Made",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "id": "Drawer:12959820:3-PointersMade(O/U):Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+      "groupId": "3-PointersMade(O/U)",
+      "labelText": "3-Pointers Made (O/U)",
+      "attributes": [
+       "PARLAY_PLUS_ELIGIBLE"
+      ],
+      "autoExpand": true,
+      "__typename": "Drawer"
+     },
+     {
+      "__typename": "DataDisclaimerCard"
+     }
+    ],
+    "__typename": "Section"
+   }
+  }
+ }
+}

@@ -1,0 +1,711 @@
+{
+ "data": {
+  "eventDrawer": {
+   "id": "Drawer:93925689:Steals+Blocks:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+   "drawerChildren": [
+    {
+     "id": "MarketplaceShelf:Steals+Blocks:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+     "label": null,
+     "marketplaceShelfChildren": [
+      {
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "defaultColumnIndex": 2,
+       "tableDisplayPattern": "PARTICIPANT_MILESTONES_TABLE",
+       "headers": [
+        {
+         "headerId": "1+",
+         "label": "1+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "2+",
+         "label": "2+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "3+",
+         "label": "3+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "4+",
+         "label": "4+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "5+",
+         "label": "5+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "6+",
+         "label": "6+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "8+",
+         "label": "8+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "10+",
+         "label": "10+",
+         "__typename": "TableMarketCardHeader"
+        }
+       ],
+       "id": "TableMarketCard:ca49a1c6-3738-49f2-b6cd-1429d6ccd705:bffa1d59-bb91-4b27-ba42-eb31a3abc89c",
+       "marketComponentIds": [
+        "Market:76ee6fe5-dbd8-44cb-8b99-3176299cd689",
+        "Market:e1e1f638-8236-48e1-b62d-287ecd1a5ec8"
+       ],
+       "markets": [
+        {
+         "id": "Market:76ee6fe5-dbd8-44cb-8b99-3176299cd689",
+         "name": "Victor Wembanyama Total Steals And Blocks",
+         "status": "OPEN",
+         "type": "LIST",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T23:41:39.693073Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:4372c556-89d5-4c36-9f0a-b9896abbfded",
+           "rawId": "4372c556-89d5-4c36-9f0a-b9896abbfded",
+           "name": {
+            "cleanName": "1+",
+            "defaultName": "1+",
+            "fullName": "1+",
+            "minimalName": "1+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "HIDDEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:85582681-e179-46d4-b15b-9678087be899",
+           "rawId": "85582681-e179-46d4-b15b-9678087be899",
+           "name": {
+            "cleanName": "2+",
+            "defaultName": "2+",
+            "fullName": "2+",
+            "minimalName": "2+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "HIDDEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:ff20b982-5a5c-499d-92a2-f63208cef350",
+           "rawId": "ff20b982-5a5c-499d-92a2-f63208cef350",
+           "name": {
+            "cleanName": "3+",
+            "defaultName": "3+",
+            "fullName": "3+",
+            "minimalName": "3+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "12",
+            "numeratorLong": "13",
+            "formattedOdds": "-1200",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:3c98e5d9-bc6c-461e-86ea-83493c9f2ca2",
+           "rawId": "3c98e5d9-bc6c-461e-86ea-83493c9f2ca2",
+           "name": {
+            "cleanName": "4+",
+            "defaultName": "4+",
+            "fullName": "4+",
+            "minimalName": "4+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "13",
+            "numeratorLong": "17",
+            "formattedOdds": "-325",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:09b6cfbc-5683-4e5a-ac4c-06748d71a49d",
+           "rawId": "09b6cfbc-5683-4e5a-ac4c-06748d71a49d",
+           "name": {
+            "cleanName": "5+",
+            "defaultName": "5+",
+            "fullName": "5+",
+            "minimalName": "5+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "7",
+            "numeratorLong": "12",
+            "formattedOdds": "-140",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:c6517f2d-6b1a-4aa6-82a5-109ba77fd250",
+           "rawId": "c6517f2d-6b1a-4aa6-82a5-109ba77fd250",
+           "name": {
+            "cleanName": "6+",
+            "defaultName": "6+",
+            "fullName": "6+",
+            "minimalName": "6+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "20",
+            "numeratorLong": "49",
+            "formattedOdds": "+145",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:75d03887-b776-43f0-9f4d-7743f365af6b",
+           "rawId": "75d03887-b776-43f0-9f4d-7743f365af6b",
+           "name": {
+            "cleanName": "8+",
+            "defaultName": "8+",
+            "fullName": "8+",
+            "minimalName": "8+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "6",
+            "formattedOdds": "+500",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:82ca8c08-4955-4316-b8ea-97a678ed1eda",
+           "rawId": "82ca8c08-4955-4316-b8ea-97a678ed1eda",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "15",
+            "formattedOdds": "+1400",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        },
+        {
+         "id": "Market:e1e1f638-8236-48e1-b62d-287ecd1a5ec8",
+         "name": "Devin Vassell Total Steals And Blocks",
+         "status": "OPEN",
+         "type": "LIST",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T23:22:02.869716Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:106d912a-fc65-4d54-a2de-61e90bc34913",
+           "rawId": "106d912a-fc65-4d54-a2de-61e90bc34913",
+           "name": {
+            "cleanName": "1+",
+            "defaultName": "1+",
+            "fullName": "1+",
+            "minimalName": "1+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "11",
+            "numeratorLong": "12",
+            "formattedOdds": "-1100",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:b77f56b0-348e-43d6-8099-bad284579110",
+           "rawId": "b77f56b0-348e-43d6-8099-bad284579110",
+           "name": {
+            "cleanName": "2+",
+            "defaultName": "2+",
+            "fullName": "2+",
+            "minimalName": "2+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "9",
+            "numeratorLong": "14",
+            "formattedOdds": "-180",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:c42396e9-c726-4c0b-b6c1-ed0bb08f83e3",
+           "rawId": "c42396e9-c726-4c0b-b6c1-ed0bb08f83e3",
+           "name": {
+            "cleanName": "3+",
+            "defaultName": "3+",
+            "fullName": "3+",
+            "minimalName": "3+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "4",
+            "numeratorLong": "11",
+            "formattedOdds": "+175",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:52c81106-c104-4dd8-8786-c3543d5978d0",
+           "rawId": "52c81106-c104-4dd8-8786-c3543d5978d0",
+           "name": {
+            "cleanName": "4+",
+            "defaultName": "4+",
+            "fullName": "4+",
+            "minimalName": "4+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "4",
+            "numeratorLong": "23",
+            "formattedOdds": "+475",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:1d74ab18-7482-4d7e-9f24-2f3dd154176b",
+           "rawId": "1d74ab18-7482-4d7e-9f24-2f3dd154176b",
+           "name": {
+            "cleanName": "5+",
+            "defaultName": "5+",
+            "fullName": "5+",
+            "minimalName": "5+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "13",
+            "formattedOdds": "+1200",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:28f28493-f3cc-434a-8a03-1269db824895",
+           "rawId": "28f28493-f3cc-434a-8a03-1269db824895",
+           "name": {
+            "cleanName": "6+",
+            "defaultName": "6+",
+            "fullName": "6+",
+            "minimalName": "6+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "21",
+            "formattedOdds": "+2000",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "rawId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705:bffa1d59-bb91-4b27-ba42-eb31a3abc89c",
+       "rows": [
+        {
+         "label": "V. Wembanyama",
+         "rowId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705:bffa1d59-bb91-4b27-ba42-eb31a3abc89c:bdb8aeea-bab5-46d2-acf9-837ddf15214d",
+         "statisticAccrued": null,
+         "selections": [
+          null,
+          null,
+          {
+           "id": "MarketSelection:ff20b982-5a5c-499d-92a2-f63208cef350",
+           "rawId": "ff20b982-5a5c-499d-92a2-f63208cef350",
+           "name": {
+            "cleanName": "3+",
+            "defaultName": "3+",
+            "fullName": "3+",
+            "minimalName": "3+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "12",
+            "numeratorLong": "13",
+            "formattedOdds": "-1200",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:3c98e5d9-bc6c-461e-86ea-83493c9f2ca2",
+           "rawId": "3c98e5d9-bc6c-461e-86ea-83493c9f2ca2",
+           "name": {
+            "cleanName": "4+",
+            "defaultName": "4+",
+            "fullName": "4+",
+            "minimalName": "4+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "13",
+            "numeratorLong": "17",
+            "formattedOdds": "-325",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:09b6cfbc-5683-4e5a-ac4c-06748d71a49d",
+           "rawId": "09b6cfbc-5683-4e5a-ac4c-06748d71a49d",
+           "name": {
+            "cleanName": "5+",
+            "defaultName": "5+",
+            "fullName": "5+",
+            "minimalName": "5+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "7",
+            "numeratorLong": "12",
+            "formattedOdds": "-140",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:c6517f2d-6b1a-4aa6-82a5-109ba77fd250",
+           "rawId": "c6517f2d-6b1a-4aa6-82a5-109ba77fd250",
+           "name": {
+            "cleanName": "6+",
+            "defaultName": "6+",
+            "fullName": "6+",
+            "minimalName": "6+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "20",
+            "numeratorLong": "49",
+            "formattedOdds": "+145",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:75d03887-b776-43f0-9f4d-7743f365af6b",
+           "rawId": "75d03887-b776-43f0-9f4d-7743f365af6b",
+           "name": {
+            "cleanName": "8+",
+            "defaultName": "8+",
+            "fullName": "8+",
+            "minimalName": "8+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "6",
+            "formattedOdds": "+500",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:82ca8c08-4955-4316-b8ea-97a678ed1eda",
+           "rawId": "82ca8c08-4955-4316-b8ea-97a678ed1eda",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "15",
+            "formattedOdds": "+1400",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ],
+         "__typename": "TableMarketCardRow"
+        },
+        {
+         "label": "D. Vassell",
+         "rowId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705:bffa1d59-bb91-4b27-ba42-eb31a3abc89c:e8d291ed-82f4-42ee-aa8f-eb96f03d63eb",
+         "statisticAccrued": null,
+         "selections": [
+          {
+           "id": "MarketSelection:106d912a-fc65-4d54-a2de-61e90bc34913",
+           "rawId": "106d912a-fc65-4d54-a2de-61e90bc34913",
+           "name": {
+            "cleanName": "1+",
+            "defaultName": "1+",
+            "fullName": "1+",
+            "minimalName": "1+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "11",
+            "numeratorLong": "12",
+            "formattedOdds": "-1100",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:b77f56b0-348e-43d6-8099-bad284579110",
+           "rawId": "b77f56b0-348e-43d6-8099-bad284579110",
+           "name": {
+            "cleanName": "2+",
+            "defaultName": "2+",
+            "fullName": "2+",
+            "minimalName": "2+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "9",
+            "numeratorLong": "14",
+            "formattedOdds": "-180",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:c42396e9-c726-4c0b-b6c1-ed0bb08f83e3",
+           "rawId": "c42396e9-c726-4c0b-b6c1-ed0bb08f83e3",
+           "name": {
+            "cleanName": "3+",
+            "defaultName": "3+",
+            "fullName": "3+",
+            "minimalName": "3+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "4",
+            "numeratorLong": "11",
+            "formattedOdds": "+175",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:52c81106-c104-4dd8-8786-c3543d5978d0",
+           "rawId": "52c81106-c104-4dd8-8786-c3543d5978d0",
+           "name": {
+            "cleanName": "4+",
+            "defaultName": "4+",
+            "fullName": "4+",
+            "minimalName": "4+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "4",
+            "numeratorLong": "23",
+            "formattedOdds": "+475",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:1d74ab18-7482-4d7e-9f24-2f3dd154176b",
+           "rawId": "1d74ab18-7482-4d7e-9f24-2f3dd154176b",
+           "name": {
+            "cleanName": "5+",
+            "defaultName": "5+",
+            "fullName": "5+",
+            "minimalName": "5+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "13",
+            "formattedOdds": "+1200",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:28f28493-f3cc-434a-8a03-1269db824895",
+           "rawId": "28f28493-f3cc-434a-8a03-1269db824895",
+           "name": {
+            "cleanName": "6+",
+            "defaultName": "6+",
+            "fullName": "6+",
+            "minimalName": "6+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "21",
+            "formattedOdds": "+2000",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          null,
+          null
+         ],
+         "__typename": "TableMarketCardRow"
+        }
+       ],
+       "__typename": "TableMarketCard"
+      }
+     ],
+     "__typename": "MarketplaceShelf"
+    }
+   ],
+   "__typename": "Drawer"
+  }
+ }
+}

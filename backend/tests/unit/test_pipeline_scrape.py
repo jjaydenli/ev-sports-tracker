@@ -10,7 +10,8 @@ from config.dk_subcategories import DK_NBA_PREGAME_STAT_CATEGORIES
 from core import pipeline_scrape
 from core.pipeline_runner import main
 from core.pipeline_scrape import scrape_betr_league
-from scrapers.sportsbooks.dk_api import DkBlockLedger
+from scrapers.sportsbooks.block_ledger import BlockLedger
+from tests.unit.test_espn_engine import _nba_transport
 
 LIVE_PROP = {"player": "A", "is_live": True}
 MIXED_PROPS = [
@@ -36,7 +37,7 @@ class _FlagReportingEngine:
 
     def __init__(self, league, live_only=False):
         self.live_only = live_only
-        self.block_ledger = DkBlockLedger()
+        self.block_ledger = BlockLedger()
 
     async def scrape(self):
         return [LIVE_PROP] if self.live_only else list(MIXED_PROPS)
@@ -166,3 +167,65 @@ async def test_dk_partly_blocked_stays_ok_and_counts_blocks(monkeypatch):
     assert result.status == "ok"
     assert result.prop_count > 0
     assert 0 < result.blocked_requests == len(blocked_urls) < result.requests
+
+
+def _espn_lines_without_games() -> dict:
+    payload = json.loads(Path("tests/fixtures/espn_lines_games.json").read_text(encoding="utf-8"))
+    section = payload["data"]["competitionSection"]
+    section["sectionChildren"] = [
+        child for child in section["sectionChildren"] if child["__typename"] != "MarketplaceShelf"
+    ]
+    return payload
+
+
+def _espn_transport(monkeypatch, *, blocked: bool) -> set[str]:
+    blocked_urls: set[str] = set()
+    empty_lines = _espn_lines_without_games()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if blocked:
+            blocked_urls.add(str(request.url))
+            return httpx.Response(403, request=request, text="blocked")
+        return httpx.Response(200, json=empty_lines, request=request)
+
+    async def fake_ensure(**_kwargs):
+        return "install-1", "token-1"
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "scrapers.sportsbooks.espn_engine.httpx.AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    monkeypatch.setattr("scrapers.sportsbooks.espn_engine.ensure_espn_token", fake_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", fake_ensure)
+    return blocked_urls
+
+
+@pytest.mark.asyncio
+async def test_espn_blocked_reports_failed_not_no_events(monkeypatch):
+    blocked_urls = _espn_transport(monkeypatch, blocked=True)
+
+    result = await pipeline_scrape.scrape_espn_league("nba")
+
+    assert (result.status, result.reason) == ("failed", "blocked")
+    assert result.blocked_requests == result.requests == len(blocked_urls) > 0
+
+
+@pytest.mark.asyncio
+async def test_espn_empty_slate_reports_no_events(monkeypatch):
+    _espn_transport(monkeypatch, blocked=False)
+
+    result = await pipeline_scrape.scrape_espn_league("nba")
+
+    assert (result.status, result.blocked_requests) == ("no_events", 0)
+    assert result.requests > 0
+
+
+@pytest.mark.asyncio
+async def test_espn_partly_blocked_scrape_is_ok_and_counts_blocked_requests(monkeypatch):
+    _nba_transport(monkeypatch, other_drawer_status=403)
+
+    result = await pipeline_scrape.scrape_espn_league("nba")
+
+    assert result.status == "ok"
+    assert result.requests > result.blocked_requests > 0

@@ -185,12 +185,30 @@ async def scrape_espn_league(league: str, *, live_only: bool = False) -> ScrapeR
     try:
         engine = ESPNEngine(league=espn_slate, live_only=live_only)
         props = await engine.scrape()
+        ledger = engine.block_ledger
+        if ledger.blocked:
+            logger.warning(
+                f"thescore bet {league_key}: {ledger.blocked}/{ledger.requests} requests "
+                "still blocked (403/429)"
+            )
         if not props:
+            if ledger.blocked:
+                return ScrapeResult(
+                    source="espn",
+                    league=league_key,
+                    status="failed",
+                    reason="blocked",
+                    error=f"{ledger.blocked}/{ledger.requests} theScore Bet requests blocked",
+                    requests=ledger.requests,
+                    blocked_requests=ledger.blocked,
+                )
             return ScrapeResult(
                 source="espn",
                 league=league_key,
                 status="no_events",
                 prop_count=0,
+                requests=ledger.requests,
+                blocked_requests=ledger.blocked,
             )
         return ScrapeResult(
             source="espn",
@@ -198,6 +216,8 @@ async def scrape_espn_league(league: str, *, live_only: bool = False) -> ScrapeR
             status="ok",
             prop_count=len(props),
             props=props,
+            requests=ledger.requests,
+            blocked_requests=ledger.blocked,
         )
     except Exception as exc:
         return ScrapeResult(

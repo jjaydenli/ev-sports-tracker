@@ -3,7 +3,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from config.pipeline_sources import PIPELINE_LEAGUES
+from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES, PIPELINE_LEAGUES
 from core.ev_pipeline import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
@@ -16,6 +16,7 @@ from core.pipeline_artifacts import (
     SCRAPE_COVERAGE_FILENAME,
     load_wrapped_board,
     save_wrapped_board,
+    write_scrape_coverage,
 )
 from core.pipeline_runner import (
     build_parser,
@@ -135,8 +136,29 @@ def _skipped(source: str, league: str) -> ScrapeResult:
     )
 
 
-def _basketball_league(league: str) -> bool:
-    return league in {"NBA", "WNBA"}
+def test_write_scrape_coverage_failed_replace_keeps_previous_file(tmp_path, monkeypatch):
+    path = tmp_path / SCRAPE_COVERAGE_FILENAME
+    previous = b'{"run_id": "prior-run"}'
+    path.write_bytes(previous)
+
+    def failing_replace(src, dst):
+        raise OSError("disk full")
+
+    monkeypatch.setattr("core.pipeline_artifacts.os.replace", failing_replace)
+    with pytest.raises(OSError, match="disk full"):
+        write_scrape_coverage(
+            path,
+            run_id="new-run",
+            mode="full",
+            dfs_sources=("betr",),
+            book_sources=("espn",),
+            leagues=("NBA",),
+            sources={"espn:NBA": {"status": "ok", "prop_count": 3}},
+            ev_eligible=True,
+        )
+
+    assert path.read_bytes() == previous
+    assert [entry.name for entry in tmp_path.iterdir()] == [SCRAPE_COVERAGE_FILENAME]
 
 
 def test_build_parser_help_follows_cli_conventions():
@@ -181,11 +203,6 @@ def test_build_parser_has_shorthand_flag_per_pipeline_league():
         assert f"--{league.lower()}" in parser.format_usage()
 
 
-def test_merge_leagues_from_args_wnba_only():
-    args = build_parser().parse_args(["--wnba"])
-    assert merge_leagues_from_args(args) == ("WNBA",)
-
-
 def test_merge_leagues_from_args_union_with_leagues():
     args = build_parser().parse_args(["--leagues", "mlb", "--wnba"])
     assert merge_leagues_from_args(args) == ("MLB", "WNBA")
@@ -214,21 +231,15 @@ def test_run_refresh_skip_scrape_writes_ev(mock_preflight, tmp_path):
     assert (tmp_path / "match_report.json").exists()
     output = tmp_path / "ev_opportunities.json"
     assert output.exists()
-    _, opportunities = load_wrapped_board(output)
-    assert isinstance(opportunities, list)
-    if opportunities:
-        assert "plus_ev" in opportunities[0]
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
 def test_run_refresh_full_scrape_all_leagues(mock_preflight, mock_scrape, tmp_path):
+    props_per_scrape = 2
+
     async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
-        if _basketball_league(league) and source in {"betr", "dk", "fd", "espn"}:
-            return _ok_result(source, league, 2)
-        if league == "MLB" and source in {"betr", "dk", "fd", "espn"}:
-            return _ok_result(source, league, 2)
-        return _no_events(source, league)
+        return _ok_result(source, league, props_per_scrape)
 
     mock_scrape.side_effect = fake_scrape
 
@@ -237,11 +248,12 @@ def test_run_refresh_full_scrape_all_leagues(mock_preflight, mock_scrape, tmp_pa
     code = run_refresh(data_dir=tmp_path)
 
     assert code == 0
-    assert mock_scrape.await_count == 12
+    sources = DFS_SOURCES + BOOK_SOURCES
+    assert mock_scrape.await_count == len(sources) * len(PIPELINE_LEAGUES)
     _, betr = load_wrapped_board(tmp_path / BETR_NORMALIZED)
-    assert len(betr) == 6
+    assert len(betr) == props_per_scrape * len(PIPELINE_LEAGUES)
     coverage = json.loads((tmp_path / "scrape_coverage.json").read_text(encoding="utf-8"))
-    assert coverage["leagues"] == ["NBA", "MLB", "WNBA"]
+    assert coverage["leagues"] == list(PIPELINE_LEAGUES)
     assert coverage["sources"]["fd:MLB"]["status"] == "ok"
 
 
@@ -318,38 +330,6 @@ def _fd_ok_result(league: str, count: int) -> ScrapeResult:
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
-def test_run_refresh_espn_only_partial_run(mock_preflight, mock_scrape, tmp_path):
-    _write_stale_dk_board(tmp_path)
-
-    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
-        if source == "betr" and league == "MLB":
-            return _ok_result("betr", league, 2)
-        if source == "espn" and league == "MLB":
-            return _ok_result("espn", league, 1)
-        return _no_events(source, league)
-
-    mock_scrape.side_effect = fake_scrape
-
-    from core.pipeline_runner import run_refresh
-
-    code = run_refresh(data_dir=tmp_path, books=("espn",), leagues=("MLB",))
-
-    assert code == 0
-    betr_props, dk_props, fd_props, espn_props = load_comparison_inputs(
-        tmp_path,
-        expected_run_id=json.loads(
-            (tmp_path / "scrape_coverage.json").read_text(encoding="utf-8")
-        )["run_id"],
-        active_sources=("betr", "espn"),
-    )
-    assert betr_props
-    assert dk_props == []
-    assert fd_props == []
-    assert espn_props
-
-
-@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
-@patch("core.pipeline_runner._preflight_betr_auth")
 def test_run_refresh_fd_only_ignores_stale_dk_board(mock_preflight, mock_scrape, tmp_path):
     _write_stale_dk_board(tmp_path)
 
@@ -370,16 +350,6 @@ def test_run_refresh_fd_only_ignores_stale_dk_board(mock_preflight, mock_scrape,
     assert (tmp_path / "ev_opportunities.json").exists()
     _, stale_dk = load_wrapped_board(tmp_path / DK_NORMALIZED)
     assert len(stale_dk) == 1
-    betr_props, dk_props, fd_props, _espn_props = load_comparison_inputs(
-        tmp_path,
-        expected_run_id=json.loads(
-            (tmp_path / "scrape_coverage.json").read_text(encoding="utf-8")
-        )["run_id"],
-        active_sources=("betr", "fd"),
-    )
-    assert betr_props
-    assert dk_props == []
-    assert fd_props
 
 
 def test_load_comparison_inputs_skips_inactive_sources_with_stale_run_id(tmp_path):

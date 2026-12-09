@@ -383,7 +383,8 @@ def flatten_milestone_drawer_content(
 
     ``"N+"`` ``selection.name.cleanName`` → line = ``N − 0.5``.  Only ``"OPEN"``
     selections with non-null odds are emitted.  Returns one flat dict per
-    ``(player, line)`` with ``line_kind = "milestone"``.
+    selection id (``(player, line)`` when a selection has no id), so a ``rows[]``
+    twin of a ``markets[]`` selection is skipped; ``line_kind = "milestone"``.
     """
     _ = league
     canonical_market = canonical_market_for_milestone_label(label_text)
@@ -392,7 +393,7 @@ def flatten_milestone_drawer_content(
 
     drawer = (payload.get("data") or {}).get("eventDrawer") or {}
     rows: list[dict[str, Any]] = []
-    seen: set[tuple[str, float]] = set()
+    seen: set[str | tuple[str, float]] = set()
 
     for shelf in drawer.get("drawerChildren") or []:
         for card in shelf.get("marketplaceShelfChildren") or []:
@@ -418,7 +419,7 @@ def flatten_milestone_drawer_content(
                     if odds is None:
                         continue
                     line = float(threshold) - 0.5
-                    key = (player, line)
+                    key = selection.get("id") or (player, line)
                     if key in seen:
                         continue
                     seen.add(key)
@@ -460,7 +461,7 @@ def flatten_milestone_drawer_content(
                     if odds is None:
                         continue
                     line = float(threshold) - 0.5
-                    key = (player, line)
+                    key = selection.get("id") or (player, line)
                     if key in seen:
                         continue
                     seen.add(key)

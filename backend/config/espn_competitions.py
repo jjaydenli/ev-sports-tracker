@@ -19,11 +19,14 @@ from config.espn_markets import (
 )
 from config.team_abbrev import canonicalize_team_abbr
 
-# Per-league GraphQL slate (decision 8: MLB first, WNBA TBD until its own capture).
 ESPN_LEAGUE_SLATES: dict[str, dict[str, str]] = {
     "mlb": {
         "canonical_url": "/sport/baseball/organization/united-states/competition/mlb",
         "lines_section_id": "Section:d9513891-c315-4c16-8554-09d52d3ce9b2",
+    },
+    "nba": {
+        "canonical_url": "/sport/basketball/organization/united-states/competition/nba",
+        "lines_section_id": "Section:2c557d0d-18c7-40e5-890f-b59fb895b66e",
     },
     "wnba": {
         "canonical_url": "",
@@ -93,7 +96,7 @@ def extract_games(lines_payload: dict[str, Any]) -> list[dict[str, Any]]:
     deduped by event id. ``event_id`` is the raw UUID (no ``StandardEvent:`` prefix).
     ``game`` is the ``AWAY@HOME`` matchup key used for cross-book context matching.
     """
-    node = (lines_payload.get("data") or {}).get("node") or {}
+    node = (lines_payload.get("data") or {}).get("competitionSection") or {}
     games: list[dict[str, Any]] = []
     seen: set[str] = set()
 

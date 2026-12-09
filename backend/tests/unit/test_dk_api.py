@@ -12,10 +12,10 @@ from config.dk_subcategories import (
     subcategories_for_league,
 )
 from scrapers.sportsbooks import dk_api
+from scrapers.sportsbooks.block_ledger import BlockLedger
 from scrapers.sportsbooks.dk_api import (
     LIVE_EVENT_STATUSES,
     SCRAPABLE_EVENT_STATUSES,
-    DkBlockLedger,
     extract_event_ids,
     fetch_and_flatten_all_for_market,
     fetch_event_subcategory_markets,
@@ -187,7 +187,7 @@ async def test_fetch_event_subcategory_markets_retries_transient_403(points_payl
         return httpx.Response(200, json=points_payload, request=request)
 
     transport = httpx.MockTransport(handler)
-    ledger = DkBlockLedger()
+    ledger = BlockLedger()
     async with httpx.AsyncClient(
         transport=transport, event_hooks={"response": [ledger.record]}
     ) as client:

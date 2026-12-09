@@ -24,6 +24,7 @@ from config.espn_markets import (
     known_markets_for_league,
 )
 from scrapers.base_scraper import BaseScraper
+from scrapers.sportsbooks.block_ledger import BlockLedger
 from scrapers.sportsbooks.espn_api import (
     ESPNGraphQLClient,
     count_espn_line_rows,
@@ -64,6 +65,7 @@ class ESPNEngine(BaseScraper):
         self._event_start_map: dict[str, str] = {}
         self._event_game_map: dict[str, str] = {}
         self._event_live_map: dict[str, bool] = {}
+        self.block_ledger = BlockLedger()
 
     async def authenticate(self) -> str | None:
         """Mint (or reuse) the anonymous JWE; returns the token for parity/logging."""
@@ -167,9 +169,13 @@ class ESPNEngine(BaseScraper):
             api, canonical_url=game.get("canonical_url", ""), league=self.league
         )
         drawer_tasks = []
+        seen_group_ids: set[str] = set()
         for section in sections:
             drawers = await fetch_section_drawers(api, section_id=section["section_id"])
             for drawer in drawers:
+                if drawer["group_id"] in seen_group_ids:
+                    continue
+                seen_group_ids.add(drawer["group_id"])
                 kind = drawer.get("kind")
                 if kind == "ou":
                     if canonical_market_for_group_id(drawer["group_id"]) not in self.markets:
@@ -202,9 +208,13 @@ class ESPNEngine(BaseScraper):
 
         semaphore = asyncio.Semaphore(self.concurrency)
         all_props: list[dict[str, Any]] = []
+        self.block_ledger = BlockLedger()
 
         async with httpx.AsyncClient(
-            headers=ESPN_CLIENT_HEADERS, follow_redirects=True, timeout=15.0
+            headers=ESPN_CLIENT_HEADERS,
+            follow_redirects=True,
+            timeout=15.0,
+            event_hooks={"response": [self.block_ledger.record]},
         ) as client:
             api = ESPNGraphQLClient(client, self._install_id or "", self._token or "")
             games = await self._resolve_games(api)

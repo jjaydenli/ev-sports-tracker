@@ -1,0 +1,873 @@
+{
+ "data": {
+  "eventDrawer": {
+   "id": "Drawer:71850447:Points:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+   "drawerChildren": [
+    {
+     "id": "MarketplaceShelf:Points:Event:ca49a1c6-3738-49f2-b6cd-1429d6ccd705",
+     "label": null,
+     "marketplaceShelfChildren": [
+      {
+       "attributes": [
+        "PARLAY_PLUS_ELIGIBLE"
+       ],
+       "defaultColumnIndex": 2,
+       "tableDisplayPattern": "PARTICIPANT_MILESTONES_TABLE",
+       "headers": [
+        {
+         "headerId": "10+",
+         "label": "10+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "15+",
+         "label": "15+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "20+",
+         "label": "20+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "25+",
+         "label": "25+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "30+",
+         "label": "30+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "35+",
+         "label": "35+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "40+",
+         "label": "40+",
+         "__typename": "TableMarketCardHeader"
+        },
+        {
+         "headerId": "45+",
+         "label": "45+",
+         "__typename": "TableMarketCardHeader"
+        }
+       ],
+       "id": "TableMarketCard:ca49a1c6-3738-49f2-b6cd-1429d6ccd705:545bd27d-b585-4e77-8d3b-cf02ba32f4f6",
+       "marketComponentIds": [
+        "Market:fe6351d0-0bfb-416f-b97e-7ae064ebf06e",
+        "Market:4433709c-6aad-422e-8246-1b87c7b57e30",
+        "Market:344aa475-cac7-473d-9ddf-320948ee04f6"
+       ],
+       "markets": [
+        {
+         "id": "Market:fe6351d0-0bfb-416f-b97e-7ae064ebf06e",
+         "name": "Victor Wembanyama Total Points",
+         "status": "OPEN",
+         "type": "LIST",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-09T00:09:49.293614Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:29b7bd96-68b3-46b1-aefb-e4bd25b84362",
+           "rawId": "29b7bd96-68b3-46b1-aefb-e4bd25b84362",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "CLOSED",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:a96bf862-9948-4e51-a241-b4966efb4246",
+           "rawId": "a96bf862-9948-4e51-a241-b4966efb4246",
+           "name": {
+            "cleanName": "15+",
+            "defaultName": "15+",
+            "fullName": "15+",
+            "minimalName": "15+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "HIDDEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:0db4a45d-873d-4b80-b880-51f41f80fb72",
+           "rawId": "0db4a45d-873d-4b80-b880-51f41f80fb72",
+           "name": {
+            "cleanName": "20+",
+            "defaultName": "20+",
+            "fullName": "20+",
+            "minimalName": "20+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "50",
+            "numeratorLong": "51",
+            "formattedOdds": "-5000",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:852adb83-fece-46a3-90a1-2ea3ced679b8",
+           "rawId": "852adb83-fece-46a3-90a1-2ea3ced679b8",
+           "name": {
+            "cleanName": "25+",
+            "defaultName": "25+",
+            "fullName": "25+",
+            "minimalName": "25+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "4",
+            "numeratorLong": "5",
+            "formattedOdds": "-400",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:c26e8d30-7e60-4cec-9999-1037ba4c4f42",
+           "rawId": "c26e8d30-7e60-4cec-9999-1037ba4c4f42",
+           "name": {
+            "cleanName": "30+",
+            "defaultName": "30+",
+            "fullName": "30+",
+            "minimalName": "30+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:bcb81d54-eac8-4029-902c-d543e682b6e9",
+           "rawId": "bcb81d54-eac8-4029-902c-d543e682b6e9",
+           "name": {
+            "cleanName": "35+",
+            "defaultName": "35+",
+            "fullName": "35+",
+            "minimalName": "35+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "10",
+            "numeratorLong": "29",
+            "formattedOdds": "+190",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:2029ec14-746f-4b70-96da-3a9791b0be47",
+           "rawId": "2029ec14-746f-4b70-96da-3a9791b0be47",
+           "name": {
+            "cleanName": "40+",
+            "defaultName": "40+",
+            "fullName": "40+",
+            "minimalName": "40+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "6",
+            "formattedOdds": "+500",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:dced349d-c73f-48f7-83ea-26d586205d55",
+           "rawId": "dced349d-c73f-48f7-83ea-26d586205d55",
+           "name": {
+            "cleanName": "45+",
+            "defaultName": "45+",
+            "fullName": "45+",
+            "minimalName": "45+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "12",
+            "formattedOdds": "+1100",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        },
+        {
+         "id": "Market:4433709c-6aad-422e-8246-1b87c7b57e30",
+         "name": "Isaiah Stewart Total Points",
+         "status": "OPEN",
+         "type": "LIST",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-08T23:49:48.807565Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:dea662ca-4a0b-40fc-af3b-f401bf737d96",
+           "rawId": "dea662ca-4a0b-40fc-af3b-f401bf737d96",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "2",
+            "formattedOdds": "Even",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:5769ed35-2b3e-4952-9cd9-b7f1d5c020e9",
+           "rawId": "5769ed35-2b3e-4952-9cd9-b7f1d5c020e9",
+           "name": {
+            "cleanName": "15+",
+            "defaultName": "15+",
+            "fullName": "15+",
+            "minimalName": "15+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "10",
+            "numeratorLong": "49",
+            "formattedOdds": "+390",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:4faf3d77-1e93-4edd-b802-ec5607036b87",
+           "rawId": "4faf3d77-1e93-4edd-b802-ec5607036b87",
+           "name": {
+            "cleanName": "20+",
+            "defaultName": "20+",
+            "fullName": "20+",
+            "minimalName": "20+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "13",
+            "formattedOdds": "+1200",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:326cdca5-b600-4e41-b835-b68c39b4ff9b",
+           "rawId": "326cdca5-b600-4e41-b835-b68c39b4ff9b",
+           "name": {
+            "cleanName": "25+",
+            "defaultName": "25+",
+            "fullName": "25+",
+            "minimalName": "25+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "26",
+            "formattedOdds": "+2500",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:ae4f731b-df7c-4d51-b6eb-1cb8a8a752a0",
+           "rawId": "ae4f731b-df7c-4d51-b6eb-1cb8a8a752a0",
+           "name": {
+            "cleanName": "30+",
+            "defaultName": "30+",
+            "fullName": "30+",
+            "minimalName": "30+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "CLOSED",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        },
+        {
+         "id": "Market:344aa475-cac7-473d-9ddf-320948ee04f6",
+         "name": "Keldon Johnson Total Points",
+         "status": "OPEN",
+         "type": "LIST",
+         "extraInformation": null,
+         "startTime": null,
+         "statisticAccrued": null,
+         "updatedAtTime": "2026-12-09T00:06:44.369369Z",
+         "__typename": "Market",
+         "selections": [
+          {
+           "id": "MarketSelection:2aa92780-3952-4116-802d-25a40262ee27",
+           "rawId": "2aa92780-3952-4116-802d-25a40262ee27",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "10",
+            "numeratorLong": "29",
+            "formattedOdds": "+190",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:3a475530-a2a3-4dda-8023-4ba0ef120b3f",
+           "rawId": "3a475530-a2a3-4dda-8023-4ba0ef120b3f",
+           "name": {
+            "cleanName": "15+",
+            "defaultName": "15+",
+            "fullName": "15+",
+            "minimalName": "15+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "9",
+            "formattedOdds": "+800",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:94522083-f032-4c10-a3c1-cf93c26b2ee8",
+           "rawId": "94522083-f032-4c10-a3c1-cf93c26b2ee8",
+           "name": {
+            "cleanName": "20+",
+            "defaultName": "20+",
+            "fullName": "20+",
+            "minimalName": "20+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "17",
+            "formattedOdds": "+1600",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:1b9e59ea-61f4-44bc-8ef7-e91a99185a17",
+           "rawId": "1b9e59ea-61f4-44bc-8ef7-e91a99185a17",
+           "name": {
+            "cleanName": "25+",
+            "defaultName": "25+",
+            "fullName": "25+",
+            "minimalName": "25+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "CLOSED",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ]
+        }
+       ],
+       "rawId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705:545bd27d-b585-4e77-8d3b-cf02ba32f4f6",
+       "rows": [
+        {
+         "label": "V. Wembanyama",
+         "rowId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705:545bd27d-b585-4e77-8d3b-cf02ba32f4f6:bdb8aeea-bab5-46d2-acf9-837ddf15214d",
+         "statisticAccrued": null,
+         "selections": [
+          {
+           "id": "MarketSelection:29b7bd96-68b3-46b1-aefb-e4bd25b84362",
+           "rawId": "29b7bd96-68b3-46b1-aefb-e4bd25b84362",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "CLOSED",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          null,
+          {
+           "id": "MarketSelection:0db4a45d-873d-4b80-b880-51f41f80fb72",
+           "rawId": "0db4a45d-873d-4b80-b880-51f41f80fb72",
+           "name": {
+            "cleanName": "20+",
+            "defaultName": "20+",
+            "fullName": "20+",
+            "minimalName": "20+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "50",
+            "numeratorLong": "51",
+            "formattedOdds": "-5000",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:852adb83-fece-46a3-90a1-2ea3ced679b8",
+           "rawId": "852adb83-fece-46a3-90a1-2ea3ced679b8",
+           "name": {
+            "cleanName": "25+",
+            "defaultName": "25+",
+            "fullName": "25+",
+            "minimalName": "25+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "4",
+            "numeratorLong": "5",
+            "formattedOdds": "-400",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:c26e8d30-7e60-4cec-9999-1037ba4c4f42",
+           "rawId": "c26e8d30-7e60-4cec-9999-1037ba4c4f42",
+           "name": {
+            "cleanName": "30+",
+            "defaultName": "30+",
+            "fullName": "30+",
+            "minimalName": "30+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "5",
+            "numeratorLong": "9",
+            "formattedOdds": "-125",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:bcb81d54-eac8-4029-902c-d543e682b6e9",
+           "rawId": "bcb81d54-eac8-4029-902c-d543e682b6e9",
+           "name": {
+            "cleanName": "35+",
+            "defaultName": "35+",
+            "fullName": "35+",
+            "minimalName": "35+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "10",
+            "numeratorLong": "29",
+            "formattedOdds": "+190",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:2029ec14-746f-4b70-96da-3a9791b0be47",
+           "rawId": "2029ec14-746f-4b70-96da-3a9791b0be47",
+           "name": {
+            "cleanName": "40+",
+            "defaultName": "40+",
+            "fullName": "40+",
+            "minimalName": "40+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "6",
+            "formattedOdds": "+500",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:dced349d-c73f-48f7-83ea-26d586205d55",
+           "rawId": "dced349d-c73f-48f7-83ea-26d586205d55",
+           "name": {
+            "cleanName": "45+",
+            "defaultName": "45+",
+            "fullName": "45+",
+            "minimalName": "45+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "12",
+            "formattedOdds": "+1100",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          }
+         ],
+         "__typename": "TableMarketCardRow"
+        },
+        {
+         "label": "I. Stewart",
+         "rowId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705:545bd27d-b585-4e77-8d3b-cf02ba32f4f6:4da072cf-ba79-4d24-a67f-dbff9b0b7025",
+         "statisticAccrued": null,
+         "selections": [
+          {
+           "id": "MarketSelection:dea662ca-4a0b-40fc-af3b-f401bf737d96",
+           "rawId": "dea662ca-4a0b-40fc-af3b-f401bf737d96",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "2",
+            "formattedOdds": "Even",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:5769ed35-2b3e-4952-9cd9-b7f1d5c020e9",
+           "rawId": "5769ed35-2b3e-4952-9cd9-b7f1d5c020e9",
+           "name": {
+            "cleanName": "15+",
+            "defaultName": "15+",
+            "fullName": "15+",
+            "minimalName": "15+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "10",
+            "numeratorLong": "49",
+            "formattedOdds": "+390",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:4faf3d77-1e93-4edd-b802-ec5607036b87",
+           "rawId": "4faf3d77-1e93-4edd-b802-ec5607036b87",
+           "name": {
+            "cleanName": "20+",
+            "defaultName": "20+",
+            "fullName": "20+",
+            "minimalName": "20+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "13",
+            "formattedOdds": "+1200",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:326cdca5-b600-4e41-b835-b68c39b4ff9b",
+           "rawId": "326cdca5-b600-4e41-b835-b68c39b4ff9b",
+           "name": {
+            "cleanName": "25+",
+            "defaultName": "25+",
+            "fullName": "25+",
+            "minimalName": "25+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "26",
+            "formattedOdds": "+2500",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:ae4f731b-df7c-4d51-b6eb-1cb8a8a752a0",
+           "rawId": "ae4f731b-df7c-4d51-b6eb-1cb8a8a752a0",
+           "name": {
+            "cleanName": "30+",
+            "defaultName": "30+",
+            "fullName": "30+",
+            "minimalName": "30+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "CLOSED",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          null,
+          null,
+          null
+         ],
+         "__typename": "TableMarketCardRow"
+        },
+        {
+         "label": "Kel. Johnson",
+         "rowId": "ca49a1c6-3738-49f2-b6cd-1429d6ccd705:545bd27d-b585-4e77-8d3b-cf02ba32f4f6:00f0d100-9e04-41b5-8e53-bc5fda9e360d",
+         "statisticAccrued": null,
+         "selections": [
+          {
+           "id": "MarketSelection:2aa92780-3952-4116-802d-25a40262ee27",
+           "rawId": "2aa92780-3952-4116-802d-25a40262ee27",
+           "name": {
+            "cleanName": "10+",
+            "defaultName": "10+",
+            "fullName": "10+",
+            "minimalName": "10+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "10",
+            "numeratorLong": "29",
+            "formattedOdds": "+190",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:3a475530-a2a3-4dda-8023-4ba0ef120b3f",
+           "rawId": "3a475530-a2a3-4dda-8023-4ba0ef120b3f",
+           "name": {
+            "cleanName": "15+",
+            "defaultName": "15+",
+            "fullName": "15+",
+            "minimalName": "15+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "9",
+            "formattedOdds": "+800",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:94522083-f032-4c10-a3c1-cf93c26b2ee8",
+           "rawId": "94522083-f032-4c10-a3c1-cf93c26b2ee8",
+           "name": {
+            "cleanName": "20+",
+            "defaultName": "20+",
+            "fullName": "20+",
+            "minimalName": "20+",
+            "__typename": "SelectionName"
+           },
+           "odds": {
+            "denominatorLong": "1",
+            "numeratorLong": "17",
+            "formattedOdds": "+1600",
+            "__typename": "Odds"
+           },
+           "participant": null,
+           "points": null,
+           "status": "OPEN",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          {
+           "id": "MarketSelection:1b9e59ea-61f4-44bc-8ef7-e91a99185a17",
+           "rawId": "1b9e59ea-61f4-44bc-8ef7-e91a99185a17",
+           "name": {
+            "cleanName": "25+",
+            "defaultName": "25+",
+            "fullName": "25+",
+            "minimalName": "25+",
+            "__typename": "SelectionName"
+           },
+           "odds": null,
+           "participant": null,
+           "points": null,
+           "status": "CLOSED",
+           "type": "LIST",
+           "probabilityEncrypted": null,
+           "__typename": "MarketSelection"
+          },
+          null,
+          null,
+          null,
+          null
+         ],
+         "__typename": "TableMarketCardRow"
+        }
+       ],
+       "__typename": "TableMarketCard"
+      }
+     ],
+     "__typename": "MarketplaceShelf"
+    }
+   ],
+   "__typename": "Drawer"
+  }
+ }
+}

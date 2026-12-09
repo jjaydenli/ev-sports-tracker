@@ -44,7 +44,7 @@ External cron (4x/day)
   │ workflow_dispatch
   ▼
 GitHub Actions                 ──▶  FastAPI (Render)  ──▶  Postgres (Neon)  ◀──  Next.js page (Vercel, ISR)
-  ./ev --top-n all --books dk,fd      POST /api/runs        board_runs table        GET /api/board
+  ./ev --top-n all --books dk,fd,espn POST /api/runs        board_runs table        GET /api/board
   python -m web.publish
 ```
 
@@ -97,7 +97,7 @@ Runs all configured leagues (NBA, MLB, WNBA): parallel scrape → normalize → 
 ./ev --mlb                      # MLB only
 ./ev --books dk,espn            # subset of sharp books
 ./ev --top-n 25 --min-ev 0.02   # top 25 with EV >= 2%
-./ev --top-n all                # every ranked row (the live board adds --books dk,fd)
+./ev --top-n all                # every ranked row (the live board adds --books dk,fd,espn)
 ./ev --scrape-only              # scrape + normalize, skip EV
 ./ev --live-only --nba          # in-progress games only (skips pregame)
 ./ev --timing                   # wall-clock summary per pipeline stage

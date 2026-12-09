@@ -86,10 +86,9 @@ jobs:
           BETR_KEYCLOAK_TOKEN_URL: https://account.betr.app/realms/betr/protocol/openid-connect/token
           BETR_KEYCLOAK_CLIENT_ID: betr-rn
           LOGURU_COLORIZE: "0"
-        # theScore Bet (the espn source) is off until its Cloudflare block is solved.
         run: |
           set +e
-          ./ev --top-n all --books dk,fd > "$RUNNER_TEMP/ev.log" 2>&1
+          ./ev --top-n all --books dk,fd,espn >"$RUNNER_TEMP/ev.log" 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
           grep -E '\| (WARNING|ERROR|CRITICAL) +\|' "$RUNNER_TEMP/ev.log" || true
 

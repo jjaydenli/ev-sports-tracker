@@ -93,7 +93,7 @@ def extract_games(lines_payload: dict[str, Any]) -> list[dict[str, Any]]:
     deduped by event id. ``event_id`` is the raw UUID (no ``StandardEvent:`` prefix).
     ``game`` is the ``AWAY@HOME`` matchup key used for cross-book context matching.
     """
-    node = (lines_payload.get("data") or {}).get("node") or {}
+    node = (lines_payload.get("data") or {}).get("competitionSection") or {}
     games: list[dict[str, Any]] = []
     seen: set[str] = set()
 

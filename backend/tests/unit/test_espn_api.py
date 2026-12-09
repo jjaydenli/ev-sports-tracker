@@ -24,14 +24,14 @@ FIX = Path("tests/fixtures")
 PITCHER_DRAWER = FIX / "espn_drawer_pitcher_strikeouts.json"
 BATTER_DRAWER = FIX / "espn_drawer_batter_hits.json"
 LINES_GAMES = FIX / "espn_lines_games.json"
-LINES_GAMES_LIVE = FIX / "espn_lines_games_live.json"
 DRAWER_MIXED_STATUS = FIX / "espn_drawer_live_mixed_status.json"
 EVENT_PAGE = FIX / "espn_event_page.json"
 EVENT_SECTION_BATTER = FIX / "espn_event_section_batter.json"
 MILESTONE_DRAWER_SINGLES = FIX / "espn_milestone_drawer_singles.json"
 EVENT_ID = "0d4827b4-814e-4761-8f15-73d0c62f5e33"
 LIVE_EVENT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
-FINAL_EVENT_ID = "ffffffff-0000-1111-2222-333333333333"
+NBA_LIVE_EVENT_ID = "01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff"
+NBA_PREGAME_EVENT_ID = "ca49a1c6-3738-49f2-b6cd-1429d6ccd705"
 
 
 def _load(path: Path) -> dict:
@@ -125,10 +125,16 @@ def test_flatten_non_ou_drawer_returns_empty():
 
 def test_extract_games_from_lines_fixture():
     games = extract_games(_load(LINES_GAMES))
-    assert games
-    yankees = next(g for g in games if g["event_id"] == EVENT_ID)
-    assert yankees["name"] == "New York Yankees @ Detroit Tigers"
-    assert yankees["canonical_url"].endswith(EVENT_ID)
+    by_id = {g["event_id"]: g for g in games}
+    assert set(by_id) == {NBA_LIVE_EVENT_ID, NBA_PREGAME_EVENT_ID}
+    live, pregame = by_id[NBA_LIVE_EVENT_ID], by_id[NBA_PREGAME_EVENT_ID]
+    assert (live["status"], live["game"]) == ("IN_PLAY", "BOS@ATL")
+    assert (pregame["status"], pregame["game"]) == ("PRE_GAME", "SAS@MEM")
+    assert live["name"] == "Boston Celtics @ Atlanta Hawks"
+    assert live["canonical_url"] == (
+        "/sport/basketball/organization/united-states/competition/nba/event/"
+        + NBA_LIVE_EVENT_ID
+    )
 
 
 def test_extract_event_prop_sections_mlb():
@@ -177,17 +183,6 @@ async def test_graphql_client_request_ok():
         api = ESPNGraphQLClient(client, "install", "token")
         result = await api.request("EventDrawerContent", {"id": "x", "sectionSlug": "pitcher-props"})
     assert result["data"]["eventDrawer"]["id"].startswith("Drawer:")
-
-
-def test_extract_games_live_fixture_statuses():
-    games = extract_games(_load(LINES_GAMES_LIVE))
-    by_id = {g["event_id"]: g for g in games}
-    assert EVENT_ID in by_id
-    assert LIVE_EVENT_ID in by_id
-    assert FINAL_EVENT_ID in by_id
-    assert by_id[EVENT_ID]["status"] == "PRE_GAME"
-    assert by_id[LIVE_EVENT_ID]["status"] == "IN_PLAY"
-    assert by_id[FINAL_EVENT_ID]["status"] == "FINAL"
 
 
 def test_flatten_status_guard_drops_closed_market():

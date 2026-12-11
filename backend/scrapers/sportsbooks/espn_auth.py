@@ -18,6 +18,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import re
 import string
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,11 @@ _STARTUP_LAT_LONG: dict[str, Any] = {
     "latitude": 0.0,
     "longitude": 0.0,
 }
+
+
+_INDEX_CHUNK_PATH = re.compile(r"/_next/static/chunks/pages/index-[\w-]+\.js")
+_PACKAGE_VERSION = re.compile(r'NEXT_PUBLIC_PACKAGE_JSON_VERSION:"(\d+(?:\.\d+)+)"')
+_run_app_version: str | None = None
 
 
 class ESPNAuthError(RuntimeError):
@@ -196,3 +202,52 @@ async def ensure_espn_token(
     save_token_cache(install_id, token, data_dir=data_dir)
     logger.success("minted fresh ESPN anonymous token via Startup")
     return install_id, token
+
+
+class _DiscoveryFailed(Exception):
+    pass
+
+
+async def discover_app_version() -> str | None:
+    """Return the live web app's version, read from its index chunk, or ``None`` on any failure."""
+    from config.api_headers import ESPN_ORIGIN, ESPN_USER_AGENT
+    from config.espn_queries import ESPN_APP_VERSION
+
+    try:
+        async with httpx.AsyncClient(
+            headers={"User-Agent": ESPN_USER_AGENT}, follow_redirects=True, timeout=15.0
+        ) as client:
+            home = await client.get(f"{ESPN_ORIGIN}/")
+            if home.status_code != 200:
+                raise _DiscoveryFailed(f"homepage {home.status_code}")
+            chunk_path = _INDEX_CHUNK_PATH.search(home.text)
+            if not chunk_path:
+                raise _DiscoveryFailed("index chunk path")
+            chunk = await client.get(f"{ESPN_ORIGIN}{chunk_path.group(0)}")
+            if chunk.status_code != 200:
+                raise _DiscoveryFailed(f"index chunk {chunk.status_code}")
+            version = _PACKAGE_VERSION.search(chunk.text)
+            if not version:
+                raise _DiscoveryFailed("version string")
+            return version.group(1)
+    except (_DiscoveryFailed, httpx.HTTPError) as exc:
+        logger.warning(
+            f"theScore Bet version discovery failed ({exc}): using pinned {ESPN_APP_VERSION}"
+        )
+        return None
+
+
+async def resolve_app_version() -> str:
+    """Return the app version to send: discovered once per process, else the pinned version."""
+    global _run_app_version
+    if _run_app_version is None:
+        from config.espn_queries import ESPN_APP_VERSION
+
+        live = await discover_app_version()
+        if live and live != ESPN_APP_VERSION:
+            logger.warning(
+                f"theScore Bet app version {live} live, pinned {ESPN_APP_VERSION}: "
+                "bump ESPN_APP_VERSION"
+            )
+        _run_app_version = live or ESPN_APP_VERSION
+    return _run_app_version

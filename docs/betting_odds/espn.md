@@ -5,7 +5,7 @@ The product is **TheScore Bet / ESPN BET**; code identifiers use **`espn`** (`es
 
 ## Status
 
-**Validated live 2026-06-22**; token mint revalidated 2026-12-07 (app version `26.23.0`). The real API is **GraphQL persisted
+**Validated live 2026-06-22**; token mint revalidated 2026-12-11 (app version `26.24.0`). The real API is **GraphQL persisted
 queries (GET)** — not the FanDuel/DK REST shape the original scaffold assumed. Scrape → parse →
 normalize → board-visible on `espn_master_board.json` / `espn_normalized.json` /
 `unified_master_board.json`. O/U player props plus milestone rungs (`line_kind: milestone`,
@@ -24,24 +24,35 @@ GET {host}/graphql/persisted_queries/<sha256Hash>?operationName=<Op>&variables=<
 | Env | Role |
 |-----|------|
 | `ESPN_SPORTSBOOK_API_HOST` | Base host (default `https://sportsbook.us-default.thescore.bet`) |
-| `ESPN_APP_VERSION` | App build; bump **with** the hashes in `config/espn_queries.py` on rotation (default `26.23.0`) |
+| `ESPN_APP_VERSION` | Pinned version, sent only when version discovery fails (default in `config/espn_queries.py`) |
 | `ESPN_ORIGIN` / `ESPN_REFERER` | `https://sportsbook.thescore.bet` |
 | `ESPN_INSTALL_ID` | Optional pinned install id (else generated + cached) |
 
 Hashes + `extensions` template: [`config/espn_queries.py`](../../backend/config/espn_queries.py).
 Client headers + `build_espn_headers()`: [`config/api_headers.py`](../../backend/config/api_headers.py).
 
-**Rotation recipe.** A stale client version gets a Cloudflare managed challenge on `Startup`
-(403, `cf-mitigated: challenge`); a stale hash past Cloudflare returns GraphQL errors. Both come
-from the public web bundle, no DevTools needed:
+**Minimum app version.** theScore's Cloudflare edge challenges (403, `cf-mitigated: challenge`)
+any `Startup` or read whose `x-app-version` is below its minimum; the minimum moves with each web
+build. **Version discovery** (`espn_auth.discover_app_version`) reads the live version once per run
+from the homepage's `/_next/static/chunks/pages/index-*.js` chunk
+(`NEXT_PUBLIC_PACKAGE_JSON_VERSION:"<x.y.z>"`) and sends it on the mint and every read; the
+pinned `ESPN_APP_VERSION` is used only when discovery fails. Log lines:
+
+| WARNING | Meaning |
+|---|---|
+| `theScore Bet app version <live> live, pinned <pin>: bump ESPN_APP_VERSION` | Discovery works; the pin is stale. Bump it and check the hashes |
+| `theScore Bet version discovery failed (<step>): using pinned <pin>` | The bundle layout changed or the homepage is blocked |
+| `espn Startup challenged by Cloudflare: app version <v> ...` | The version sent is below the minimum |
+
+**Rotation recipe.** Hashes are not discovered; a stale hash past Cloudflare returns GraphQL
+errors. Both come from the public web bundle, no DevTools needed:
 
 1. Fetch `https://sportsbook.thescore.bet/` and note the `/_next/static/chunks/pages/index-*.js`
    chunk it loads.
 2. Version: that chunk's `NEXT_PUBLIC_PACKAGE_JSON_VERSION:"<x.y.z>"` becomes `ESPN_APP_VERSION`.
 3. Hashes: the same chunk embeds an `{operationName: hash}` JSON manifest. Read each op in
    `ESPN_PERSISTED_QUERIES`, e.g. `grep -oE '"Startup":"[0-9a-f]{64}"' index-*.js`.
-4. Update both in `config/espn_queries.py` and the `.env.example` example, then run
-   `./ev --books espn --scrape-only`.
+4. Update both in `config/espn_queries.py`, then run `./ev --books espn --scrape-only`.
 
 ## Auth — anonymous JWE (no login)
 

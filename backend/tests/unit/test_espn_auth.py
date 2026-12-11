@@ -8,12 +8,13 @@ from pathlib import Path
 import httpx
 import pytest
 
-from config.api_headers import ESPN_CLIENT_HEADERS
+from config.api_headers import ESPN_CLIENT_HEADERS, ESPN_ORIGIN
 from config.espn_queries import ESPN_APP_VERSION
 from scrapers.sportsbooks.espn_auth import (
     TOKEN_CACHE_FILENAME,
     ESPNAuthError,
     _random_id,
+    discover_app_version,
     ensure_install_id,
     load_token_cache,
     mint_anonymous_token,
@@ -153,3 +154,24 @@ async def test_mint_names_minimum_app_version_when_challenged() -> None:
     assert f"app version {ESPN_APP_VERSION} " in message
     assert "Rotation recipe" in message
     assert "Just a moment" not in message
+
+
+async def test_discover_app_version_reads_the_index_chunk(monkeypatch) -> None:
+    home = (Path("tests/fixtures") / "espn_web_home.html").read_text(encoding="utf-8")
+    chunk = (Path("tests/fixtures") / "espn_web_index_chunk.js").read_text(encoding="utf-8")
+    index_path = "/_next/static/chunks/pages/index-09ddec00f2e02697.js"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if str(request.url) == f"{ESPN_ORIGIN}/":
+            return httpx.Response(200, text=home)
+        if request.url.path == index_path:
+            return httpx.Response(200, text=chunk)
+        return httpx.Response(200, text="window.__next_chunk=1;")
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "scrapers.sportsbooks.espn_auth.httpx.AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+
+    assert await discover_app_version() == "26.24.0"

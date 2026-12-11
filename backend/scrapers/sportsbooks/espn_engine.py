@@ -16,7 +16,7 @@ from typing import Any
 import httpx
 from loguru import logger
 
-from config.api_headers import ESPN_CLIENT_HEADERS
+from config.api_headers import espn_client_headers
 from config.espn_markets import (
     canonical_market_for_group_id,
     canonical_market_for_milestone_label,
@@ -36,7 +36,7 @@ from scrapers.sportsbooks.espn_api import (
     flatten_drawer_content,
     flatten_milestone_drawer_content,
 )
-from scrapers.sportsbooks.espn_auth import ensure_espn_token
+from scrapers.sportsbooks.espn_auth import ensure_espn_token, resolve_app_version
 
 DEFAULT_CONCURRENCY = 4
 DEFAULT_LEAGUE = "mlb"
@@ -62,14 +62,19 @@ class ESPNEngine(BaseScraper):
         self.live_only = live_only
         self._install_id: str | None = None
         self._token: str | None = None
+        self._client_headers: dict[str, str] | None = None
         self._event_start_map: dict[str, str] = {}
         self._event_game_map: dict[str, str] = {}
         self._event_live_map: dict[str, bool] = {}
         self.block_ledger = BlockLedger()
 
     async def authenticate(self) -> str | None:
-        """Mint (or reuse) the anonymous JWE; returns the token for parity/logging."""
-        self._install_id, self._token = await ensure_espn_token()
+        """Resolve the app version, then mint (or reuse) the anonymous JWE; returns the token."""
+        self._client_headers = espn_client_headers(await resolve_app_version())
+        async with httpx.AsyncClient(
+            headers=self._client_headers, follow_redirects=True
+        ) as client:
+            self._install_id, self._token = await ensure_espn_token(client=client)
         return self._token
 
     async def _resolve_games(self, api: ESPNGraphQLClient) -> list[dict[str, Any]]:
@@ -211,7 +216,7 @@ class ESPNEngine(BaseScraper):
         self.block_ledger = BlockLedger()
 
         async with httpx.AsyncClient(
-            headers=ESPN_CLIENT_HEADERS,
+            headers=self._client_headers,
             follow_redirects=True,
             timeout=15.0,
             event_hooks={"response": [self.block_ledger.record]},

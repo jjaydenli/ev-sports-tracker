@@ -42,7 +42,7 @@ Platform depth: [docs/betting_odds/](docs/betting_odds/). §3 is routing only �
 
 ### ESPN / TheScore Bet (sharp sportsbook)
 
-- **Role:** Third sharp book (`espn`). GraphQL persisted queries + anonymous JWE auth.
+- **Role:** Third sharp book (`espn`). GraphQL persisted queries + anonymous JWE auth; the app version is discovered from the live web bundle once per run, pinned `ESPN_APP_VERSION` as backup.
 - **Code:** `espn_api.py`, `espn_auth.py`, `espn_engine.py`, `espn_parser.py`, `config/espn_*.py`
 - **MLB, NBA:** Pregame + live O/U + milestones; OPEN-only guard; `_parse_odds` maps `"Even"` → `+100`. No props plus a blocked request (403/429) reports `failed`/`blocked`, like DK (shared `BlockLedger`).
 - **Detail:** [docs/betting_odds/espn.md](docs/betting_odds/espn.md)

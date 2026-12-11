@@ -3,12 +3,20 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
+import httpx
+import pytest
+
+from config.api_headers import ESPN_CLIENT_HEADERS
+from config.espn_queries import ESPN_APP_VERSION
 from scrapers.sportsbooks.espn_auth import (
     TOKEN_CACHE_FILENAME,
+    ESPNAuthError,
     _random_id,
     ensure_install_id,
     load_token_cache,
+    mint_anonymous_token,
     save_token_cache,
     token_cache_path,
 )
@@ -121,3 +129,27 @@ def test_ensure_install_id_prefers_env_var(tmp_path, monkeypatch) -> None:
     monkeypatch.setenv("ESPN_INSTALL_ID", "env-override-id")
     result = ensure_install_id(tmp_path)
     assert result == "env-override-id"
+
+
+_CHALLENGE_PAGE = (Path("tests/fixtures") / "espn_startup_challenge.html").read_text(
+    encoding="utf-8"
+)
+
+
+async def test_mint_names_minimum_app_version_when_challenged() -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            403,
+            headers={"cf-mitigated": "challenge", "content-type": "text/html"},
+            text=_CHALLENGE_PAGE,
+        )
+
+    transport = httpx.MockTransport(handler)
+    async with httpx.AsyncClient(headers=ESPN_CLIENT_HEADERS, transport=transport) as client:
+        with pytest.raises(ESPNAuthError) as excinfo:
+            await mint_anonymous_token("installid", client=client)
+
+    message = str(excinfo.value)
+    assert f"app version {ESPN_APP_VERSION} " in message
+    assert "Rotation recipe" in message
+    assert "Just a moment" not in message

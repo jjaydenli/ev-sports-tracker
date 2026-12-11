@@ -143,6 +143,13 @@ async def mint_anonymous_token(
         response.raise_for_status()
         body = response.json()
     except httpx.HTTPStatusError as exc:
+        if exc.response.headers.get("cf-mitigated") == "challenge":
+            sent_version = exc.response.request.headers.get("x-app-version")
+            raise ESPNAuthError(
+                "espn Startup challenged by Cloudflare: "
+                f"app version {sent_version} is likely below theScore's minimum "
+                "(see docs/betting_odds/espn.md, Rotation recipe)"
+            ) from exc
         raise ESPNAuthError(
             f"espn Startup mint failed: {exc.response.status_code} — "
             f"{exc.response.text[:300]}"

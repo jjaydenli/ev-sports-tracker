@@ -5,7 +5,7 @@ sends only ``operationName`` + ``variables`` + an ``extensions`` blob carrying t
 ``sha256Hash`` of the server-side query body. Hashes and the app version rotate together
 when the web app ships a new build, so they live in one env-overridable home.
 
-Captured + validated live 2026-12-07 (app version ``26.23.0``). See ``docs/betting_odds/espn.md``.
+Captured + validated live 2026-12-10 (app version ``26.24.0``). See ``docs/betting_odds/espn.md``.
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ import os
 
 # App version the captured hashes belong to. Hashes rotate with the web build, so override
 # ESPN_APP_VERSION (and the hashes below, if needed) together when ESPN ships a new bundle.
-ESPN_APP_VERSION = os.getenv("ESPN_APP_VERSION", "26.23.0")
+ESPN_APP_VERSION = os.getenv("ESPN_APP_VERSION", "26.24.0")
 
 # Persisted-query version (the ``extensions.persistedQuery.version`` field). Stable at 1.
 ESPN_PERSISTED_QUERY_VERSION = int(os.getenv("ESPN_PERSISTED_QUERY_VERSION", "1"))
@@ -24,12 +24,12 @@ ESPN_PERSISTED_QUERY_VERSION = int(os.getenv("ESPN_PERSISTED_QUERY_VERSION", "1"
 # /graphql/persisted_queries/<sha256Hash>?operationName=<Op>&variables=...&extensions=...
 ESPN_PERSISTED_QUERIES: dict[str, str] = {
     # Anonymous bootstrap — mints data.startup.anonymousToken (the JWE). No auth header.
-    "Startup": "07c1b66d1125277bc6573a8e98a04ee1606a1dae1ee32daa0c1c481531d80d32",
+    "Startup": "3ea17c8c4eda03d5017eaf29930bb58b75f29a5ca49412b06695f8cc7d233ec8",
     # Competition (league) page → section list (Lines / Home Runs / Futures / …).
     "CompetitionPage": "c6c97a349ed652adc850b5fdca31c903ef9809dc69286c3d8879a66fcaa0cac6",
     # Default Lines section → the games list (StandardEvent ids).
     "CompetitionPageSectionLinesTabNode": (
-        "d7a2588f062bc3a2fadd57563537217188a6424f4eaf319c30b71782ff13c1a0"
+        "9c9414d5eea35185ba8694c6378f42b498343622cc355093342ab4da42f2ea3e"
     ),
     # Per-event page → that event's sections (pitcher-props / batter-props ids).
     "EventPage": "ea73e76bd4a828b507a14359bc702885cf473358f8a519315f9ad9569f641aa1",

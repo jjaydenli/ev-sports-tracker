@@ -2,6 +2,7 @@ import json
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from loguru import logger
 
 from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES, PIPELINE_LEAGUES
 from core.ev_pipeline import (
@@ -289,6 +290,35 @@ def test_run_refresh_partial_books_still_scrapes_all_dfs(mock_preflight, mock_sc
     assert code == 0
     scraped_sources = {call.args[0] for call in mock_scrape.await_args_list}
     assert scraped_sources == {"betr", "dk"}
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_run_refresh_logs_each_failed_source_with_its_error(
+    mock_preflight, mock_scrape, tmp_path
+):
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if source == "espn":
+            return ScrapeResult(source="espn", league=league, status="failed", error="boom")
+        return _ok_result(source, league, 1)
+
+    mock_scrape.side_effect = fake_scrape
+
+    from core.pipeline_runner import run_refresh
+
+    records: list = []
+    sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
+    try:
+        code = run_refresh(
+            data_dir=tmp_path, scrape_only=True, books=("dk", "espn"), leagues=("NBA",)
+        )
+    finally:
+        logger.remove(sink_id)
+
+    assert code == 0
+    warnings = [r["message"] for r in records if r["level"].name == "WARNING"]
+    assert any("espn:NBA" in m and "boom" in m for m in warnings), warnings
+    assert not any("dk:NBA" in m or "betr:NBA" in m for m in warnings), warnings
 
 
 def _write_stale_dk_board(tmp_path, *, run_id: str = "stale-run") -> None:

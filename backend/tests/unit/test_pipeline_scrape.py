@@ -4,14 +4,17 @@ from unittest.mock import patch
 
 import httpx
 import pytest
+from loguru import logger
 
-from config.api_headers import DK_LEAGUE_EVENTS_URL
+from config.api_headers import DK_LEAGUE_EVENTS_URL, ESPN_ORIGIN
 from config.dk_subcategories import DK_NBA_PREGAME_STAT_CATEGORIES
+from config.espn_queries import ESPN_APP_VERSION
 from core import pipeline_scrape
 from core.pipeline_runner import main
 from core.pipeline_scrape import scrape_betr_league
+from scrapers.sportsbooks import espn_auth
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from tests.unit.test_espn_engine import _nba_transport
+from tests.unit.test_espn_engine import _nba_transport, _pinned_version, nba_handler
 
 LIVE_PROP = {"player": "A", "is_live": True}
 MIXED_PROPS = [
@@ -196,6 +199,7 @@ def _espn_transport(monkeypatch, *, blocked: bool) -> set[str]:
         "scrapers.sportsbooks.espn_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
+    monkeypatch.setattr("scrapers.sportsbooks.espn_engine.resolve_app_version", _pinned_version)
     monkeypatch.setattr("scrapers.sportsbooks.espn_engine.ensure_espn_token", fake_ensure)
     monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", fake_ensure)
     return blocked_urls
@@ -229,3 +233,118 @@ async def test_espn_partly_blocked_scrape_is_ok_and_counts_blocked_requests(monk
 
     assert result.status == "ok"
     assert result.requests > result.blocked_requests > 0
+
+
+_ESPN_FIX = Path("tests/fixtures")
+_WEB_HOME = (_ESPN_FIX / "espn_web_home.html").read_text(encoding="utf-8")
+_WEB_INDEX_CHUNK = (_ESPN_FIX / "espn_web_index_chunk.js").read_text(encoding="utf-8")
+_STARTUP_CHALLENGE = (_ESPN_FIX / "espn_startup_challenge.html").read_text(encoding="utf-8")
+_STARTUP_OK = json.loads((_ESPN_FIX / "espn_startup_anonymous_token.json").read_text("utf-8"))
+
+
+def _version_tuple(version: str | None) -> tuple[int, ...]:
+    return tuple(int(part) for part in (version or "0").split("."))
+
+
+def _next_minor(version: str) -> str:
+    major, minor, *_ = _version_tuple(version)
+    return f"{major}.{minor + 1}.0"
+
+
+NEWER_THAN_PIN = _next_minor(ESPN_APP_VERSION)
+
+
+def _espn_edge_transport(
+    monkeypatch,
+    *,
+    minimum_version: str,
+    live_version: str,
+    home_failure: int | Exception | None = None,
+) -> list[httpx.Request]:
+    requests: list[httpx.Request] = []
+    reads = nba_handler(requests)
+    chunk = _WEB_INDEX_CHUNK.replace(
+        f'NEXT_PUBLIC_PACKAGE_JSON_VERSION:"{ESPN_APP_VERSION}"',
+        f'NEXT_PUBLIC_PACKAGE_JSON_VERSION:"{live_version}"',
+    )
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == httpx.URL(ESPN_ORIGIN).host:
+            if request.url.path == "/":
+                if isinstance(home_failure, Exception):
+                    raise home_failure
+                return httpx.Response(home_failure or 200, text=_WEB_HOME, request=request)
+            if request.url.path.startswith("/_next/static/chunks/pages/index-"):
+                return httpx.Response(200, text=chunk, request=request)
+            return httpx.Response(404, request=request)
+        sent = request.headers.get("x-app-version")
+        if _version_tuple(sent) < _version_tuple(minimum_version):
+            return httpx.Response(
+                403,
+                headers={"cf-mitigated": "challenge", "content-type": "text/html"},
+                text=_STARTUP_CHALLENGE,
+                request=request,
+            )
+        if request.url.params["operationName"] == "Startup":
+            return httpx.Response(200, json=_STARTUP_OK, request=request)
+        return reads(request)
+
+    async def minting_ensure(*, client, **_kwargs):
+        return "install-1", await espn_auth.mint_anonymous_token("install-1", client=client)
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "scrapers.sportsbooks.espn_engine.httpx.AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    monkeypatch.setattr(espn_auth, "_run_app_version", None)
+    monkeypatch.setattr("scrapers.sportsbooks.espn_engine.ensure_espn_token", minting_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", minting_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.espn_engine._JITTER_SECONDS", 0.0)
+    return requests
+
+
+async def _scrape_espn_nba_capturing_warnings(runs: int = 1):
+    records: list = []
+    sink_id = logger.add(lambda message: records.append(message.record), level="WARNING")
+    try:
+        results = [await pipeline_scrape.scrape_espn_league("nba") for _ in range(runs)]
+    finally:
+        logger.remove(sink_id)
+    return results, [r["message"] for r in records if r["level"].name == "WARNING"]
+
+
+@pytest.mark.asyncio
+async def test_espn_sends_discovered_version_and_warns_once_to_bump_the_pin(monkeypatch):
+    _espn_edge_transport(monkeypatch, minimum_version=NEWER_THAN_PIN, live_version=NEWER_THAN_PIN)
+
+    results, warnings = await _scrape_espn_nba_capturing_warnings(runs=2)
+
+    for result in results:
+        assert (result.status, result.blocked_requests) == ("ok", 0), result.error
+        assert result.prop_count > 0
+    bump_warnings = [m for m in warnings if "bump ESPN_APP_VERSION" in m]
+    assert len(bump_warnings) == 1, warnings
+    assert NEWER_THAN_PIN in bump_warnings[0]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "home_failure",
+    [500, httpx.ConnectError("connection refused")],
+    ids=["homepage_500", "connect_error"],
+)
+async def test_espn_discovery_failure_falls_back_to_the_pin(monkeypatch, home_failure):
+    _espn_edge_transport(
+        monkeypatch,
+        minimum_version=ESPN_APP_VERSION,
+        live_version=NEWER_THAN_PIN,
+        home_failure=home_failure,
+    )
+
+    (result,), warnings = await _scrape_espn_nba_capturing_warnings()
+
+    assert result.status == "ok", result.error
+    failures = [m for m in warnings if "version discovery failed" in m]
+    assert len(failures) == 1, warnings
+    assert ESPN_APP_VERSION in failures[0]

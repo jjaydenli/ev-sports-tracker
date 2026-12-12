@@ -355,6 +355,8 @@ def run_refresh(
                     _accumulate_results(accumulators, results, coverage)
 
             logger.info(f"scrape coverage: {format_coverage_summary(coverage)}")
+            for key in failed_sources(coverage, dfs_sources + book_sources):
+                logger.warning(f"{key} failed: {coverage[key].get('error')}")
 
             with timer.stage("normalize"):
                 normalized_chunks: list[list[dict]] = []
@@ -404,13 +406,6 @@ def run_refresh(
                     f"(dfs_ok={dfs_ok}, books_ok={books_ok})"
                 )
                 return 1
-
-            if failed_sources(coverage, dfs_sources + book_sources):
-                if not (dfs_ok and books_ok):
-                    return 1
-                logger.warning(
-                    "some source/league scrapes failed; continuing with available props"
-                )
 
         if scrape_only:
             return 0

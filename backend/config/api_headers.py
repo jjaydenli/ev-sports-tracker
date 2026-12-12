@@ -85,31 +85,34 @@ ESPN_USER_AGENT = os.getenv(
     ),
 )
 
-# Client-parity headers from the captured GET (espnbet web app). The token and
-# x-install-id are injected per request by build_espn_headers().
-ESPN_CLIENT_HEADERS: dict[str, str] = {
-    "Accept": "application/json",
-    "Content-Type": "application/json",
-    "User-Agent": ESPN_USER_AGENT,
-    "Origin": ESPN_ORIGIN,
-    "Referer": ESPN_REFERER,
-    "apollographql-client-name": "espnbet-espnbet-web",
-    "apollographql-client-version": ESPN_APP_VERSION,
-    "x-app": "espnbet",
-    "x-app-version": ESPN_APP_VERSION,
-    "x-client": "espnbet",
-    "x-platform": "web",
-}
+def espn_client_headers(app_version: str) -> dict[str, str]:
+    """Client-parity default headers (espnbet web app) for an httpx client at ``app_version``."""
+    return {
+        "Accept": "application/json",
+        "Content-Type": "application/json",
+        "User-Agent": ESPN_USER_AGENT,
+        "Origin": ESPN_ORIGIN,
+        "Referer": ESPN_REFERER,
+        "apollographql-client-name": "espnbet-espnbet-web",
+        "apollographql-client-version": app_version,
+        "x-app": "espnbet",
+        "x-app-version": app_version,
+        "x-client": "espnbet",
+        "x-platform": "web",
+    }
+
+
+ESPN_CLIENT_HEADERS: dict[str, str] = espn_client_headers(ESPN_APP_VERSION)
 
 
 def build_espn_headers(install_id: str, token: str | None = None) -> dict[str, str]:
-    """Return ESPN GraphQL request headers for one install id (+ optional JWE token).
+    """Return the per-request ESPN headers: install id (+ optional JWE token).
 
+    The client's default headers (``espn_client_headers``) carry the app version.
     ``Startup`` (the anonymous mint) is the only op called without ``token``; every
     read op carries ``x-anonymous-authorization: Bearer <JWE>``.
     """
-    headers = dict(ESPN_CLIENT_HEADERS)
-    headers["x-install-id"] = install_id
+    headers = {"x-install-id": install_id}
     if token:
         token = token.strip()
         if not token.lower().startswith("bearer "):

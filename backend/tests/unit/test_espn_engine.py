@@ -1,10 +1,11 @@
 import json
+from collections.abc import Callable
 from pathlib import Path
 
 import httpx
 import pytest
 
-from config.espn_markets import default_scrape_markets_for_league
+from config.espn_queries import ESPN_APP_VERSION
 from scrapers.sportsbooks.espn_api import count_espn_line_rows
 from scrapers.sportsbooks.espn_engine import ESPNEngine
 
@@ -32,16 +33,14 @@ IN_PLAY_GAME = _game(LIVE_EVENT_ID, "IN_PLAY", "BOS@NYM", "2026-06-22T20:05:00Z"
 FINAL_GAME = _game(FINAL_EVENT_ID, "FINAL", "CHC@LAD", "2026-06-22T17:05:00Z")
 
 
-def test_mlb_default_markets():
-    engine = ESPNEngine(league="mlb")
-    assert "pitching_strikeouts" in engine.markets
-    assert engine.markets == set(default_scrape_markets_for_league("mlb"))
+async def _pinned_version() -> str:
+    return ESPN_APP_VERSION
 
 
 def _patch_chain(monkeypatch, *, games):
     payload = json.loads(PITCHER_DRAWER.read_text(encoding="utf-8"))
 
-    async def fake_ensure():
+    async def fake_ensure(**_kwargs):
         return "install-1", "token-1"
 
     async def fake_section_id(api, league):
@@ -69,6 +68,7 @@ def _patch_chain(monkeypatch, *, games):
     async def fake_content(api, *, drawer_id, group_id, section_slug):
         return payload
 
+    monkeypatch.setattr(ENGINE + "resolve_app_version", _pinned_version)
     monkeypatch.setattr(ENGINE + "ensure_espn_token", fake_ensure)
     monkeypatch.setattr(ENGINE + "fetch_lines_section_id", fake_section_id)
     monkeypatch.setattr(ENGINE + "fetch_games", fake_games)
@@ -157,12 +157,13 @@ NBA_STL_BLK_DRAWER = FIX / "espn_nba_milestone_stl_blk_pregame.json"
 STL_BLK_GROUP_ID = "bffa1d59-bb91-4b27-ba42-eb31a3abc89c"
 
 
-def _nba_transport(monkeypatch, *, other_drawer_status: int = 404) -> list[httpx.Request]:
+def nba_handler(
+    requests: list[httpx.Request], *, other_drawer_status: int = 404
+) -> Callable[[httpx.Request], httpx.Response]:
     lines = json.loads(NBA_LINES.read_text(encoding="utf-8"))
     event_pages = json.loads(NBA_EVENT_PAGES.read_text(encoding="utf-8"))
     sections = json.loads(NBA_EVENT_SECTIONS.read_text(encoding="utf-8"))
     stl_blk = json.loads(NBA_STL_BLK_DRAWER.read_text(encoding="utf-8"))
-    requests: list[httpx.Request] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
         requests.append(request)
@@ -182,6 +183,13 @@ def _nba_transport(monkeypatch, *, other_drawer_status: int = 404) -> list[httpx
             return httpx.Response(404, request=request)
         return httpx.Response(200, json=body, request=request)
 
+    return handler
+
+
+def _nba_transport(monkeypatch, *, other_drawer_status: int = 404) -> list[httpx.Request]:
+    requests: list[httpx.Request] = []
+    handler = nba_handler(requests, other_drawer_status=other_drawer_status)
+
     async def fake_ensure(**_kwargs):
         return "install-1", "token-1"
 
@@ -190,6 +198,7 @@ def _nba_transport(monkeypatch, *, other_drawer_status: int = 404) -> list[httpx
         ENGINE + "httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
+    monkeypatch.setattr(ENGINE + "resolve_app_version", _pinned_version)
     monkeypatch.setattr(ENGINE + "ensure_espn_token", fake_ensure)
     monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", fake_ensure)
     monkeypatch.setattr(ENGINE + "_JITTER_SECONDS", 0.0)

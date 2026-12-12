@@ -246,8 +246,20 @@ def _version_tuple(version: str | None) -> tuple[int, ...]:
     return tuple(int(part) for part in (version or "0").split("."))
 
 
+def _next_minor(version: str) -> str:
+    major, minor, *_ = _version_tuple(version)
+    return f"{major}.{minor + 1}.0"
+
+
+NEWER_THAN_PIN = _next_minor(ESPN_APP_VERSION)
+
+
 def _espn_edge_transport(
-    monkeypatch, *, minimum_version: str, live_version: str, home_status: int = 200
+    monkeypatch,
+    *,
+    minimum_version: str,
+    live_version: str,
+    home_failure: int | Exception | None = None,
 ) -> list[httpx.Request]:
     requests: list[httpx.Request] = []
     reads = nba_handler(requests)
@@ -259,7 +271,9 @@ def _espn_edge_transport(
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == httpx.URL(ESPN_ORIGIN).host:
             if request.url.path == "/":
-                return httpx.Response(home_status, text=_WEB_HOME, request=request)
+                if isinstance(home_failure, Exception):
+                    raise home_failure
+                return httpx.Response(home_failure or 200, text=_WEB_HOME, request=request)
             if request.url.path.startswith("/_next/static/chunks/pages/index-"):
                 return httpx.Response(200, text=chunk, request=request)
             return httpx.Response(404, request=request)
@@ -290,34 +304,47 @@ def _espn_edge_transport(
     return requests
 
 
+async def _scrape_espn_nba_capturing_warnings(runs: int = 1):
+    records: list = []
+    sink_id = logger.add(lambda message: records.append(message.record), level="WARNING")
+    try:
+        results = [await pipeline_scrape.scrape_espn_league("nba") for _ in range(runs)]
+    finally:
+        logger.remove(sink_id)
+    return results, [r["message"] for r in records if r["level"].name == "WARNING"]
+
+
 @pytest.mark.asyncio
-async def test_espn_sends_discovered_version_not_the_pin(monkeypatch):
-    _espn_edge_transport(monkeypatch, minimum_version="26.25.0", live_version="26.25.0")
+async def test_espn_sends_discovered_version_and_warns_once_to_bump_the_pin(monkeypatch):
+    _espn_edge_transport(monkeypatch, minimum_version=NEWER_THAN_PIN, live_version=NEWER_THAN_PIN)
 
-    result = await pipeline_scrape.scrape_espn_league("nba")
+    results, warnings = await _scrape_espn_nba_capturing_warnings(runs=2)
 
-    assert result.status == "ok", result.error
-    assert result.prop_count > 0
-    assert result.blocked_requests == 0
+    for result in results:
+        assert (result.status, result.blocked_requests) == ("ok", 0), result.error
+        assert result.prop_count > 0
+    bump_warnings = [m for m in warnings if "bump ESPN_APP_VERSION" in m]
+    assert len(bump_warnings) == 1, warnings
+    assert NEWER_THAN_PIN in bump_warnings[0]
 
 
 @pytest.mark.asyncio
-async def test_espn_discovery_failure_falls_back_to_the_pin(monkeypatch):
+@pytest.mark.parametrize(
+    "home_failure",
+    [500, httpx.ConnectError("connection refused")],
+    ids=["homepage_500", "connect_error"],
+)
+async def test_espn_discovery_failure_falls_back_to_the_pin(monkeypatch, home_failure):
     _espn_edge_transport(
         monkeypatch,
         minimum_version=ESPN_APP_VERSION,
-        live_version="26.25.0",
-        home_status=500,
+        live_version=NEWER_THAN_PIN,
+        home_failure=home_failure,
     )
-    records: list = []
-    sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
-    try:
-        result = await pipeline_scrape.scrape_espn_league("nba")
-    finally:
-        logger.remove(sink_id)
+
+    (result,), warnings = await _scrape_espn_nba_capturing_warnings()
 
     assert result.status == "ok", result.error
-    warnings = [r["message"] for r in records if r["level"].name == "WARNING"]
-    assert [m for m in warnings if "version discovery failed" in m] == [
-        f"theScore Bet version discovery failed (homepage 500): using pinned {ESPN_APP_VERSION}"
-    ], warnings
+    failures = [m for m in warnings if "version discovery failed" in m]
+    assert len(failures) == 1, warnings
+    assert ESPN_APP_VERSION in failures[0]

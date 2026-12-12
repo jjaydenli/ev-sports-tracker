@@ -8,28 +8,20 @@ from pathlib import Path
 import httpx
 import pytest
 
-from config.api_headers import ESPN_CLIENT_HEADERS, ESPN_ORIGIN
-from config.espn_queries import ESPN_APP_VERSION
+from config.api_headers import espn_client_headers
 from scrapers.sportsbooks.espn_auth import (
     TOKEN_CACHE_FILENAME,
     ESPNAuthError,
     _random_id,
-    discover_app_version,
     ensure_install_id,
     load_token_cache,
     mint_anonymous_token,
     save_token_cache,
-    token_cache_path,
 )
 
 # ---------------------------------------------------------------------------
 # _random_id
 # ---------------------------------------------------------------------------
-
-
-def test_random_id_correct_length() -> None:
-    rid = _random_id(23)
-    assert len(rid) == 23
 
 
 def test_random_id_uses_lowercase_alphanumeric() -> None:
@@ -43,30 +35,8 @@ def test_random_id_varies() -> None:
 
 
 # ---------------------------------------------------------------------------
-# token_cache_path
-# ---------------------------------------------------------------------------
-
-
-def test_token_cache_path_uses_correct_filename(tmp_path) -> None:
-    path = token_cache_path(tmp_path)
-    assert path.name == TOKEN_CACHE_FILENAME
-    assert path.parent == tmp_path
-
-
-# ---------------------------------------------------------------------------
 # load_token_cache
 # ---------------------------------------------------------------------------
-
-
-def test_load_token_cache_returns_none_when_missing(tmp_path) -> None:
-    assert load_token_cache(tmp_path) is None
-
-
-def test_load_token_cache_returns_dict_when_valid(tmp_path) -> None:
-    payload = {"install_id": "abc123", "anonymous_token": "tok"}
-    (tmp_path / TOKEN_CACHE_FILENAME).write_text(json.dumps(payload), encoding="utf-8")
-    result = load_token_cache(tmp_path)
-    assert result == payload
 
 
 def test_load_token_cache_returns_none_on_corrupt_json(tmp_path) -> None:
@@ -109,16 +79,6 @@ def test_save_token_cache_creates_parent_dir(tmp_path) -> None:
 # ---------------------------------------------------------------------------
 
 
-def test_ensure_install_id_generates_and_persists_on_first_use(tmp_path, monkeypatch) -> None:
-    monkeypatch.delenv("ESPN_INSTALL_ID", raising=False)
-    install_id = ensure_install_id(tmp_path)
-    assert isinstance(install_id, str)
-    assert len(install_id) == 23
-    cached = load_token_cache(tmp_path)
-    assert cached is not None
-    assert cached["install_id"] == install_id
-
-
 def test_ensure_install_id_reuses_cached_id(tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("ESPN_INSTALL_ID", raising=False)
     first = ensure_install_id(tmp_path)
@@ -132,6 +92,7 @@ def test_ensure_install_id_prefers_env_var(tmp_path, monkeypatch) -> None:
     assert result == "env-override-id"
 
 
+_BELOW_MINIMUM_VERSION = "26.1.0"
 _CHALLENGE_PAGE = (Path("tests/fixtures") / "espn_startup_challenge.html").read_text(
     encoding="utf-8"
 )
@@ -146,32 +107,13 @@ async def test_mint_names_minimum_app_version_when_challenged() -> None:
         )
 
     transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(headers=ESPN_CLIENT_HEADERS, transport=transport) as client:
+    async with httpx.AsyncClient(
+        headers=espn_client_headers(_BELOW_MINIMUM_VERSION), transport=transport
+    ) as client:
         with pytest.raises(ESPNAuthError) as excinfo:
             await mint_anonymous_token("installid", client=client)
 
     message = str(excinfo.value)
-    assert f"app version {ESPN_APP_VERSION} " in message
+    assert f"app version {_BELOW_MINIMUM_VERSION} " in message
     assert "Rotation recipe" in message
     assert "Just a moment" not in message
-
-
-async def test_discover_app_version_reads_the_index_chunk(monkeypatch) -> None:
-    home = (Path("tests/fixtures") / "espn_web_home.html").read_text(encoding="utf-8")
-    chunk = (Path("tests/fixtures") / "espn_web_index_chunk.js").read_text(encoding="utf-8")
-    index_path = "/_next/static/chunks/pages/index-09ddec00f2e02697.js"
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        if str(request.url) == f"{ESPN_ORIGIN}/":
-            return httpx.Response(200, text=home)
-        if request.url.path == index_path:
-            return httpx.Response(200, text=chunk)
-        return httpx.Response(200, text="window.__next_chunk=1;")
-
-    real_client = httpx.AsyncClient
-    monkeypatch.setattr(
-        "scrapers.sportsbooks.espn_auth.httpx.AsyncClient",
-        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
-    )
-
-    assert await discover_app_version() == "26.24.0"

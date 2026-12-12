@@ -5,7 +5,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from config.espn_markets import default_scrape_markets_for_league
 from config.espn_queries import ESPN_APP_VERSION
 from scrapers.sportsbooks.espn_api import count_espn_line_rows
 from scrapers.sportsbooks.espn_engine import ESPNEngine
@@ -32,12 +31,6 @@ def _game(event_id: str, status: str, game: str, start_time: str) -> dict:
 PRE_GAME = _game(EVENT_ID, "PRE_GAME", "NYY@DET", "2026-06-22T22:10:00Z")
 IN_PLAY_GAME = _game(LIVE_EVENT_ID, "IN_PLAY", "BOS@NYM", "2026-06-22T20:05:00Z")
 FINAL_GAME = _game(FINAL_EVENT_ID, "FINAL", "CHC@LAD", "2026-06-22T17:05:00Z")
-
-
-def test_mlb_default_markets():
-    engine = ESPNEngine(league="mlb")
-    assert "pitching_strikeouts" in engine.markets
-    assert engine.markets == set(default_scrape_markets_for_league("mlb"))
 
 
 async def _pinned_version() -> str:

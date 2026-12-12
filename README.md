@@ -48,7 +48,7 @@ GitHub Actions                 ──▶  FastAPI (Render)  ──▶  Postgres 
   python -m web.publish
 ```
 
-A workflow (`.github/workflows/live-board.yml`) runs the pipeline four times a day and posts the run with `web.publish`. An external cron triggers it on time, since GitHub's scheduler delays on-the-hour runs; the built-in schedule is a backup that skips when the board is fresh. The live board prices DraftKings and FanDuel only, since theScore Bet blocks requests from cloud runners. A run replaces the board only if `./ev` exited 0 with at least one row, so a failed or empty run never overwrites the last good board. The page is statically generated and revalidated every five minutes, so visitors never wait on the API waking up.
+A workflow (`.github/workflows/live-board.yml`) runs the pipeline four times a day and posts the run with `web.publish`. An external cron triggers it on time; GitHub's own scheduler is not used, since it can fire hours late, after games start. The live board prices DraftKings and FanDuel only, since theScore Bet blocks requests from cloud runners. A run replaces the board only if `./ev` exited 0 with at least one row, so a failed or empty run never overwrites the last good board. The page is statically generated and revalidated every five minutes, so visitors never wait on the API waking up.
 
 ## Setup
 

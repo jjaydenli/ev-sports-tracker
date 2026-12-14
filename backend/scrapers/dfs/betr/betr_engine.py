@@ -246,13 +246,18 @@ class BetrEngine(BaseScraper):
             )
 
         if not raw_json:
-            logger.warning(f"slate empty: no response for league {self.league}")
-            return []
+            raise RuntimeError(f"no response from Betr for league {self.league}")
 
-        for error in raw_json.get("errors") or []:
+        errors = raw_json.get("errors") or []
+        for error in errors:
             logger.error(f"betr graphql error: {error.get('message')}")
 
         props = extract_raw_props(raw_json, league=self.league)
+        if errors and not props:
+            raise RuntimeError(
+                f"Betr GraphQL errors for league {self.league}: "
+                f"{errors[0].get('message')}"
+            )
         scheduled_count = sum(1 for _ in iter_scheduled_events(raw_json))
         live_count = sum(1 for _ in iter_live_events(raw_json))
         live_props = sum(1 for prop in props if prop.get("is_live"))

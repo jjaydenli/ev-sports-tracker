@@ -40,7 +40,9 @@ what a night with no games looks like. An empty board logged a green success lin
   another's failure. Any other run with nothing to price writes an empty, same-run
   `ev_opportunities.json` and exits 0 (`empty`), so `./loop` keeps going on an empty slate. A run
   with rows exits 0 whatever failed; `web.publish` turns it red when any DFS source or book
-  failed, so a failure still emails the owner.
+  failed, so a failure still emails the owner. The local board's failed-sources line is looser on
+  purpose: it names any failed book in a league where Betr has props, because it tells the reader
+  which prices are missing, not whether the run failed.
 
 ## Non-goals
 

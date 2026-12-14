@@ -197,6 +197,54 @@ export function sourceBookName(sourceKey: string): string {
   return bookByKey(sourceKey.split(":")[0])?.name ?? sourceKey;
 }
 
+export function emptyCause(run: LatestRun | null, app: Book): string | null {
+  if (run?.outcome !== "empty") return null;
+  const ok = (book: Book) =>
+    Object.entries(run.sources).some(
+      ([key, health]) => key.split(":")[0] === book.key && health.status === "ok",
+    );
+  if (!ok(app)) return `No ${app.name} props right now`;
+  if (!PRICED_BOOKS.some(ok)) return "No book lines posted";
+  return `No book lines match ${app.name}'s props`;
+}
+
+export type FailedSource = { name: string; leagues: string };
+
+export function refreshGaps(failed: FailedSource[]): { label: string; tip: string } {
+  const what = failed.length === 1 ? failed[0].name : `${failed.length} sources`;
+  return {
+    label: `Couldn't refresh ${what}`,
+    tip: failed.map(({ name, leagues }) => `${name} · ${leagues}`).join("\n"),
+  };
+}
+
+export function failedSources(run: LatestRun | null, app: Book): FailedSource[] {
+  if (run?.outcome !== "ok") return [];
+  const priced = new Set(PRICED_BOOKS.map((book) => book.key));
+  const entries = Object.entries(run.sources)
+    .map(([key, health]) => {
+      const [source, league] = key.split(":");
+      return { source, league, status: health.status };
+    })
+    .filter((e) => e.source === app.key || priced.has(e.source));
+  const withProps = new Set(
+    entries.filter((e) => e.source === app.key && e.status === "ok").map((e) => e.league),
+  );
+  const failed = new Map<string, string[]>();
+  for (const { source, league, status } of entries) {
+    if (status !== "failed" || (source !== app.key && !withProps.has(league))) continue;
+    failed.set(source, [...(failed.get(source) ?? []), league]);
+  }
+  const keys = BOOKS.map((book) => book.key);
+  const byLeague = (a: string, b: string) => orderRank(LEAGUE_ORDER, a) - orderRank(LEAGUE_ORDER, b);
+  return [...failed]
+    .sort(([a], [b]) => orderRank(keys, a) - orderRank(keys, b))
+    .map(([source, leagues]) => ({
+      name: sourceBookName(source),
+      leagues: formatList(leagues.sort(byLeague)),
+    }));
+}
+
 /** A `sharp_books` entry ("ESPN") as its display name ("theScore Bet"). */
 export function sharpBookName(sharpName: string): string {
   return BOOKS.find((book) => book.sharpName === sharpName)?.name ?? sharpName;
@@ -216,6 +264,11 @@ export function hasPrices({ over, under }: Prices): boolean {
 }
 
 // ---- words ----
+
+export function formatList(items: readonly string[]): string {
+  if (items.length < 3) return items.join(" and ");
+  return `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`;
+}
 
 /** Web label per market key; a backend test checks every canonical market has one. */
 const MARKET_WORDS: Record<string, string> = marketWordsJson;
@@ -281,7 +334,7 @@ export function lineSourceWords(row: BoardRow): string {
   if (source === "multi_book_consensus") {
     const books = sharpBooks(row).map(sharpBookName);
     return books.length
-      ? `Consensus of ${books.join(" and ")}, each at Betr's number`
+      ? `Consensus of ${formatList(books)}, each at Betr's number`
       : "Consensus of sportsbooks at Betr's number";
   }
   return LINE_SOURCE_WORDS[source] ?? source;

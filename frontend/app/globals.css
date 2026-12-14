@@ -1,6 +1,6 @@
 /* Palette "Bronze": dark only, on neutral greys with no tint. Each hue has one meaning.
-   Bronze: the logo slash and interaction. Blue: the over side. Red: under, live, danger.
-   Green: +EV and healthy. Amber: warning, near breakeven. */
+   Bronze: the logo slash and interaction. Blue: the over side. Red: under, live, --danger.
+   Green: +EV and --ok. Amber: --warn, near breakeven. */
 :root {
   color-scheme: dark;
   /* Motion: overlays open and close; in-page content opens only, and closes at once. */
@@ -14,9 +14,9 @@
   --fg: #f0f0f0;
   --muted: #a8a8a8;
   --border: #404040;
-  --green: #4cc27a;
-  --amber: #edcc48;
-  --red: #f37670;
+  --ok: #4cc27a;
+  --warn: #edcc48;
+  --danger: #f37670;
   --surface: #2c2c2c;
   --sep: #343434;
   --hover: #303030;
@@ -42,7 +42,7 @@
   --mono-fg: #ffffff;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
   --scrim: rgba(10, 14, 20, 0.45);
-  --danger-fg: #1a1a1a;  /* text on a --red fill */
+  --danger-fg: #1a1a1a;
   --r-sm: 4px;
   --r-md: 8px;
   --r-lg: 12px;
@@ -181,15 +181,32 @@ h1 {
   flex: none;
 }
 
-.pill-green .pill-dot { background: var(--green); }
-.pill-amber .pill-dot { background: var(--amber); }
+.pill-ok .pill-dot { background: var(--ok); }
+.pill-warn .pill-dot { background: var(--warn); }
 /* A warning tint on the frame only; the text stays body colour. */
-.pill-amber {
-  border-color: color-mix(in srgb, var(--amber) 45%, var(--border));
-  background: color-mix(in srgb, var(--amber) 9%, var(--row));
+.pill-warn {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--border));
+  background: color-mix(in srgb, var(--warn) 9%, var(--row));
 }
-.pill-red .pill-dot { background: var(--red); }
-.pill-red { color: var(--red); }
+.pill-danger .pill-dot { background: var(--danger); }
+.pill-danger { color: var(--danger); }
+
+.gaps-btn {
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: var(--fs-md);
+  cursor: pointer;
+}
+.gaps-btn:hover { color: var(--fg); }
+.gaps-btn:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
 
 /* The info icon: muted until hovered or focused, so the fact beside it stays the read. The
    padding makes the 24px hit target. */
@@ -261,8 +278,8 @@ h1 {
    never changes the width. */
 .local-btn-refresh { width: 6.75em; }
 .local-btn-auto { width: 8.5em; }
-.local-btn-danger { color: var(--red); }
-.local-btn-danger:hover:not(:disabled) { border-color: var(--red); }
+.local-btn-danger { color: var(--danger); }
+.local-btn-danger:hover:not(:disabled) { border-color: var(--danger); }
 .local-shutdown { margin-left: auto; }
 .pill-note {
   color: var(--muted);
@@ -301,13 +318,13 @@ h1 {
   gap: 8px;
 }
 .local-btn-danger-fill {
-  border-color: var(--red);
-  background: var(--red);
+  border-color: var(--danger);
+  background: var(--danger);
   color: var(--danger-fg);
   font-weight: 600;
 }
 .local-btn-danger-fill:hover:not(:disabled) {
-  border-color: var(--red);
+  border-color: var(--danger);
   filter: brightness(1.08);
 }
 
@@ -316,9 +333,13 @@ button {
 }
 
 .empty {
-  padding: 32px;
+  margin: 0;
+  padding: 64px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--row);
   text-align: center;
-  color: var(--muted);
+  font-weight: 600;
 }
 
 .sr {
@@ -1355,9 +1376,13 @@ table.board {
 }
 
 .board td.empty {
-  padding: 32px;
+  margin: 0;
+  padding: 64px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  background: var(--row);
   text-align: center;
-  color: var(--muted);
+  font-weight: 600;
 }
 
 .board th.metric {
@@ -1653,7 +1678,7 @@ table.board {
 
 .caveat {
   margin: 12px 0 0;
-  color: var(--amber);
+  color: var(--warn);
   font-size: var(--fs-md);
 }
 
@@ -1713,6 +1738,7 @@ table.board {
   color: var(--bg);
   font-size: var(--fs-sm);
   line-height: 1.35;
+  white-space: pre-line;
   pointer-events: none;
   font-variant-numeric: tabular-nums;
 }

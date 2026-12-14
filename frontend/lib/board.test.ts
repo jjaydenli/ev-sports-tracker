@@ -1,12 +1,20 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
+  BETR,
   F,
+  type LatestRun,
   REVALIDATE_SECONDS,
+  type RunOutcome,
+  emptyCause,
+  failedSources,
   fetchBoard,
+  formatList,
   formatPacificTime,
   hitHeaderTip,
+  lineSourceWords,
   pickLine,
+  refreshGaps,
 } from "@/lib/board";
 
 // 23:04:05 UTC on Nov 19 is 3:04:05 PM in Los Angeles (PST, UTC-8).
@@ -79,5 +87,96 @@ describe("hitHeaderTip", () => {
 
   it("has no tip when no row carries a breakeven", () => {
     expect(hitHeaderTip([{}])).toBeUndefined();
+  });
+});
+
+function runWith(outcome: RunOutcome, statuses: Record<string, string>): LatestRun {
+  const sources = Object.fromEntries(
+    Object.entries(statuses).map(([key, status]) => [
+      key,
+      { status, reason: null, prop_count: 0, requests: null, blocked_requests: null },
+    ]),
+  );
+  return { run_id: "r", generated_at: ISO, outcome, exit_code: 0, sources };
+}
+
+describe("formatList", () => {
+  it.each([
+    [[], ""],
+    [["NBA"], "NBA"],
+    [["NBA", "WNBA"], "NBA and WNBA"],
+    [["NBA", "WNBA", "MLB"], "NBA, WNBA, and MLB"],
+  ])("%j reads %j", (items, expected) => {
+    expect(formatList(items)).toBe(expected);
+  });
+
+  it("puts the comma before the last of three consensus books", () => {
+    const row = {
+      [F.lineSource]: "multi_book_consensus",
+      [F.sharpBooks]: ["DraftKings", "FanDuel", "ESPN"],
+    };
+    expect(lineSourceWords(row)).toBe(
+      "Consensus of DraftKings, FanDuel, and theScore Bet, each at Betr's number",
+    );
+  });
+});
+
+describe("emptyCause", () => {
+  it.each([
+    ["no Betr league ok", { "betr:NBA": "no_events", "betr:WNBA": "skipped", "dk:NBA": "ok" }, "No Betr props right now"],
+    ["Betr ok, no book ok", { "betr:NBA": "ok", "dk:NBA": "no_events", "espn:NBA": "skipped" }, "No book lines posted"],
+    ["both ok, nothing matched", { "betr:NBA": "ok", "dk:NBA": "failed", "fd:NBA": "ok" }, "No book lines match Betr's props"],
+  ])("%s", (_case, statuses, expected) => {
+    expect(emptyCause(runWith("empty", statuses), BETR)).toBe(expected);
+  });
+
+  it("names no cause under a failed run, whose sources are not the board's", () => {
+    expect(emptyCause(runWith("failed", { "betr:NBA": "failed", "dk:NBA": "ok" }), BETR)).toBeNull();
+  });
+
+  it("names no cause with no run", () => {
+    expect(emptyCause(null, BETR)).toBeNull();
+  });
+});
+
+describe("failedSources", () => {
+  const BETR_OK = { "betr:NBA": "ok", "betr:MLB": "ok", "betr:WNBA": "ok", "betr:NHL": "ok" };
+
+  it.each([
+    ["one league", { ...BETR_OK, "dk:NBA": "failed", "dk:MLB": "ok" }, [["DraftKings", "NBA"]]],
+    ["two leagues", { ...BETR_OK, "dk:NBA": "failed", "dk:WNBA": "failed", "dk:MLB": "ok" }, [["DraftKings", "NBA and WNBA"]]],
+    [
+      "three leagues, in league order",
+      { ...BETR_OK, "dk:WNBA": "failed", "dk:NBA": "failed", "dk:MLB": "failed", "dk:NHL": "skipped" },
+      [["DraftKings", "NBA, MLB, and WNBA"]],
+    ],
+    ["two sources, in column order", { "betr:NBA": "ok", "betr:WNBA": "failed", "fd:NBA": "failed" }, [["FanDuel", "NBA"], ["Betr", "WNBA"]]],
+    ["nothing failed", { "dk:NBA": "ok", "fd:NBA": "skipped" }, []],
+    ["a book failing where Betr has no props", { "betr:NBA": "ok", "betr:MLB": "no_events", "dk:NBA": "ok", "dk:MLB": "failed" }, []],
+    ["Betr failing counts whatever else ran", { "betr:WNBA": "failed", "dk:WNBA": "no_events" }, [["Betr", "WNBA"]]],
+    [
+      "another app's props and failures stay off Betr's page",
+      { "betr:NBA": "ok", "dabble:MLB": "ok", "dabble:NBA": "failed", "dk:MLB": "failed" },
+      [],
+    ],
+  ])("%s", (_case, statuses, expected) => {
+    const found = failedSources(runWith("ok", statuses), BETR).map(({ name, leagues }) => [name, leagues]);
+    expect(found).toEqual(expected);
+  });
+
+  it.each(["empty", "failed"] as const)("lists nothing under an %s run", (outcome) => {
+    expect(failedSources(runWith(outcome, { "dk:NBA": "failed", "dk:MLB": "ok" }), BETR)).toEqual([]);
+  });
+});
+
+describe("refreshGaps", () => {
+  const DK = { name: "DraftKings", leagues: "NBA and MLB" };
+  const BETR_WNBA = { name: "Betr", leagues: "WNBA" };
+
+  it.each([
+    ["one source names it", [DK], "Couldn't refresh DraftKings", "DraftKings · NBA and MLB"],
+    ["two sources count them", [DK, BETR_WNBA], "Couldn't refresh 2 sources", "DraftKings · NBA and MLB\nBetr · WNBA"],
+  ])("%s", (_case, failed, label, tip) => {
+    expect(refreshGaps(failed)).toEqual({ label, tip });
   });
 });

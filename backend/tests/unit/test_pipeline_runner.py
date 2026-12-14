@@ -421,16 +421,78 @@ def test_load_comparison_inputs_skips_inactive_sources_with_stale_run_id(tmp_pat
     assert len(fd_props) == 1
 
 
+def _assert_empty_run(tmp_path) -> None:
+    from web.publish import build_run_payload
+
+    coverage = json.loads((tmp_path / SCRAPE_COVERAGE_FILENAME).read_text(encoding="utf-8"))
+    board_run_id, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
+    assert (board_run_id, rows) == (coverage["run_id"], [])
+    saved_run_id, _ = load_wrapped_board(tmp_path / LAST_GOOD_BOARD_DIRNAME / EV_OUTPUT_FILENAME)
+    assert saved_run_id == coverage["run_id"]
+    assert build_run_payload(tmp_path, exit_code=0)["outcome"] == "empty"
+
+
+@pytest.mark.parametrize(
+    ("betr_status", "book_status"),
+    [
+        pytest.param("no_events", "no_events", id="no-dfs-props"),
+        pytest.param("no_events", "failed", id="no-dfs-props-book-failed"),
+        pytest.param("ok", "no_events", id="no-book-lines"),
+    ],
+)
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
-def test_run_refresh_fails_without_dfs_and_book(mock_preflight, mock_scrape, tmp_path):
-    mock_scrape.return_value = _no_events("betr", "NBA")
+def test_run_refresh_confirmed_empty_exits_0_with_an_empty_board(
+    mock_preflight, mock_scrape, tmp_path, betr_status, book_status
+):
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        status = betr_status if source in DFS_SOURCES else book_status
+        if status == "ok":
+            return _ok_result(source, league, 2)
+        return ScrapeResult(source=source, league=league, status=status)
+
+    mock_scrape.side_effect = fake_scrape
 
     from core.pipeline_runner import run_refresh
 
-    code = run_refresh(data_dir=tmp_path, leagues=("NBA",))
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA",)) == 0
+    _assert_empty_run(tmp_path)
 
-    assert code == 1
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_run_refresh_fails_when_every_book_that_ran_failed(mock_preflight, mock_scrape, tmp_path):
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if source in DFS_SOURCES:
+            return _ok_result(source, league, 2)
+        if source == "espn":
+            return _skipped(source, league)
+        return ScrapeResult(source=source, league=league, status="failed", error="blocked")
+
+    mock_scrape.side_effect = fake_scrape
+
+    from core.pipeline_runner import run_refresh
+
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA",)) == 1
+    assert not (tmp_path / EV_OUTPUT_FILENAME).exists()
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_run_refresh_zero_rows_with_an_unscraped_league_fails(mock_preflight, mock_scrape, tmp_path):
+    from web.publish import build_run_payload
+
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if league == "NBA" and source not in DFS_SOURCES:
+            return ScrapeResult(source=source, league=league, status="failed", error="blocked")
+        return _ok_result(source, league, 2)
+
+    mock_scrape.side_effect = fake_scrape
+
+    from core.pipeline_runner import run_refresh
+
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA", "MLB"), top_n=None) == 1
+    assert build_run_payload(tmp_path, exit_code=0)["outcome"] == "failed"
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
@@ -553,11 +615,9 @@ def _matched_nba(source: str, league: str, **_kwargs) -> ScrapeResult:
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
-def test_run_refresh_saves_a_board_with_rows_and_keeps_it_through_an_empty_run(
+def test_run_refresh_saves_every_completed_board_even_an_empty_one(
     mock_preflight, mock_scrape, tmp_path
 ):
-    """The local board reads this copy while the next ./ev holds the lock (./loop runs
-    them back to back), so ./ev writes it, and only for a board with rows."""
     from core.pipeline_runner import run_refresh
 
     saved = tmp_path / LAST_GOOD_BOARD_DIRNAME
@@ -580,4 +640,5 @@ def test_run_refresh_saves_a_board_with_rows_and_keeps_it_through_an_empty_run(
     assert run_refresh(data_dir=tmp_path, top_n=None) == 0
     second_run_id, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
     assert rows == [] and second_run_id != first_run_id
-    assert {name: (saved / name).read_bytes() for name in names} == first
+    second = {name: (tmp_path / name).read_bytes() for name in names}
+    assert {name: (saved / name).read_bytes() for name in names} == second

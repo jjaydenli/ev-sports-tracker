@@ -19,7 +19,6 @@ from core.ev_run_diff import EV_DIFF_FILENAME, EV_PREVIOUS_FILENAME
 
 SCRAPE_COVERAGE_FILENAME = "scrape_coverage.json"
 PIPELINE_RUN_LOCK_FILENAME = ".pipeline_run.lock"
-# The local board's copy of its newest ok run's coverage and EV board. No run wipes it.
 LAST_GOOD_BOARD_DIRNAME = "last_good_board"
 
 EV_OUTPUT_FILENAME = "ev_opportunities.json"
@@ -156,10 +155,11 @@ def pipeline_run_lock(data_dir: Path) -> Iterator[None]:
 def save_last_good_board(data_dir: Path) -> None:
     """Copy a run's coverage and EV board into ``last_good_board/``.
 
-    ``./ev`` calls this for a board with rows, before it releases the lock. The next
-    ``./ev`` wipes both files as soon as it takes the lock, and ``./loop`` starts it at
-    once, so the copy is the only place the local board can read each run's board. Each
-    file lands whole (copy, then rename) because the local board reads it mid-run.
+    ``./ev`` calls this for every completed scrape run, empty ones too, before it
+    releases the lock. The next ``./ev`` wipes both files as soon as it takes the lock,
+    and ``./loop`` starts it at once, so the copy is the only place the local board can
+    read each run's board. Each file lands whole (copy, then rename) because the local
+    board reads it mid-run.
     """
     data_dir = Path(data_dir)
     saved_dir = data_dir / LAST_GOOD_BOARD_DIRNAME
@@ -272,6 +272,36 @@ def failed_sources(
         for key, entry in sources.items()
         if key.split(":", 1)[0] in source_names and entry.get("status") == "failed"
     )
+
+
+def unscraped_leagues(
+    sources: dict[str, dict],
+    dfs_sources: tuple[str, ...] | list[str],
+    book_sources: tuple[str, ...] | list[str],
+) -> list[str]:
+    """Sorted leagues this run could not scrape.
+
+    A league is unscraped when a DFS source failed in it, or a DFS source has props in it
+    and every book that ran there (not ``skipped``, at least one) failed.
+    """
+    by_league: dict[str, list[tuple[str, str | None]]] = {}
+    for key, entry in sources.items():
+        source, league = key.split(":", 1)
+        by_league.setdefault(league, []).append((source, entry.get("status")))
+
+    unscraped = []
+    for league, entries in by_league.items():
+        dfs = [status for source, status in entries if source in dfs_sources]
+        books_ran = [
+            status
+            for source, status in entries
+            if source in book_sources and status != "skipped"
+        ]
+        if "failed" in dfs or (
+            "ok" in dfs and books_ran and all(status == "failed" for status in books_ran)
+        ):
+            unscraped.append(league)
+    return sorted(unscraped)
 
 
 def default_full_run_sources() -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:

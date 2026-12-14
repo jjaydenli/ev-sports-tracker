@@ -98,6 +98,32 @@ def test_failed_run_does_not_displace_last_good_board(
     assert body["latest_run"]["sources"]["betr:NBA"]["reason"] == "auth"
 
 
+def test_empty_run_replaces_the_board_and_a_failed_run_keeps_it(
+    client: TestClient, s1_ev_rows: list[dict]
+) -> None:
+    good = _run("run-a", generated_at="2026-11-08T17:00:00+00:00", outcome="ok", props=s1_ev_rows)
+    empty = _run(
+        "run-b",
+        generated_at="2026-11-08T20:00:00+00:00",
+        outcome="empty",
+        sources={"betr:NBA": {"status": "no_events", "prop_count": 0}},
+    )
+    failed = _run(
+        "run-c",
+        generated_at="2026-11-08T22:00:00+00:00",
+        outcome="failed",
+        exit_code=1,
+        sources={"betr:NBA": {"status": "failed", "reason": "auth", "prop_count": 0}},
+    )
+    for run in (good, empty, failed):
+        assert client.post("/api/runs", json=run, headers=_auth()).status_code == 200
+
+    body = client.get("/api/board").json()
+    assert body["board"]["run_id"] == "run-b"
+    assert body["board"]["props"] == []
+    assert body["latest_run"]["run_id"] == "run-c"
+
+
 def test_newest_is_by_scrape_time_not_post_order(
     client: TestClient, s1_ev_rows: list[dict]
 ) -> None:

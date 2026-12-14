@@ -34,6 +34,13 @@ what a night with no games looks like. An empty board logged a green success lin
   DraftKings props can be told apart from games ending.
 - **An empty board is a warning with a reason.** Either nothing reached `--min-ev`, or no Betr prop
   resolved to an EV-eligible sharp line.
+- **`./ev` exits 1 only when a league went unscraped and the run has no rows.** A league is
+  unscraped when a DFS source failed in it, or a DFS source has props there and every book that
+  ran there failed (`unscraped_leagues`). Judged per league, so one league's empty answer never hides
+  another's failure. Any other run with nothing to price writes an empty, same-run
+  `ev_opportunities.json` and exits 0 (`empty`), so `./loop` keeps going on an empty slate. A run
+  with rows exits 0 whatever failed; `web.publish` turns it red when any DFS source or book
+  failed, so a failure still emails the owner.
 
 ## Non-goals
 
@@ -47,7 +54,8 @@ what a night with no games looks like. An empty board logged a green success lin
 | Path | Change |
 |------|--------|
 | `backend/core/engine.py` | `_pick_side`, one append per prop |
-| `backend/core/pipeline_runner.py` | auth before wipe, auth-failure coverage, `blocked=N/M` in the summary |
+| `backend/core/pipeline_runner.py` | auth before wipe, auth-failure coverage, `blocked=N/M` in the summary, the per-league exit rule |
+| `backend/core/pipeline_artifacts.py` | `unscraped_leagues` |
 | `backend/core/ev_pipeline.py` | `_empty_board_reason` |
 | `backend/core/pipeline_scrape.py`, `core/scrape_result.py` | `blocked` status mapping, `requests` / `blocked_requests` |
 | `backend/scrapers/block_ledger.py`, `sportsbooks/dk_api.py`, `dk_engine.py` | `BlockLedger` and its hook |

@@ -7,8 +7,9 @@ Run by the scheduled workflow after ``./ev``, from ``backend``::
 Env: ``BOARD_API_URL``, ``BOARD_PUSH_TOKEN``. Workflow logs are public, so this prints
 one coverage line and never a prop.
 
-Exits 1 when the POST fails, or after a successful POST when any book in the coverage
-failed (named on stderr), so the workflow run goes red and GitHub emails the owner.
+Exits 1 when the POST fails, or after a successful POST when any DFS source or book in
+the coverage failed (named on stderr), so the workflow run goes red and GitHub emails the
+owner.
 """
 
 from __future__ import annotations
@@ -45,9 +46,10 @@ MAX_PUBLISHED_ROWS = 2000
 def build_run_payload(data_dir: Path, exit_code: int) -> dict[str, Any]:
     """Run envelope for ``POST /api/runs``.
 
-    The board is attached only when ``./ev`` exited 0, the board's ``run_id`` is this
-    run's, and it has at least one row. Anything else is health only, so the site keeps
-    its last good board.
+    A run is ``ok`` (board attached) when ``./ev`` exited 0, the board's ``run_id`` is
+    this run's, and it has at least one row; ``empty`` when the same holds with zero rows
+    (no board attached, yet it replaces the shown board); anything else is ``failed``,
+    health only, so the site keeps the previous board.
     """
     coverage_path = data_dir / SCRAPE_COVERAGE_FILENAME
     if not coverage_path.exists():
@@ -159,9 +161,11 @@ def main(
     print(f"{summary} outcome={payload['outcome']} publish={published}{truncated}")
     if failure is not None:
         return 1
-    failed_books = failed_sources(sources, coverage.get("books") or [])
-    if failed_books:
-        print(f"publish: failed books: {' '.join(failed_books)}", file=sys.stderr)
+    failed = failed_sources(
+        sources, [*(coverage.get("dfs") or []), *(coverage.get("books") or [])]
+    )
+    if failed:
+        print(f"publish: failed sources: {' '.join(failed)}", file=sys.stderr)
         return 1
     return 0
 

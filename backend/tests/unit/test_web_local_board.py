@@ -111,7 +111,6 @@ def _running(client: TestClient) -> bool:
 
 
 def _write_ok_run(data_dir: Path, run_id: str, rows: list[dict]) -> None:
-    """What an ``ok`` ``./ev`` leaves: coverage, the board, and the board's saved copy."""
     _write_coverage(data_dir, run_id, _HEALTHY_SOURCES)
     _write_board(data_dir, run_id, rows)
     save_last_good_board(data_dir)
@@ -146,12 +145,30 @@ def test_board_follows_the_disk(
     assert body["board"]["props"] == s1_ev_rows[:1]
 
 
-def test_clean_empty_run_reports_empty_without_a_board(
-    tmp_path: Path, board_client: TestClient
+def test_clean_empty_run_is_the_board_with_zero_rows(
+    tmp_path: Path, board_client: TestClient, s1_ev_rows: list[dict]
 ) -> None:
-    _write_ok_run(tmp_path, "run-1", [])
+    _write_ok_run(tmp_path, "run-1", s1_ev_rows)
+    board_client.get("/api/board")
+    _write_ok_run(tmp_path, "run-2", [])
     body = board_client.get("/api/board").json()
-    assert body["board"] is None
+    assert body["board"]["run_id"] == "run-2"
+    assert body["board"]["props"] == []
+    assert body["latest_run"]["outcome"] == "empty"
+
+
+def test_mid_run_serves_a_saved_empty_board(
+    tmp_path: Path, board_client: TestClient, s1_ev_rows: list[dict]
+) -> None:
+    _write_ok_run(tmp_path, "run-1", s1_ev_rows)
+    assert _status(board_client)["board_run_id"] == "run-1"
+    with pipeline_run_lock(tmp_path):
+        _wipe(tmp_path)
+        _write_ok_run(tmp_path, "run-2", [])
+        _wipe(tmp_path)
+        body = board_client.get("/api/board").json()
+    assert body["board"]["run_id"] == "run-2"
+    assert body["board"]["props"] == []
     assert body["latest_run"]["outcome"] == "empty"
 
 

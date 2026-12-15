@@ -26,6 +26,7 @@ import {
   bookPrices,
   edgePts,
   edgeStep,
+  formatList,
   formatOdds,
   formatPct,
   formatSignedPct,
@@ -288,7 +289,7 @@ function activeSummary(options: Record<FacetKey, MenuOption[]>, filters: Filters
     parts.push(filters.gameState === "live" ? "Live" : "Pre-game");
   }
   if (filters.text.trim()) parts.push(`“${filters.text.trim()}”`);
-  return parts.length > 1 ? `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}` : parts[0];
+  return formatList(parts);
 }
 
 function FilterBar({
@@ -379,7 +380,15 @@ function SortHeader({
   );
 }
 
-export function BoardTable({ rows, teamNames }: { rows: BoardRow[]; teamNames: TeamNames }) {
+export function BoardTable({
+  rows,
+  teamNames,
+  emptyText = "No props on the board.",
+}: {
+  rows: BoardRow[];
+  teamNames: TeamNames;
+  emptyText?: string;
+}) {
   const [open, setOpen] = useState<number | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
@@ -446,7 +455,7 @@ export function BoardTable({ rows, teamNames }: { rows: BoardRow[]; teamNames: T
   }, [revealFrom]);
 
   if (!rows.length) {
-    return <p className="empty">No props on the board.</p>;
+    return <p className="empty">{emptyText}</p>;
   }
 
   // Any filter or sort change goes back to the first page, scrolled to its top: left where it

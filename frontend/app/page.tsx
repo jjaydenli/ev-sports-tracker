@@ -1,7 +1,7 @@
 import { BoardTable } from "@/components/BoardTable";
 import { StatusPill } from "@/components/StatusPill";
 import { TipLayer } from "@/components/Tip";
-import { SITE_NAME, SOURCE_URL, fetchBoard, isLocalBoard } from "@/lib/board";
+import { BETR, SITE_NAME, SOURCE_URL, emptyCause, fetchBoard, isLocalBoard } from "@/lib/board";
 
 // ISR: visitors get the cached page; only the background revalidation waits on the API.
 // Next reads this segment config statically, so it cannot import REVALIDATE_SECONDS
@@ -34,7 +34,11 @@ export default async function Page() {
         <StatusPill run={latestRun} board={board} local={isLocalBoard()} />
       </header>
       {board ? (
-        <BoardTable rows={board.props} teamNames={teamNames} />
+        <BoardTable
+          rows={board.props}
+          teamNames={teamNames}
+          emptyText={emptyCause(latestRun, BETR) ?? undefined}
+        />
       ) : (
         <p className="empty">No board has been published yet.</p>
       )}

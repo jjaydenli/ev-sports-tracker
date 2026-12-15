@@ -48,7 +48,7 @@ GitHub Actions                 ──▶  FastAPI (Render)  ──▶  Postgres 
   python -m web.publish
 ```
 
-A workflow (`.github/workflows/live-board.yml`) runs the pipeline four times a day and posts the run with `web.publish`. An external cron triggers it on time; GitHub's own scheduler is not used, since it can fire hours late, after games start. The live board prices DraftKings and FanDuel only, since theScore Bet blocks requests from cloud runners. A run replaces the board only if `./ev` exited 0 with at least one row, so a failed or empty run never overwrites the last good board. The page is statically generated and revalidated every five minutes, so visitors never wait on the API waking up.
+A workflow (`.github/workflows/live-board.yml`) runs the pipeline four times a day and posts the run with `web.publish`. An external cron triggers it on time; GitHub's own scheduler is not used, since it can fire hours late, after games start. The live board prices DraftKings and FanDuel only, since theScore Bet blocks requests from cloud runners. A run that completes replaces the board, even with zero rows, so a prop a later run found gone never stays up; a failed run keeps the previous board and marks it stale. The page is statically generated and revalidated every five minutes, so visitors never wait on the API waking up.
 
 ## Setup
 
@@ -118,7 +118,7 @@ Serves the same board page at `http://localhost:3000` over this checkout's runs,
 
 - **Refresh** runs `./ev --top-n all` once. Terminal runs need `--top-n all` too for the full board.
 - **Auto-refresh** runs `./loop --top-n all` for about five minutes (the pill shows the stop time), and the page reloads after each run.
-- **Stop** (the button that started the run) ends a run the page started. A run stopped mid-scrape writes nothing, and the last good board stays up.
+- **Stop** (the button that started the run) ends a run the page started. A run stopped mid-scrape writes nothing, and the previous board stays up.
 - **Shut down** stops both servers and any page-started run, as Ctrl-C does in the terminal.
 
 To work on the page against another board API instead, run `npm run dev` inside `frontend/` with `BOARD_API_URL` set to that API: `cp frontend/.env.example frontend/.env.local` and fill it in. That page has no run controls, as on the live board.

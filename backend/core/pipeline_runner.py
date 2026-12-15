@@ -28,6 +28,7 @@ from core.ev_pipeline import (
 from core.pipeline_artifacts import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
+    EV_OUTPUT_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     all_pipeline_artifacts,
     artifacts_for_sources,
@@ -36,6 +37,8 @@ from core.pipeline_artifacts import (
     load_wrapped_board,
     pipeline_run_lock,
     save_last_good_board,
+    save_wrapped_board,
+    unscraped_leagues,
     wipe_files,
     write_scrape_coverage,
 )
@@ -286,6 +289,7 @@ def run_refresh(
     )
     full_run = _is_full_run(dfs_sources, book_sources, league_list)
     mode = "skip_scrape" if skip_scrape else ("scrape_only" if scrape_only else "full")
+    unscraped: list[str] = []
 
     lock_stack = ExitStack()
     lock_stack.enter_context(pipeline_run_lock(data_path))
@@ -400,12 +404,22 @@ def run_refresh(
                 logger.success("scrape-only complete (no EV scan)")
                 return 0
 
+            unscraped = unscraped_leagues(coverage, dfs_sources, book_sources)
             if not dfs_ok or not books_ok:
-                logger.error(
-                    "EV requires at least one dfs source and one book with props "
-                    f"(dfs_ok={dfs_ok}, books_ok={books_ok})"
+                if unscraped:
+                    logger.error(
+                        "EV requires at least one dfs source and one book with props "
+                        f"(dfs_ok={dfs_ok}, books_ok={books_ok}); "
+                        f"couldn't scrape: {', '.join(unscraped)}"
+                    )
+                    return 1
+                logger.info(
+                    "no props to price "
+                    f"(dfs_ok={dfs_ok}, books_ok={books_ok}); publishing an empty board"
                 )
-                return 1
+                save_wrapped_board(data_path / EV_OUTPUT_FILENAME, run_id=run_id, props=[])
+                save_last_good_board(data_path)
+                return 0
 
         if scrape_only:
             return 0
@@ -468,8 +482,13 @@ def run_refresh(
             f"top={len(opportunities)} plus_ev={plus_ev_count} "
             f"(min_ev={min_ev}, top_n={top_n}) run_id={run_id}"
         )
-        if opportunities and not skip_scrape:
-            save_last_good_board(data_path)
+        if skip_scrape:
+            return 0
+        if not opportunities and unscraped:
+            logger.error(f"no rows and couldn't scrape: {', '.join(unscraped)}")
+            (data_path / EV_OUTPUT_FILENAME).unlink(missing_ok=True)
+            return 1
+        save_last_good_board(data_path)
         return 0
     finally:
         timer.log_summary()

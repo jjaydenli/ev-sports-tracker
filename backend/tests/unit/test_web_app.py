@@ -75,24 +75,30 @@ def test_team_names_resolve_a_code_per_league(client: TestClient) -> None:
     assert names["WNBA"]["PHX"] == ["Phoenix Mercury"]
 
 
-def test_failed_run_does_not_displace_last_good_board(
+def test_empty_run_replaces_the_board_and_a_failed_run_keeps_it(
     client: TestClient, s1_ev_rows: list[dict]
 ) -> None:
     good = _run("run-a", generated_at="2026-11-08T17:00:00+00:00", outcome="ok", props=s1_ev_rows)
-    failed = _run(
+    empty = _run(
         "run-b",
         generated_at="2026-11-08T20:00:00+00:00",
+        outcome="empty",
+        sources={"betr:NBA": {"status": "no_events", "prop_count": 0}},
+    )
+    failed = _run(
+        "run-c",
+        generated_at="2026-11-08T22:00:00+00:00",
         outcome="failed",
         exit_code=1,
         sources={"betr:NBA": {"status": "failed", "reason": "auth", "prop_count": 0}},
     )
-    assert client.post("/api/runs", json=good, headers=_auth()).status_code == 200
-    assert client.post("/api/runs", json=failed, headers=_auth()).status_code == 200
+    for run in (good, empty, failed):
+        assert client.post("/api/runs", json=run, headers=_auth()).status_code == 200
 
     body = client.get("/api/board").json()
-    assert body["board"]["run_id"] == "run-a"
-    assert body["board"]["props"] == s1_ev_rows
-    assert body["latest_run"]["run_id"] == "run-b"
+    assert body["board"]["run_id"] == "run-b"
+    assert body["board"]["props"] == []
+    assert body["latest_run"]["run_id"] == "run-c"
     assert body["latest_run"]["outcome"] == "failed"
     assert body["latest_run"]["exit_code"] == 1
     assert body["latest_run"]["sources"]["betr:NBA"]["reason"] == "auth"

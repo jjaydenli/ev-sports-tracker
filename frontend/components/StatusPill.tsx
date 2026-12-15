@@ -11,13 +11,17 @@ import {
   useLocalRun,
 } from "@/components/LocalRunControls";
 import {
+  BETR,
   type Board,
   type LatestRun,
+  type FailedSource,
+  failedSources,
   formatPacificTime,
+  refreshGaps,
   sourceBookName,
 } from "@/lib/board";
 
-type Tone = "green" | "amber" | "red" | "running" | "off";
+type Tone = "ok" | "warn" | "danger" | "running" | "off";
 
 const STALE_AFTER_MS = 18 * 60 * 60 * 1000;
 
@@ -56,31 +60,30 @@ export function pillState(
   run: LatestRun | null,
   board: Board | null,
   nowMs: number | null,
-  seconds = false,
+  local = false,
 ): { tone: Tone; text: string } {
-  const time = (iso: string) => formatPacificTime(iso, { seconds });
+  const time = (iso: string) => formatPacificTime(iso, { seconds: local });
   const showing = board ? ` · showing board from ${time(board.generated_at)}` : "";
   if (!run) {
-    return { tone: "amber", text: "No scrape runs yet" };
+    return { tone: "warn", text: "No scrape runs yet" };
   }
-  const failures = failureLabels(run);
   if (run.outcome === "failed") {
+    if (!local) return { tone: "danger", text: `Couldn't refresh${showing}` };
+    const failures = failureLabels(run);
     const why = failures.length ? `: ${failures[0]}` : "";
-    return { tone: "red", text: `Last scrape failed${why}${showing}` };
+    return { tone: "danger", text: `Last scrape failed${why}${showing}` };
   }
-  if (run.outcome === "empty") {
-    return { tone: "amber", text: `Latest run found no props${showing}` };
-  }
+  const scrapedTone = run.outcome === "empty" ? "warn" : "ok";
   const scrapedAt = Date.parse(run.generated_at);
   const at = time(run.generated_at);
   if (nowMs === null) {
-    return { tone: "green", text: `Scraped ${at}` };
+    return { tone: scrapedTone, text: `Scraped ${at}` };
   }
   const age = formatAge(nowMs - scrapedAt);
   if (nowMs - scrapedAt > STALE_AFTER_MS) {
-    return { tone: "amber", text: `Board is ${age.replace(" ago", "")} old · ${at}` };
+    return { tone: "warn", text: `Board is ${age.replace(" ago", "")} old · ${at}` };
   }
-  return { tone: "green", text: `Scraped ${age} · ${at}` };
+  return { tone: scrapedTone, text: `Scraped ${age} · ${at}` };
 }
 
 /**
@@ -99,6 +102,15 @@ function useNow(everyMs: number): number | null {
     subscribe,
     () => Math.floor(Date.now() / everyMs) * everyMs,
     () => null,
+  );
+}
+
+function RefreshGaps({ failed }: { failed: FailedSource[] }) {
+  const { label, tip } = refreshGaps(failed);
+  return (
+    <button type="button" className="gaps-btn" data-tip={tip}>
+      {label}
+    </button>
   );
 }
 
@@ -133,5 +145,12 @@ export function StatusPill({
       />
     </p>
   );
-  return local ? <LocalBar local={local}>{pill}</LocalBar> : pill;
+  if (!local) return pill;
+  const failed = failedSources(run, BETR);
+  return (
+    <LocalBar local={local}>
+      {pill}
+      {failed.length > 0 && <RefreshGaps failed={failed} />}
+    </LocalBar>
+  );
 }

@@ -111,7 +111,6 @@ def _running(client: TestClient) -> bool:
 
 
 def _write_ok_run(data_dir: Path, run_id: str, rows: list[dict]) -> None:
-    """What an ``ok`` ``./ev`` leaves: coverage, the board, and the board's saved copy."""
     _write_coverage(data_dir, run_id, _HEALTHY_SOURCES)
     _write_board(data_dir, run_id, rows)
     save_last_good_board(data_dir)
@@ -146,12 +145,30 @@ def test_board_follows_the_disk(
     assert body["board"]["props"] == s1_ev_rows[:1]
 
 
-def test_clean_empty_run_reports_empty_without_a_board(
-    tmp_path: Path, board_client: TestClient
+def test_clean_empty_run_is_the_board_with_zero_rows(
+    tmp_path: Path, board_client: TestClient, s1_ev_rows: list[dict]
 ) -> None:
-    _write_ok_run(tmp_path, "run-1", [])
+    _write_ok_run(tmp_path, "run-1", s1_ev_rows)
+    board_client.get("/api/board")
+    _write_ok_run(tmp_path, "run-2", [])
     body = board_client.get("/api/board").json()
-    assert body["board"] is None
+    assert body["board"]["run_id"] == "run-2"
+    assert body["board"]["props"] == []
+    assert body["latest_run"]["outcome"] == "empty"
+
+
+def test_mid_run_serves_a_saved_empty_board(
+    tmp_path: Path, board_client: TestClient, s1_ev_rows: list[dict]
+) -> None:
+    _write_ok_run(tmp_path, "run-1", s1_ev_rows)
+    assert _status(board_client)["board_run_id"] == "run-1"
+    with pipeline_run_lock(tmp_path):
+        _wipe(tmp_path)
+        _write_ok_run(tmp_path, "run-2", [])
+        _wipe(tmp_path)
+        body = board_client.get("/api/board").json()
+    assert body["board"]["run_id"] == "run-2"
+    assert body["board"]["props"] == []
     assert body["latest_run"]["outcome"] == "empty"
 
 
@@ -310,18 +327,6 @@ def test_run_button_refused_while_a_terminal_run_holds_the_lock(
     assert spawn.calls == []
 
 
-def test_run_button_refused_while_its_child_starts_up(
-    board_client: TestClient, spawn: _FakeSpawn
-) -> None:
-    """The child takes a few seconds to import and take the lock; a lock-only check
-    would report idle in that window and let a second click queue a second scrape."""
-    spawn.child_exit_code = None
-    assert board_client.post("/api/local/run").status_code == 202
-    assert _running(board_client) is True
-    assert board_client.post("/api/local/run").status_code == 409
-    assert spawn.calls == [_REFRESH]
-
-
 def test_loop_button_starts_one_loop(board_client: TestClient, spawn: _FakeSpawn) -> None:
     response = board_client.post("/api/local/loop")
     assert response.status_code == 202
@@ -358,13 +363,14 @@ def test_loop_button_refused_while_a_terminal_run_holds_the_lock(
 
 @pytest.mark.parametrize(
     ("first", "second"),
-    [("refresh", "loop"), ("loop", "refresh"), ("loop", "loop")],
+    [("refresh", "refresh"), ("refresh", "loop"), ("loop", "refresh"), ("loop", "loop")],
 )
 def test_page_runs_never_overlap(
     board_client: TestClient, spawn: _FakeSpawn, first: str, second: str
 ) -> None:
     spawn.child_exit_code = None
     assert board_client.post(_ROUTE[first]).status_code == 202
+    assert _running(board_client) is True
     assert board_client.post(_ROUTE[second]).status_code == 409
     assert len(spawn.calls) == 1
 

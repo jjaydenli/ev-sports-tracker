@@ -1,4 +1,5 @@
 import json
+import threading
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -8,7 +9,6 @@ from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES, PIPELINE_LEAGUES
 from core.ev_pipeline import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
-    FD_NORMALIZED,
     load_comparison_inputs,
 )
 from core.pipeline_artifacts import (
@@ -21,11 +21,14 @@ from core.pipeline_artifacts import (
 )
 from core.pipeline_runner import (
     build_parser,
+    main,
     merge_leagues_from_args,
     normalize_league_flag_argv,
+    run_refresh,
 )
 from core.scrape_result import ScrapeResult
 from scrapers.dfs.betr.betr_auth import BetrAuthError
+from web.publish import build_run_payload
 
 
 def _write_wrapped_normalized(tmp_path, betr_count: int, dk_count: int, *, run_id: str = "test-run") -> None:
@@ -163,14 +166,15 @@ def test_write_scrape_coverage_failed_replace_keeps_previous_file(tmp_path, monk
 
 
 def test_build_parser_help_follows_cli_conventions():
-    help_text = build_parser().format_help()
+    parser = build_parser()
+    help_text = parser.format_help()
     assert help_text.startswith("usage: ./ev")
     assert "show this help message and exit" in help_text
     assert "Run mode:" in help_text
     assert "Examples:" in help_text
     assert "(default: False)" not in help_text
     assert "(default: None)" not in help_text
-    assert "(default: 15)" in help_text
+    assert f"(default: {parser.get_default('top_n')})" in help_text
     assert "(default: data/processed)" in help_text
 
 
@@ -184,7 +188,6 @@ def test_build_parser_min_ev_default_and_values():
 
 def test_build_parser_top_n_all_means_uncapped():
     parser = build_parser()
-    assert parser.parse_args([]).top_n == 15
     assert parser.parse_args(["--top-n", "1"]).top_n == 1
     assert parser.parse_args(["--top-n", "all"]).top_n is None
     assert parser.parse_args(["--top-n", "ALL"]).top_n is None
@@ -223,7 +226,6 @@ def test_normalize_league_flag_argv_case_insensitive():
 def test_run_refresh_skip_scrape_writes_ev(mock_preflight, tmp_path):
     _write_wrapped_normalized(tmp_path, betr_count=2, dk_count=2)
 
-    from core.pipeline_runner import run_refresh
 
     code = run_refresh(data_dir=tmp_path, skip_scrape=True)
 
@@ -244,7 +246,6 @@ def test_run_refresh_full_scrape_all_leagues(mock_preflight, mock_scrape, tmp_pa
 
     mock_scrape.side_effect = fake_scrape
 
-    from core.pipeline_runner import run_refresh
 
     code = run_refresh(data_dir=tmp_path)
 
@@ -263,7 +264,6 @@ def test_run_refresh_full_scrape_all_leagues(mock_preflight, mock_scrape, tmp_pa
 def test_run_refresh_scrape_only(mock_preflight, mock_scrape, tmp_path):
     mock_scrape.return_value = _ok_result("betr", "NBA", 1)
 
-    from core.pipeline_runner import run_refresh
 
     code = run_refresh(data_dir=tmp_path, scrape_only=True, dfs=("betr",), books=())
 
@@ -283,7 +283,6 @@ def test_run_refresh_partial_books_still_scrapes_all_dfs(mock_preflight, mock_sc
 
     mock_scrape.side_effect = fake_scrape
 
-    from core.pipeline_runner import run_refresh
 
     code = run_refresh(data_dir=tmp_path, books=("dk",), leagues=("NBA",))
 
@@ -304,7 +303,6 @@ def test_run_refresh_logs_each_failed_source_with_its_error(
 
     mock_scrape.side_effect = fake_scrape
 
-    from core.pipeline_runner import run_refresh
 
     records: list = []
     sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
@@ -372,7 +370,6 @@ def test_run_refresh_fd_only_ignores_stale_dk_board(mock_preflight, mock_scrape,
 
     mock_scrape.side_effect = fake_scrape
 
-    from core.pipeline_runner import run_refresh
 
     code = run_refresh(data_dir=tmp_path, books=("fd",), leagues=("MLB",))
 
@@ -382,55 +379,83 @@ def test_run_refresh_fd_only_ignores_stale_dk_board(mock_preflight, mock_scrape,
     assert len(stale_dk) == 1
 
 
-def test_load_comparison_inputs_skips_inactive_sources_with_stale_run_id(tmp_path):
-    current_run = "current-run"
-    betr = [
-        {
-            "sportsbook": "Betr",
-            "player": "Player A",
-            "market": "hits",
-            "line": 1.5,
-            "league": "MLB",
-            "over_odds": -120,
-            "under_odds": -120,
-        }
-    ]
-    fd = [
-        {
-            "sportsbook": "FanDuel",
-            "player": "Player A",
-            "market": "hits",
-            "line": 1.5,
-            "league": "MLB",
-            "over_odds": -115,
-            "under_odds": -105,
-        }
-    ]
-    save_wrapped_board(tmp_path / BETR_NORMALIZED, run_id=current_run, props=betr)
-    save_wrapped_board(tmp_path / FD_NORMALIZED, run_id=current_run, props=fd)
+def test_load_comparison_inputs_rejects_an_active_source_from_an_older_run(tmp_path):
+    _write_wrapped_normalized(tmp_path, betr_count=1, dk_count=1, run_id="current-run")
     _write_stale_dk_board(tmp_path)
 
-    betr_props, dk_props, fd_props, _espn_props = load_comparison_inputs(
-        tmp_path,
-        expected_run_id=current_run,
-        active_sources=("betr", "fd"),
-    )
+    with pytest.raises(ValueError, match="dk normalized run_id mismatch"):
+        load_comparison_inputs(
+            tmp_path, expected_run_id="current-run", active_sources=("betr", "dk")
+        )
 
-    assert len(betr_props) == 1
-    assert dk_props == []
-    assert len(fd_props) == 1
+
+def _assert_empty_run(tmp_path) -> None:
+
+    coverage = json.loads((tmp_path / SCRAPE_COVERAGE_FILENAME).read_text(encoding="utf-8"))
+    board_run_id, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
+    assert (board_run_id, rows) == (coverage["run_id"], [])
+    saved_run_id, _ = load_wrapped_board(tmp_path / LAST_GOOD_BOARD_DIRNAME / EV_OUTPUT_FILENAME)
+    assert saved_run_id == coverage["run_id"]
+    assert build_run_payload(tmp_path, exit_code=0)["outcome"] == "empty"
+
+
+@pytest.mark.parametrize(
+    ("betr_status", "book_status"),
+    [
+        pytest.param("no_events", "no_events", id="no-dfs-props"),
+        pytest.param("no_events", "failed", id="no-dfs-props-book-failed"),
+        pytest.param("ok", "no_events", id="no-book-lines"),
+    ],
+)
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_run_refresh_confirmed_empty_exits_0_with_an_empty_board(
+    mock_preflight, mock_scrape, tmp_path, betr_status, book_status
+):
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        status = betr_status if source in DFS_SOURCES else book_status
+        if status == "ok":
+            return _ok_result(source, league, 2)
+        return ScrapeResult(source=source, league=league, status=status)
+
+    mock_scrape.side_effect = fake_scrape
+
+
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA",)) == 0
+    _assert_empty_run(tmp_path)
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
-def test_run_refresh_fails_without_dfs_and_book(mock_preflight, mock_scrape, tmp_path):
-    mock_scrape.return_value = _no_events("betr", "NBA")
+def test_run_refresh_fails_when_every_book_that_ran_failed(mock_preflight, mock_scrape, tmp_path):
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if source in DFS_SOURCES:
+            return _ok_result(source, league, 2)
+        if source == "espn":
+            return _skipped(source, league)
+        return ScrapeResult(source=source, league=league, status="failed", error="blocked")
 
-    from core.pipeline_runner import run_refresh
+    mock_scrape.side_effect = fake_scrape
 
-    code = run_refresh(data_dir=tmp_path, leagues=("NBA",))
 
-    assert code == 1
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA",)) == 1
+    assert not (tmp_path / EV_OUTPUT_FILENAME).exists()
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_run_refresh_zero_rows_with_an_unscraped_league_fails(mock_preflight, mock_scrape, tmp_path):
+
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if league == "NBA" and source not in DFS_SOURCES:
+            return ScrapeResult(source=source, league=league, status="failed", error="blocked")
+        return _ok_result(source, league, 2)
+
+    mock_scrape.side_effect = fake_scrape
+
+
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA", "MLB"), top_n=None) == 1
+    assert build_run_payload(tmp_path, exit_code=0)["outcome"] == "failed"
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
@@ -445,7 +470,6 @@ def test_run_refresh_continues_when_one_league_empty(mock_preflight, mock_scrape
 
     mock_scrape.side_effect = fake_scrape
 
-    from core.pipeline_runner import run_refresh
 
     code = run_refresh(data_dir=tmp_path)
 
@@ -458,8 +482,6 @@ def test_run_refresh_continues_when_one_league_empty(mock_preflight, mock_scrape
 @patch("core.pipeline_runner._preflight_betr_auth")
 def test_run_refresh_serializes_overlapping_writers(mock_preflight, mock_scrape, tmp_path):
     """Two concurrent run_refresh calls must not race wipe/persist/load."""
-    import threading
-
     async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
         if source in {"betr", "dk"} and league == "MLB":
             return _ok_result(source, league, 2)
@@ -467,7 +489,6 @@ def test_run_refresh_serializes_overlapping_writers(mock_preflight, mock_scrape,
 
     mock_scrape.side_effect = fake_scrape
 
-    from core.pipeline_runner import run_refresh
 
     results: dict[str, object] = {}
 
@@ -495,7 +516,6 @@ def test_run_refresh_serializes_overlapping_writers(mock_preflight, mock_scrape,
 
 @patch("core.pipeline_runner.run_refresh", return_value=0)
 def test_main_rejects_live_only_with_skip_scrape(_mock_run_refresh):
-    from core.pipeline_runner import main
 
     with pytest.raises(SystemExit) as exc:
         main(["--live-only", "--skip-scrape"])
@@ -521,7 +541,6 @@ def test_run_refresh_betr_auth_failure_keeps_prior_board(
     _write_wrapped_normalized(tmp_path, betr_count=1, dk_count=1, run_id="prior-run")
     save_wrapped_board(tmp_path / "ev_opportunities.json", run_id="prior-run", props=[])
 
-    from core.pipeline_runner import run_refresh
 
     with patch(
         "core.pipeline_runner.ensure_betr_token", new_callable=AsyncMock, **ensure_behavior
@@ -553,12 +572,9 @@ def _matched_nba(source: str, league: str, **_kwargs) -> ScrapeResult:
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
-def test_run_refresh_saves_a_board_with_rows_and_keeps_it_through_an_empty_run(
+def test_run_refresh_saves_every_completed_board_even_an_empty_one(
     mock_preflight, mock_scrape, tmp_path
 ):
-    """The local board reads this copy while the next ./ev holds the lock (./loop runs
-    them back to back), so ./ev writes it, and only for a board with rows."""
-    from core.pipeline_runner import run_refresh
 
     saved = tmp_path / LAST_GOOD_BOARD_DIRNAME
     names = (SCRAPE_COVERAGE_FILENAME, EV_OUTPUT_FILENAME)
@@ -580,4 +596,5 @@ def test_run_refresh_saves_a_board_with_rows_and_keeps_it_through_an_empty_run(
     assert run_refresh(data_dir=tmp_path, top_n=None) == 0
     second_run_id, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
     assert rows == [] and second_run_id != first_run_id
-    assert {name: (saved / name).read_bytes() for name in names} == first
+    second = {name: (tmp_path / name).read_bytes() for name in names}
+    assert {name: (saved / name).read_bytes() for name in names} == second

@@ -284,14 +284,14 @@ _BETR_LEAGUE_FAILED = {
     [
         (_PARTIAL_DK_BLOCK, []),
         (_OFF_SEASON, []),
-        (_BETR_LEAGUE_FAILED, []),
+        (_BETR_LEAGUE_FAILED, ["betr:WNBA"]),
         (_FULL_DK_BLOCK, ["dk:NBA"]),
         (_FD_FAILED_NO_REASON, ["fd:NBA"]),
     ],
     ids=["partial-dk-block", "off-season", "dfs-league-failed",
          "full-dk-block", "fd-failed-no-reason"],
 )
-def test_main_fails_the_run_after_posting_when_a_book_failed(
+def test_main_fails_the_run_after_posting_when_a_source_failed(
     tmp_path: Path,
     s1_ev_rows: list[dict],
     push_env: list[float],
@@ -312,6 +312,6 @@ def test_main_fails_the_run_after_posting_when_a_book_failed(
     assert sent.board is not None and sent.board.props == s1_ev_rows
     err = capsys.readouterr().err
     if expected_failed:
-        assert err.strip() == f"publish: failed books: {' '.join(expected_failed)}"
+        assert err.strip() == f"publish: failed sources: {' '.join(expected_failed)}"
     else:
         assert err == ""

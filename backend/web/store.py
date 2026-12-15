@@ -18,6 +18,8 @@ from core.pipeline_artifacts import (
 from web.models import RunOutcome
 from web.publish import build_run_payload
 
+BOARD_OUTCOMES: tuple[RunOutcome, ...] = ("ok", "empty")
+
 
 @dataclass(frozen=True)
 class StoredRun:
@@ -40,7 +42,8 @@ class BoardStore(Protocol):
         ...
 
     def latest_board(self) -> StoredRun | None:
-        """Newest ``ok`` run, by scrape time."""
+        """Newest run in ``BOARD_OUTCOMES`` (a ``failed`` run never replaces the board),
+        by scrape time."""
         ...
 
 
@@ -64,7 +67,9 @@ class InMemoryBoardStore:
         return _newest(list(self._runs.values()))
 
     def latest_board(self) -> StoredRun | None:
-        return _newest([run for run in self._runs.values() if run.outcome == "ok"])
+        return _newest(
+            [run for run in self._runs.values() if run.outcome in BOARD_OUTCOMES]
+        )
 
 
 # --- Local board: the page's API over this checkout's data folder -------------------------
@@ -74,14 +79,15 @@ class FileBoardStore:
     """Reads the local ``data/processed`` on every call; nothing posts to it.
 
     Each read classifies the disk with ``build_run_payload`` (the publisher's own
-    ok/empty/failed rule, read as exit 0) and remembers the newest run and newest ``ok``
-    run it has seen. While a run holds the pipeline lock, its artifacts are wiped, so
-    reads skip the disk and serve those memories: the same last good board the cloud
-    keeps. A directory with no coverage file contributes no run.
+    ok/empty/failed rule, read as exit 0) and remembers the newest run and newest
+    board-bearing run (``BOARD_OUTCOMES``) it has seen. While a run holds the pipeline
+    lock, its artifacts are wiped, so reads skip the disk and serve those memories: the
+    same board the cloud keeps. A directory with no coverage file contributes no run.
 
     ``./ev`` wipes the disk as soon as it takes the lock, and ``./loop`` starts the next
     ``./ev`` at once, so a read can miss a finished run entirely. ``./ev`` therefore copies
-    each board with rows into ``last_good_board/`` before it releases the lock
+    each completed run's board, empty or not, into ``last_good_board/`` before it releases
+    the lock
     (``save_last_good_board``); a read during a run, or with no board in memory (a
     restart), classifies that copy the same way.
     """
@@ -118,7 +124,7 @@ class FileBoardStore:
         locked = pipeline_run_in_progress(self._data_dir)
         if locked or self._last_board is None:
             saved = self._read(self._saved_dir)
-            if saved is not None and saved.outcome == "ok" and (
+            if saved is not None and saved.outcome in BOARD_OUTCOMES and (
                 self._last_board is None or self._last_board.run_id != saved.run_id
             ):
                 self._last_board = saved
@@ -130,7 +136,7 @@ class FileBoardStore:
         if run is None:
             return
         self._last_run = run
-        if run.outcome == "ok":
+        if run.outcome in BOARD_OUTCOMES:
             self._last_board = run
 
     def latest_run(self) -> StoredRun | None:
@@ -215,4 +221,5 @@ class PostgresBoardStore:
         return self._select_newest("")
 
     def latest_board(self) -> StoredRun | None:
-        return self._select_newest("WHERE outcome = 'ok'")
+        outcomes = ", ".join(f"'{outcome}'" for outcome in BOARD_OUTCOMES)
+        return self._select_newest(f"WHERE outcome IN ({outcomes})")

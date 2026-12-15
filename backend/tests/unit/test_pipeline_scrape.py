@@ -110,6 +110,71 @@ async def test_betr_live_only_with_no_live_props_reports_no_events(monkeypatch):
     assert result.status == "no_events"
 
 
+def _betr_transport(monkeypatch, handler) -> None:
+    async def fake_token():
+        return "token"
+
+    async def no_sleep(_delay):
+        return None
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "scrapers.dfs.betr.betr_engine.httpx.AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    monkeypatch.setattr("scrapers.dfs.betr.betr_engine.ensure_betr_token", fake_token)
+    monkeypatch.setattr("scrapers.dfs.betr.betr_api.asyncio.sleep", no_sleep)
+
+
+def _betr_reply(kind: str, request: httpx.Request) -> httpx.Response:
+    if kind == "timeout":
+        raise httpx.ReadTimeout("timed out", request=request)
+    if kind == "graphql_errors":
+        body = {
+            "errors": [{"message": "Internal server error"}],
+            "data": {"getUpcomingEventsV2": None},
+        }
+        return httpx.Response(200, json=body, request=request)
+    return httpx.Response(int(kind), request=request, text="blocked")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["403", "429", "timeout", "graphql_errors"])
+async def test_betr_request_failure_reports_failed_not_no_events(monkeypatch, kind):
+    _betr_transport(monkeypatch, lambda request: _betr_reply(kind, request))
+
+    result = await scrape_betr_league("nba")
+
+    assert result.status == "failed"
+    assert result.error
+
+
+@pytest.mark.asyncio
+async def test_betr_graphql_error_beside_props_stays_ok(monkeypatch):
+    body = json.loads(Path("tests/fixtures/betr_wnba_pregame.json").read_text(encoding="utf-8"))
+    body["errors"] = [{"message": "Internal server error"}]
+    _betr_transport(monkeypatch, lambda request: httpx.Response(200, json=body, request=request))
+
+    result = await scrape_betr_league("wnba")
+
+    assert result.status == "ok", result.error
+    assert result.prop_count > 0
+
+
+@pytest.mark.asyncio
+async def test_betr_empty_slate_reports_no_events(monkeypatch):
+    _betr_transport(
+        monkeypatch,
+        lambda request: httpx.Response(
+            200, json={"data": {"getUpcomingEventsV2": []}}, request=request
+        ),
+    )
+
+    result = await scrape_betr_league("nba")
+
+    assert result.status == "no_events"
+
+
 _DK_NBA_SLATE = json.loads(
     Path("tests/fixtures/dk_league_nba_events.json").read_text(encoding="utf-8")
 )

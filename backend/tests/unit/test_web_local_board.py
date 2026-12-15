@@ -327,18 +327,6 @@ def test_run_button_refused_while_a_terminal_run_holds_the_lock(
     assert spawn.calls == []
 
 
-def test_run_button_refused_while_its_child_starts_up(
-    board_client: TestClient, spawn: _FakeSpawn
-) -> None:
-    """The child takes a few seconds to import and take the lock; a lock-only check
-    would report idle in that window and let a second click queue a second scrape."""
-    spawn.child_exit_code = None
-    assert board_client.post("/api/local/run").status_code == 202
-    assert _running(board_client) is True
-    assert board_client.post("/api/local/run").status_code == 409
-    assert spawn.calls == [_REFRESH]
-
-
 def test_loop_button_starts_one_loop(board_client: TestClient, spawn: _FakeSpawn) -> None:
     response = board_client.post("/api/local/loop")
     assert response.status_code == 202
@@ -375,13 +363,14 @@ def test_loop_button_refused_while_a_terminal_run_holds_the_lock(
 
 @pytest.mark.parametrize(
     ("first", "second"),
-    [("refresh", "loop"), ("loop", "refresh"), ("loop", "loop")],
+    [("refresh", "refresh"), ("refresh", "loop"), ("loop", "refresh"), ("loop", "loop")],
 )
 def test_page_runs_never_overlap(
     board_client: TestClient, spawn: _FakeSpawn, first: str, second: str
 ) -> None:
     spawn.child_exit_code = None
     assert board_client.post(_ROUTE[first]).status_code == 202
+    assert _running(board_client) is True
     assert board_client.post(_ROUTE[second]).status_code == 409
     assert len(spawn.calls) == 1
 

@@ -150,6 +150,18 @@ async def test_betr_request_failure_reports_failed_not_no_events(monkeypatch, ki
 
 
 @pytest.mark.asyncio
+async def test_betr_graphql_error_beside_props_stays_ok(monkeypatch):
+    body = json.loads(Path("tests/fixtures/betr_wnba_pregame.json").read_text(encoding="utf-8"))
+    body["errors"] = [{"message": "Internal server error"}]
+    _betr_transport(monkeypatch, lambda request: httpx.Response(200, json=body, request=request))
+
+    result = await scrape_betr_league("wnba")
+
+    assert result.status == "ok", result.error
+    assert result.prop_count > 0
+
+
+@pytest.mark.asyncio
 async def test_betr_empty_slate_reports_no_events(monkeypatch):
     _betr_transport(
         monkeypatch,

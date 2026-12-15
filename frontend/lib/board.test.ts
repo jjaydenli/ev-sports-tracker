@@ -165,7 +165,7 @@ describe("failedSources", () => {
   });
 
   it.each(["empty", "failed"] as const)("lists nothing under an %s run", (outcome) => {
-    expect(failedSources(runWith(outcome, { "dk:NBA": "failed", "dk:MLB": "ok" }), BETR)).toEqual([]);
+    expect(failedSources(runWith(outcome, { "betr:NBA": "ok", "dk:NBA": "failed" }), BETR)).toEqual([]);
   });
 });
 

@@ -51,10 +51,11 @@ def _coverage(*entries: tuple[str, str, str]) -> dict[str, dict]:
             id="dfs-no-events-books-failed",
         ),
         pytest.param(
-            [("betr", "NBA", "ok"), ("dk", "NBA", "failed"), ("fd", "NBA", "failed"),
+            [("betr", "WNBA", "failed"), ("dk", "WNBA", "ok"),
+             ("betr", "NBA", "ok"), ("dk", "NBA", "failed"), ("fd", "NBA", "failed"),
              ("betr", "MLB", "ok"), ("dk", "MLB", "ok"), ("fd", "MLB", "ok")],
-            ["NBA"],
-            id="two-leagues-one-unscraped",
+            ["NBA", "WNBA"],
+            id="unscraped-leagues-sorted-scraped-one-left-out",
         ),
     ],
 )

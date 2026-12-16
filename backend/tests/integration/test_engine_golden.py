@@ -13,6 +13,7 @@ from pathlib import Path
 
 from syrupy.assertion import SnapshotAssertion
 
+from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES
 from core.engine import compute_match_stats, find_ev_opportunities
 from core.ev_pipeline import run_ev_scan
 
@@ -256,3 +257,23 @@ def test_run_ev_scan_structural_invariants(tmp_path: Path) -> None:
                 for k in ("dk_over_odds", "dk_under_odds", "fd_over_odds", "espn_over_odds")
             )
             assert has_odds, f"plus_ev row has no book odds: {row}"
+
+
+_GOLDEN_BOARD = "golden_ranked_board.json"
+
+
+def test_golden_ranked_board(snapshot: SnapshotAssertion) -> None:
+    board = _load(_GOLDEN_BOARD)
+    rows = find_ev_opportunities(
+        board["betr"],
+        board["dk"],
+        fanduel_props=board["fd"],
+        espn_props=board["espn"],
+    )
+    assert _clean_rows(rows) == snapshot
+
+
+def test_golden_board_covers_every_source() -> None:
+    board = _load(_GOLDEN_BOARD)
+    missing = [s for s in (*DFS_SOURCES, *BOOK_SOURCES) if not board.get(s)]
+    assert not missing, f"golden board has no rows for sources: {missing}"

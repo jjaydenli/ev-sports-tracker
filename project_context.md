@@ -12,7 +12,7 @@
 - **DFS:** Betr GraphQL (`betr_api.py`, `betr_auth`)
 - **Books:** DK REST (`dk_api.py`, `dk_engine.py`), FD REST (`fd_api.py`, `fd_engine.py`), ESPN GraphQL persisted-query (`espn_api.py`, `espn_auth.py`)
 - **Headers:** `config/api_headers.py` (`BETR_*`, `DK_*`, `FD_*`, `ESPN_*`; Betr JWT via `settings.py`/`betr_auth`)
-- **Logging:** `loguru` · **Testing:** `pytest`, `pytest-asyncio`, `pytest-mock` (offline fixtures only)
+- **Logging:** `loguru` · **Testing:** `pytest`, `pytest-asyncio` (offline fixtures only)
 - **Live board:** external cron → GitHub Actions `workflow_dispatch` (scrape; the only trigger, GitHub's scheduler fires hours late) → FastAPI on Render (`backend/web/`, `psycopg`) → Postgres on Neon → Next.js on Vercel (`frontend/`, ISR)
 
 ## 3. Platform-Specific Extraction Logic
@@ -86,7 +86,8 @@ ev-sports-tracker/
 ├── ev                                    # → backend pipeline_runner
 ├── loop                                  # ./ev loop; all leagues, no default --min-ev; colored table + toast
 └── backend/
-    ├── pyproject.toml                  # pytest, ruff, mypy config; lint/type CI gate
+    ├── pyproject.toml                  # deps, pytest, ruff, mypy config; lint/type CI gate
+    ├── uv.lock, .python-version        # exact dep pins; Python 3.13 for uv
     ├── config/                         # headers, market_maps, sharp_books, team_abbrev, settings, *_{subcategories,markets,competitions,queries}, pipeline_sources
     ├── scripts/                        # probe_fd_*, probe_espn_*, verify_dk_*, discover_prop_tabs
     ├── utils/                          # math_utils, formatting

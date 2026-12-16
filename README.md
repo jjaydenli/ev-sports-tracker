@@ -52,12 +52,11 @@ A workflow (`.github/workflows/live-board.yml`) runs the pipeline four times a d
 
 ## Setup
 
-Requires Python 3.13. `./ev` needs Betr credentials (below); the sportsbooks need none.
+Requires [uv](https://docs.astral.sh/uv/getting-started/installation/), which fetches Python 3.13 if it is missing. `./ev` needs Betr credentials (below); the sportsbooks need none.
 
 ```bash
 cd backend
-python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+uv sync && source .venv/bin/activate   # rerun uv sync after pulling a dependency change
 cp config/.env.example config/.env   # fill in credentials; never commit this file
 ```
 

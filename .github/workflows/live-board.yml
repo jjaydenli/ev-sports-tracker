@@ -24,14 +24,14 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v10
         with:
-          python-version: "3.13"
-          cache: pip
+          activate-environment: true
+          working-directory: backend
 
       - name: Install dependencies
         working-directory: backend
-        run: pip install -r requirements.txt
+        run: uv sync --locked --no-dev
 
       # Workflow logs are public: ./ev's full output (including the ranked table)
       # goes to a file that is never uploaded, and only warning and error lines are

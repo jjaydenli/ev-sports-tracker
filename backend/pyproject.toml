@@ -1,5 +1,27 @@
 [project]
+name = "ev-sports-tracker"
+version = "0.1.0"
 requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.136.1",
+    "httpx>=0.28.1",
+    "loguru>=0.7.3",
+    "psycopg[binary]>=3.3.8",
+    "pydantic>=2.13.3",
+    "python-dotenv>=1.2.2",
+    "uvicorn>=0.46.0",
+]
+
+[dependency-groups]
+dev = [
+    "hypothesis>=6.136.2",
+    "mypy>=2.3.0",
+    "pytest>=9.0.3",
+    "pytest-asyncio>=1.3.0",
+    "pytest-cov>=6.1.0",
+    "ruff>=0.15.22",
+    "syrupy>=5.3.1",
+]
 
 [tool.ruff]
 lint.extend-select = ["B", "C4", "UP", "SIM", "I"]
@@ -7,7 +29,6 @@ lint.extend-select = ["B", "C4", "UP", "SIM", "I"]
 [tool.mypy]
 ignore_missing_imports = true
 check_untyped_defs = true
-python_version = "3.13"
 exclude = "(?x)(^tests/)"
 
 [tool.pytest.ini_options]

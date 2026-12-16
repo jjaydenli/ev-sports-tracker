@@ -1,11 +1,6 @@
 """o0.5 hits ↔ total_bases market equivalence at the per-book sharp filter."""
 
-from config.market_maps import O05_EQUIVALENT_MARKETS, equivalent_o05_markets
-from core.engine import (
-    _filter_sharp_props_by_match_context,
-    find_ev_opportunities,
-    index_by_match_context,
-)
+from core.engine import find_ev_opportunities
 
 _EVENT_START = "2026-06-19T23:00:00.000Z"
 _GAME = "BAL@LAD"
@@ -92,24 +87,6 @@ def _fd(
     return prop
 
 
-def test_equivalent_o05_markets_returns_pair_for_hits_and_total_bases():
-    assert equivalent_o05_markets("hits") == O05_EQUIVALENT_MARKETS
-    assert equivalent_o05_markets("total_bases") == O05_EQUIVALENT_MARKETS
-    assert equivalent_o05_markets("points") == frozenset({"points"})
-
-
-def test_borrow_forward_hits_from_total_bases():
-    """Betr hits o0.5 priced off DK total_bases o0.5 when hits is missing."""
-    betr = [_betr("Freddie Freeman", "hits", 0.5)]
-    dk = [_dk("Freddie Freeman", "total_bases", 0.5, -140, 120)]
-
-    results = find_ev_opportunities(betr, dk)
-
-    assert results
-    assert results[0]["market"] == "hits"
-    assert results[0]["dk_over_odds"] == -140
-
-
 def test_borrow_reverse_total_bases_from_hits():
     """Betr total_bases o0.5 priced off DK hits o0.5 when total_bases is missing."""
     betr = [_betr("Freddie Freeman", "total_bases", 0.5)]
@@ -130,15 +107,8 @@ def test_prefer_native_skips_borrow_when_both_markets_present():
         _dk("Freddie Freeman", "total_bases", 0.5, -140, -140),
     ]
 
-    filtered = _filter_sharp_props_by_match_context(
-        betr, index_by_match_context(dk_props)
-    )
-
-    assert len(filtered) == 1
-    assert filtered[0]["market"] == "hits"
-    assert filtered[0]["over_odds"] == -110
-
     results = find_ev_opportunities([betr], dk_props)
+
     assert results
     assert results[0]["dk_over_odds"] == -110
 
@@ -164,6 +134,30 @@ def test_line_gating_no_borrow_at_non_half_line():
     dk = [_dk("Freddie Freeman", "total_bases", 1.5, -110, -110)]
 
     assert find_ev_opportunities(betr, dk) == []
+
+
+def test_total_bases_above_half_line_not_borrowed_as_hits():
+    betr = [_betr("Freddie Freeman", "hits", 0.5)]
+    tb_1_plus, tb_2_plus, tb_3_plus = (
+        _dk(
+            "Freddie Freeman",
+            "total_bases",
+            line,
+            over,
+            None,
+            line_kind="milestone",
+            milestone_threshold=threshold,
+        )
+        for line, over, threshold in ((0.5, -250, 1), (1.5, 110, 2), (2.5, 260, 3))
+    )
+
+    only_equivalent = find_ev_opportunities(betr, [tb_1_plus])
+    full_ladder = find_ev_opportunities(betr, [tb_1_plus, tb_2_plus, tb_3_plus])
+
+    assert only_equivalent
+    assert full_ladder[0]["ev"] == only_equivalent[0]["ev"], (
+        "2+/3+ total bases are not 2+/3+ hits; only 1+ total bases may price hits o0.5"
+    )
 
 
 def test_milestone_borrow_for_o05():
@@ -204,13 +198,10 @@ def test_prefer_native_milestone_skips_borrow_when_both_markets_present():
         _dk("Freddie Freeman", "total_bases", 0.5, -140, -140),
     ]
 
-    filtered = _filter_sharp_props_by_match_context(
-        betr, index_by_match_context(dk_props)
-    )
+    results = find_ev_opportunities([betr], dk_props)
 
-    assert len(filtered) == 1
-    assert filtered[0]["market"] == "hits"
-    assert filtered[0]["over_odds"] == -220
+    assert results
+    assert results[0]["dk_over_odds"] == -220
 
 
 def test_fd_borrowed_milestone_displays_real_quote_when_dk_ou_is_ev_source():
@@ -264,20 +255,3 @@ def test_context_required_no_borrow_on_event_hour_mismatch():
     ]
 
     assert find_ev_opportunities(betr, dk) == []
-
-
-def test_filter_rejects_borrow_on_event_hour_mismatch():
-    betr = [_betr("Freddie Freeman", "hits", 0.5, event_start="2026-06-19T23:00:00.000Z")]
-    dk = [
-        _dk(
-            "Freddie Freeman",
-            "total_bases",
-            0.5,
-            -110,
-            -110,
-            event_start="2026-06-20T02:00:00.000Z",
-        )
-    ]
-
-    filtered = _filter_sharp_props_by_match_context(betr[0], index_by_match_context(dk))
-    assert filtered == []

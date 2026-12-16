@@ -208,10 +208,3 @@ def get_canonical_market(platform: str, raw_market: str) -> str:
 
 # Markets that are identical events at the 0.5 line only (a hit ⇔ ≥1 total base).
 O05_EQUIVALENT_MARKETS = frozenset({"hits", "total_bases"})
-
-
-def equivalent_o05_markets(market: str) -> frozenset[str]:
-    """Markets interchangeable with `market` at the o0.5 line (incl. itself)."""
-    if market in O05_EQUIVALENT_MARKETS:
-        return O05_EQUIVALENT_MARKETS
-    return frozenset({market})

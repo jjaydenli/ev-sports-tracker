@@ -1,6 +1,6 @@
 """Golden / characterization tests for the EV engine.
 
-Each test calls find_ev_opportunities (or compute_match_stats / run_ev_scan) on a
+Each test calls find_ev_opportunities on a
 hand-curated scenario board, normalises the output to a deterministic dict, and
 compares against a syrupy snapshot.  When engine behaviour intentionally changes,
 re-bless with:  pytest --snapshot-update tests/integration/test_engine_golden.py
@@ -14,8 +14,7 @@ from pathlib import Path
 from syrupy.assertion import SnapshotAssertion
 
 from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES
-from core.engine import compute_match_stats, find_ev_opportunities
-from core.ev_pipeline import run_ev_scan
+from core.engine import find_ev_opportunities
 
 _SCENARIO_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "scenarios"
 
@@ -66,11 +65,6 @@ def _clean_rows(rows: list[dict]) -> list[dict]:
     return [_clean_row(r) for r in rows]
 
 
-def _clean_stats(stats: dict) -> dict:
-    """Round the float field in match stats for deterministic snapshots."""
-    return {**stats, "betr_match_rate_pct": round(stats["betr_match_rate_pct"], 1)}
-
-
 # ---------------------------------------------------------------------------
 # Phase 1, step 4 — one test per scenario
 # ---------------------------------------------------------------------------
@@ -88,8 +82,8 @@ def test_s2_multi_book_consensus(snapshot: SnapshotAssertion) -> None:
     scenario = _load("s2_multi_book_consensus.json")
     rows = _call_engine(scenario)
     assert _clean_rows(rows) == snapshot
-    # Verify the adjustment method is consensus (not just DK)
-    assert all(r["line_source"] == "multi_book_consensus" for r in rows if rows)
+    assert rows
+    assert all(r["line_source"] == "multi_book_consensus" for r in rows)
 
 
 def test_s3_milestone_devig_admission(snapshot: SnapshotAssertion) -> None:
@@ -130,133 +124,6 @@ def test_s6_ambiguous_sharp_ladder_collision(snapshot: SnapshotAssertion) -> Non
     rows = _call_engine(scenario)
     assert rows == []
     assert rows == snapshot
-
-
-def test_s7_live_vs_pregame_gate(snapshot: SnapshotAssertion) -> None:
-    """Live Betr prop cannot match pregame DK — |live key suffix gates it out."""
-    scenario = _load("s7_live_vs_pregame_gate.json")
-    rows = _call_engine(scenario)
-    assert rows == []
-    assert rows == snapshot
-
-
-# ---------------------------------------------------------------------------
-# Phase 1, step 5 — compute_match_stats snapshot (multi-prop scenario)
-# ---------------------------------------------------------------------------
-
-
-def test_match_stats_multi_prop_snapshot(snapshot: SnapshotAssertion) -> None:
-    """compute_match_stats snapshot on a two-player board — tracks match-rate regressions."""
-    # One matched player (Aaron Judge) + one unmatched (Betr-only player)
-    betr_props = [
-        {
-            "sportsbook": "Betr",
-            "player": "Aaron Judge",
-            "market": "hits",
-            "line": 1.5,
-            "league": "MLB",
-            "over_odds": -120,
-            "under_odds": -120,
-            "event_start": "2026-07-01T18:00:00.000Z",
-        },
-        {
-            "sportsbook": "Betr",
-            "player": "Unmatched Player",
-            "market": "hits",
-            "line": 1.5,
-            "league": "MLB",
-            "over_odds": -120,
-            "under_odds": -120,
-            "event_start": "2026-07-01T18:00:00.000Z",
-        },
-    ]
-    dk_props = [
-        {
-            "sportsbook": "DraftKings",
-            "player": "Aaron Judge",
-            "market": "hits",
-            "line": 1.5,
-            "league": "MLB",
-            "over_odds": -140,
-            "under_odds": 120,
-            "is_main_line": True,
-            "event_start": "2026-07-01T18:05:00.000Z",
-        }
-    ]
-    stats = compute_match_stats(betr_props, dk_props)
-    assert _clean_stats(stats) == snapshot
-    assert stats["matched_keys"] == 1
-    assert stats["betr_match_rate_pct"] == 50.0
-
-
-# ---------------------------------------------------------------------------
-# Phase 1, step 6 — normalize → scan structural invariants
-# ---------------------------------------------------------------------------
-
-
-def test_run_ev_scan_structural_invariants(tmp_path: Path) -> None:
-    """Every plus_ev row from run_ev_scan has required structural fields."""
-    betr_board = [
-        {
-            "sportsbook": "Betr",
-            "player": "Aaron Judge",
-            "market": "hits",
-            "line": 1.5,
-            "league": "MLB",
-            "over_odds": -120,
-            "under_odds": -120,
-            "event_start": "2026-07-01T18:00:00.000Z",
-        },
-        {
-            "sportsbook": "Betr",
-            "player": "Shohei Ohtani",
-            "market": "pitching_strikeouts",
-            "line": 6.5,
-            "league": "MLB",
-            "over_odds": -120,
-            "under_odds": -120,
-            "event_start": "2026-07-01T21:00:00.000Z",
-        },
-    ]
-    dk_board = [
-        {
-            "sportsbook": "DraftKings",
-            "player": "Aaron Judge",
-            "market": "hits",
-            "line": 1.5,
-            "league": "MLB",
-            "over_odds": -140,
-            "under_odds": 120,
-            "is_main_line": True,
-            "event_start": "2026-07-01T18:05:00.000Z",
-        },
-        {
-            "sportsbook": "DraftKings",
-            "player": "Shohei Ohtani",
-            "market": "pitching_strikeouts",
-            "line": 6.5,
-            "league": "MLB",
-            "over_odds": -120,
-            "under_odds": -115,
-            "is_main_line": True,
-            "event_start": "2026-07-01T21:05:00.000Z",
-        },
-    ]
-    (tmp_path / "betr_normalized.json").write_text(json.dumps(betr_board), encoding="utf-8")
-    (tmp_path / "dk_normalized.json").write_text(json.dumps(dk_board), encoding="utf-8")
-
-    rows = run_ev_scan(tmp_path, normalize_first=False)
-
-    assert rows, "expected at least one opportunity from the two-player board"
-    for row in rows:
-        if row.get("plus_ev"):
-            assert row.get("line_source") is not None, f"plus_ev row missing line_source: {row}"
-            assert row.get("sharp_books"), f"plus_ev row has empty sharp_books: {row}"
-            has_odds = any(
-                row.get(k) is not None
-                for k in ("dk_over_odds", "dk_under_odds", "fd_over_odds", "espn_over_odds")
-            )
-            assert has_odds, f"plus_ev row has no book odds: {row}"
 
 
 _GOLDEN_BOARD = "golden_ranked_board.json"

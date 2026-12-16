@@ -111,44 +111,39 @@ def build_player_market_key(prop: dict) -> str:
     )
 
 
+def index_by_match_context(props: list[dict]) -> dict[str, list[dict]]:
+    """Group rows under their match-context key, input order kept, rows not copied."""
+    index: dict[str, list[dict]] = {}
+    for prop in props:
+        key = build_match_context_key(prop, normalize_player_name=normalize_player_name)
+        index.setdefault(key, []).append(prop)
+    return index
+
+
 def _filter_sharp_props_by_match_context(
     betr_prop: dict,
-    props: list[dict],
+    index: dict[str, list[dict]],
 ) -> list[dict]:
-    """Keep sharp rows sharing the same canonical match context as the Betr prop."""
-    betr_key = build_match_context_key(
-        betr_prop, normalize_player_name=normalize_player_name
-    )
-    native = [
-        prop
-        for prop in props
-        if build_match_context_key(prop, normalize_player_name=normalize_player_name)
-        == betr_key
-    ]
-
     betr_market = betr_prop["market"]
+    native = index.get(
+        build_match_context_key(betr_prop, normalize_player_name=normalize_player_name),
+        [],
+    )
     if betr_market not in O05_EQUIVALENT_MARKETS or float(betr_prop["line"]) != 0.5:
         return native
-
-    has_native_05 = any(float(prop["line"]) == 0.5 for prop in native)
-    if has_native_05:
+    if any(float(prop["line"]) == 0.5 for prop in native):
         return native
 
-    borrowed: list[dict] = []
-    for prop in props:
-        if (
-            prop.get("market") in O05_EQUIVALENT_MARKETS
-            and prop.get("market") != betr_market
-            and float(prop.get("line", -1)) == 0.5
-        ):
-            swapped = {**prop, "market": betr_market}
-            if (
-                build_match_context_key(
-                    swapped, normalize_player_name=normalize_player_name
-                )
-                == betr_key
-            ):
-                borrowed.append(swapped)
+    (other_market,) = O05_EQUIVALENT_MARKETS - {betr_market}
+    other_key = build_match_context_key(
+        {**betr_prop, "market": other_market},
+        normalize_player_name=normalize_player_name,
+    )
+    borrowed = [
+        {**prop, "market": betr_market}
+        for prop in index.get(other_key, [])
+        if float(prop.get("line", -1)) == 0.5
+    ]
     return native + borrowed
 
 
@@ -321,6 +316,9 @@ def find_ev_opportunities(
     """
     ou_ladders: dict[str, dict[str, dict[float, dict]]] = {"DraftKings": {}}
     opportunities: list[dict] = []
+    dk_index = index_by_match_context(sportsbook_props)
+    fd_index = index_by_match_context(fanduel_props or [])
+    espn_index = index_by_match_context(espn_props or [])
     effective_breakeven_odds = (
         dfs_breakeven_odds
         if dfs_breakeven_odds is not None
@@ -339,19 +337,9 @@ def find_ev_opportunities(
         if breakeven_prob is None:
             continue
 
-        filtered_dk = _filter_sharp_props_by_match_context(
-            dfs_prop, sportsbook_props
-        )
-        filtered_fd = (
-            _filter_sharp_props_by_match_context(dfs_prop, fanduel_props)
-            if fanduel_props
-            else []
-        )
-        filtered_espn = (
-            _filter_sharp_props_by_match_context(dfs_prop, espn_props)
-            if espn_props
-            else []
-        )
+        filtered_dk = _filter_sharp_props_by_match_context(dfs_prop, dk_index)
+        filtered_fd = _filter_sharp_props_by_match_context(dfs_prop, fd_index)
+        filtered_espn = _filter_sharp_props_by_match_context(dfs_prop, espn_index)
         if not filtered_dk and not filtered_fd and not filtered_espn:
             continue
 

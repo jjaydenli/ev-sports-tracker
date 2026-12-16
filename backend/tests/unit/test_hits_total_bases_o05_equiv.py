@@ -4,6 +4,7 @@ from config.market_maps import O05_EQUIVALENT_MARKETS, equivalent_o05_markets
 from core.engine import (
     _filter_sharp_props_by_match_context,
     find_ev_opportunities,
+    index_by_match_context,
 )
 
 _EVENT_START = "2026-06-19T23:00:00.000Z"
@@ -129,7 +130,9 @@ def test_prefer_native_skips_borrow_when_both_markets_present():
         _dk("Freddie Freeman", "total_bases", 0.5, -140, -140),
     ]
 
-    filtered = _filter_sharp_props_by_match_context(betr, dk_props)
+    filtered = _filter_sharp_props_by_match_context(
+        betr, index_by_match_context(dk_props)
+    )
 
     assert len(filtered) == 1
     assert filtered[0]["market"] == "hits"
@@ -201,7 +204,9 @@ def test_prefer_native_milestone_skips_borrow_when_both_markets_present():
         _dk("Freddie Freeman", "total_bases", 0.5, -140, -140),
     ]
 
-    filtered = _filter_sharp_props_by_match_context(betr, dk_props)
+    filtered = _filter_sharp_props_by_match_context(
+        betr, index_by_match_context(dk_props)
+    )
 
     assert len(filtered) == 1
     assert filtered[0]["market"] == "hits"
@@ -274,5 +279,5 @@ def test_filter_rejects_borrow_on_event_hour_mismatch():
         )
     ]
 
-    filtered = _filter_sharp_props_by_match_context(betr[0], dk)
+    filtered = _filter_sharp_props_by_match_context(betr[0], index_by_match_context(dk))
     assert filtered == []

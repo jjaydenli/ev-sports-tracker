@@ -1,6 +1,6 @@
 """Board API: the scrape job posts runs, the site reads the latest board.
 
-Run on Render with ``uvicorn web.app:app --host 0.0.0.0 --port $PORT`` from ``backend``.
+Run on Render with ``.venv/bin/uvicorn web.app:app --host 0.0.0.0 --port $PORT`` from ``backend``.
 Env: ``DATABASE_URL`` (Postgres), ``BOARD_PUSH_TOKEN`` (shared with the scrape job).
 """
 

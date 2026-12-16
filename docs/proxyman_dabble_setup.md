@@ -68,8 +68,8 @@ If competition IDs or query params changed, update `api_headers.py` from the cap
 
 ```bash
 cd backend
+uv sync
 source .venv/bin/activate
-pip install -r requirements.txt
 python -m scrapers.dfs.dabble_engine
 ```
 

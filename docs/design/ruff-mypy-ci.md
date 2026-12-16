@@ -74,7 +74,8 @@ prove is otherwise unhandled.
 
 - `backend/pyproject.toml`: new, carries ruff, mypy, and pytest config.
 - `backend/pytest.ini`: deleted, superseded by the above.
-- `backend/requirements.txt`: `ruff` and `mypy` pinned to exact versions.
+- `backend/requirements.txt`: `ruff` and `mypy` pinned to exact versions (since moved to
+  `backend/uv.lock`, with `requirements.txt` removed).
 - `.github/workflows/ci.yml`: lint and type-check steps, plus workflow hardening.
 - `backend/config/__init__.py`: explicit `__all__`.
 - `backend/scrapers/sportsbooks/dk_engine.py`: `strict=True` zip.

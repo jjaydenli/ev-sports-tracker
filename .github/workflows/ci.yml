@@ -22,13 +22,13 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-python@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
-          python-version: "3.13"
-          cache: pip
+          activate-environment: true
+          working-directory: backend
       - name: Install dependencies
         working-directory: backend
-        run: pip install -r requirements.txt
+        run: uv sync --locked
       - name: Run tests
         working-directory: backend
         run: pytest -q --cov-report=term-missing --cov-fail-under=83

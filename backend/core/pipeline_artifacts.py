@@ -24,7 +24,6 @@ LAST_GOOD_BOARD_DIRNAME = "last_good_board"
 EV_OUTPUT_FILENAME = "ev_opportunities.json"
 MATCH_REPORT_FILENAME = "match_report.json"
 UNMATCHED_BETR_FILENAME = "unmatched_betr.json"
-UNMATCHED_DK_FILENAME = "unmatched_dk.json"
 BETR_NORMALIZED = "betr_normalized.json"
 DK_NORMALIZED = "dk_normalized.json"
 FD_NORMALIZED = "fd_normalized.json"
@@ -51,7 +50,6 @@ EV_ARTIFACTS: tuple[str, ...] = (
     EV_DIFF_FILENAME,
     MATCH_REPORT_FILENAME,
     UNMATCHED_BETR_FILENAME,
-    UNMATCHED_DK_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
 )
 

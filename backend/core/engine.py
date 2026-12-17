@@ -486,7 +486,12 @@ def compute_match_stats(
 ) -> dict[str, int | float]:
     """Count cross-book matches, unmatched props, and Betr match rate."""
     dk_index, fd_index, espn_index = _index_books(draftkings_props, fanduel_props, espn_props)
-    betr_keys = {build_prop_key(prop) for prop in betr_props}
+    books = {
+        "betr": betr_props,
+        "dk": draftkings_props,
+        "fd": fanduel_props or [],
+        "espn": espn_props or [],
+    }
 
     matched = 0
     _REASON_COUNT_KEYS = {
@@ -513,18 +518,16 @@ def compute_match_stats(
         counts[count_key] += 1
 
     unmatched_betr = sum(counts.values())
-    unmatched_dk = sum(
-        1 for prop in draftkings_props if build_prop_key(prop) not in betr_keys
-    )
 
     betr_total = len(betr_props)
     match_rate = round(100.0 * matched / betr_total, 1) if betr_total else 0.0
 
     return {
-        "betr_props": betr_total,
-        "dk_props": len(draftkings_props),
-        "fd_props": len(fanduel_props or []),
-        "espn_props": len(espn_props or []),
+        **{f"{book}_props": len(props) for book, props in books.items()},
+        **{
+            f"{book}_player_markets": len({build_player_market_key(p) for p in props})
+            for book, props in books.items()
+        },
         "matched_keys": matched,
         "unmatched_betr": unmatched_betr,
         "unmatched_betr_no_dk_line": counts["unmatched_betr_no_dk_market"]
@@ -539,7 +542,6 @@ def compute_match_stats(
         "unmatched_betr_no_dk_bracket": counts["unmatched_betr_no_dk_bracket"],
         "unmatched_betr_flat_line_skipped": counts["unmatched_betr_flat_line_skipped"],
         "unmatched_betr_dk_missing_odds": counts["unmatched_betr_dk_missing_odds"],
-        "unmatched_dk": unmatched_dk,
         "betr_match_rate_pct": match_rate,
     }
 
@@ -582,32 +584,6 @@ def list_unmatched_betr_props(
                 "dk_lines_available": dk_lines,
                 "fd_lines_available": fd_lines,
                 "espn_lines_available": espn_lines,
-            }
-        )
-
-    return unmatched
-
-
-def list_unmatched_dk_props(
-    betr_props: list[dict],
-    draftkings_props: list[dict],
-) -> list[dict]:
-    """DK props with no Betr line on the same player|market|line key."""
-    betr_keys = {build_prop_key(prop) for prop in betr_props}
-    unmatched: list[dict] = []
-
-    for dk_prop in draftkings_props:
-        key = build_prop_key(dk_prop)
-        if key in betr_keys:
-            continue
-        unmatched.append(
-            {
-                "player": dk_prop["player"],
-                "market": dk_prop["market"],
-                "line": float(dk_prop["line"]),
-                "match_key": key,
-                "reason": "no_betr_line",
-                "is_main_line": bool(dk_prop.get("is_main_line", True)),
             }
         )
 

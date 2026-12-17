@@ -480,7 +480,7 @@ def run_refresh(
             f"betr={stats['betr_props']} dk={stats['dk_props']} fd={stats.get('fd_props', 0)} "
             f"espn={stats.get('espn_props', 0)} "
             f"matched={stats['matched_keys']} ({stats['betr_match_rate_pct']}%) "
-            f"unmatched_betr={stats['unmatched_betr']} unmatched_dk={stats['unmatched_dk']} "
+            f"unmatched_betr={stats['unmatched_betr']} "
             f"top={len(opportunities)} plus_ev={plus_ev_count} "
             f"(min_ev={min_ev}, top_n={top_n}) run_id={run_id}"
         )

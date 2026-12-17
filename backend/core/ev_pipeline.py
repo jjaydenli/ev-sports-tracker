@@ -13,7 +13,6 @@ from core.engine import (
     compare_betr_vs_draftkings,
     compute_match_stats,
     list_unmatched_betr_props,
-    list_unmatched_dk_props,
 )
 from core.ev_display import format_ev_opportunities_table
 from core.ev_run_diff import (
@@ -31,7 +30,6 @@ from core.pipeline_artifacts import (
     FD_NORMALIZED,
     MATCH_REPORT_FILENAME,
     UNMATCHED_BETR_FILENAME,
-    UNMATCHED_DK_FILENAME,
     load_wrapped_board,
     save_wrapped_board,
 )
@@ -231,10 +229,6 @@ def persist_match_diagnostics(
         ),
         data_path / UNMATCHED_BETR_FILENAME,
     )
-    save_props(
-        list_unmatched_dk_props(betr_props, dk_props),
-        data_path / UNMATCHED_DK_FILENAME,
-    )
 
     logger.info(
         "match diagnostics: "
@@ -246,8 +240,7 @@ def persist_match_diagnostics(
         f"(no_dk_market={stats['unmatched_betr_no_dk_market']} "
         f"no_exact_sharp={stats['unmatched_betr_no_exact_sharp_line']} "
         f"line_mismatch={stats['unmatched_betr_line_mismatch']} "
-        f"flat_skipped={stats['unmatched_betr_flat_line_skipped']}) "
-        f"unmatched_dk={stats['unmatched_dk']}"
+        f"flat_skipped={stats['unmatched_betr_flat_line_skipped']})"
     )
     return stats
 

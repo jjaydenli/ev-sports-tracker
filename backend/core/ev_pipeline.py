@@ -180,8 +180,6 @@ def compute_by_league_match_stats(
             include_flat_lines=include_flat_lines,
         )
         by_league[league] = dict(stats)
-        if not betr_subset and not dk_subset:
-            by_league[league]["status"] = "no_events"
     return by_league
 
 

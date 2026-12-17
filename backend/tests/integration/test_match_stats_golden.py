@@ -49,11 +49,6 @@ _SCENARIOS = [
     ("s1_clean_single_book_ou.json", "single-book O/U — 1 Betr, 1 DK → 100% match"),
     ("s2_multi_book_consensus.json", "multi-book consensus — DK+FD+ESPN at Betr line"),
     ("s3_milestone_devig_admission.json", "milestone ladder — 1 Betr, 2 DK rungs → matched"),
-    # Known divergence: find_ev_opportunities matches Betr hits@0.5 ↔ DK total_bases@0.5
-    # via the O05 cross-market borrow in _filter_sharp_props_by_match_context, but
-    # compute_match_stats builds its ladder from the raw DK board (no borrow), so it
-    # reports matched_keys=0 / betr_match_rate_pct=0.0 for this scenario.
-    # TODO: fix compute_match_stats to apply the O05 borrow so diagnostics match engine.
     ("s4_o05_hits_total_bases_borrow.json", "o0.5 cross-market borrow — hits borrows total_bases"),
     ("s5_event_hour_doubleheader_split.json", "doubleheader split — 1 Betr, 2 DK hours"),
     ("s6_ambiguous_sharp_ladder_collision.json", "ambiguous collision — conflicting DK odds"),

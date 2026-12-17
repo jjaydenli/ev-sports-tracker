@@ -17,6 +17,15 @@ DFS_SOURCES: tuple[str, ...] = ("betr",)
 # Sharp / reference sportsbooks.
 BOOK_SOURCES: tuple[str, ...] = ("dk", "fd", "espn")
 
+SOURCE_LABELS: dict[str, str] = {
+    "betr": "Betr",
+    "dk": "DraftKings",
+    "fd": "FanDuel",
+    "espn": "ESPN BET",
+}
+
+SOURCE_GROUPS: tuple[tuple[str, ...], ...] = (DFS_SOURCES, BOOK_SOURCES)
+
 # normalize.py PLATFORM_CONFIG keys
 DFS_TO_PLATFORM: dict[str, str] = {
     "betr": "betr",

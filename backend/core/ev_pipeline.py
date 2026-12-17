@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import os
+import sys
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -14,7 +16,7 @@ from core.engine import (
     compute_match_stats,
     list_unmatched_betr_props,
 )
-from core.ev_display import format_ev_opportunities_table
+from core.ev_display import format_ranked_plays
 from core.ev_run_diff import (
     EV_DIFF_FILENAME,
     compute_run_diff,
@@ -229,19 +231,6 @@ def persist_match_diagnostics(
         ),
         data_path / UNMATCHED_BETR_FILENAME,
     )
-
-    logger.info(
-        "match diagnostics: "
-        f"betr={stats['betr_props']} dk={stats['dk_props']} fd={stats.get('fd_props', 0)} "
-        f"espn={stats.get('espn_props', 0)} "
-        f"matched={stats['matched_keys']} "
-        f"({stats['betr_match_rate_pct']}%) "
-        f"unmatched_betr={stats['unmatched_betr']} "
-        f"(no_dk_market={stats['unmatched_betr_no_dk_market']} "
-        f"no_exact_sharp={stats['unmatched_betr_no_exact_sharp_line']} "
-        f"line_mismatch={stats['unmatched_betr_line_mismatch']} "
-        f"flat_skipped={stats['unmatched_betr_flat_line_skipped']})"
-    )
     return stats
 
 
@@ -255,6 +244,15 @@ def _empty_board_reason(betr_count: int, min_ev: float | None) -> str:
     )
 
 
+@dataclass(frozen=True)
+class EvScan:
+    """A scan's ranked rows and their ``compute_run_diff`` (``None`` with no previous board)."""
+
+    opportunities: list[dict]
+    run_diff: dict | None = None
+    previous_count: int = 0
+
+
 def run_ev_scan(
     data_dir: str | Path = "data/processed",
     *,
@@ -265,7 +263,7 @@ def run_ev_scan(
     expected_run_id: str | None = None,
     active_sources: tuple[str, ...] | None = None,
     previous_run_id: str | None = None,
-) -> list[dict]:
+) -> EvScan:
     """Run the Betr vs sharp-book EV scan and optionally persist results."""
     data_path = Path(data_dir)
 
@@ -279,19 +277,14 @@ def run_ev_scan(
     )
     if not betr_props:
         logger.error(f"no betr props found in {data_path}")
-        return []
+        return EvScan([])
     if not dk_props and not fd_props and not espn_props:
         logger.error(
             f"no sharp book props found in {data_path} "
             "(need draftkings, fanduel, and/or espn)"
         )
-        return []
+        return EvScan([])
 
-    logger.info(
-        f"comparing {len(betr_props)} betr props against "
-        f"{len(dk_props)} draftkings + {len(fd_props)} fanduel + "
-        f"{len(espn_props)} espn props"
-    )
     opportunities = compare_betr_vs_draftkings(
         betr_props,
         dk_props,
@@ -301,8 +294,6 @@ def run_ev_scan(
         top_n=top_n,
         include_flat_lines=include_flat_lines,
     )
-    plus_ev_count = sum(1 for row in opportunities if row.get("plus_ev"))
-
     previous_rows, prior_run_id = rotate_ev_opportunities_file(data_path)
     output_path = data_path / EV_OUTPUT_FILENAME
     effective_previous_run_id = previous_run_id or prior_run_id
@@ -318,38 +309,28 @@ def run_ev_scan(
         with output_path.open("w", encoding="utf-8") as file:
             json.dump(payload, file, indent=4)
 
-    diff = None
+    run_diff = None
     if previous_rows:
-        diff = compute_run_diff(previous_rows, opportunities)
-        write_run_diff_json(diff, data_path / EV_DIFF_FILENAME)
+        run_diff = compute_run_diff(previous_rows, opportunities)
+        write_run_diff_json(run_diff, data_path / EV_DIFF_FILENAME)
 
     if not opportunities:
         logger.warning(
             f"no plays on the board: {_empty_board_reason(len(betr_props), min_ev)} "
             f"-> {output_path}"
         )
-    else:
-        logger.success(
-            f"top={len(opportunities)} plus_ev={plus_ev_count} "
-            f"(min_ev={min_ev}, top_n={top_n}) -> {output_path}"
-        )
-        logger.info(
-            "ranked plays:\n"
-            + format_ev_opportunities_table(opportunities, color_ev=True)
-        )
-    if diff is not None:
-        summary = format_run_diff_summary(diff)
-        if summary:
-            logger.info(summary)
-
-    return opportunities
+    return EvScan(opportunities, run_diff, len(previous_rows))
 
 
 def main() -> None:
     """CLI entrypoint for EV comparison."""
     backend_root = Path(__file__).resolve().parent.parent
     os.chdir(backend_root)
-    run_ev_scan()
+    scan = run_ev_scan()
+    diff_block = format_run_diff_summary(scan.run_diff, previous_count=scan.previous_count)
+    for block in (format_ranked_plays(scan.opportunities, color=sys.stderr.isatty()), diff_block):
+        if block:
+            logger.info(block)
 
 
 if __name__ == "__main__":

@@ -98,8 +98,8 @@ def test_run_ev_scan_idempotent(tmp_path: Path) -> None:
     (tmp_path / "betr_normalized.json").write_text(json.dumps(betr_board), encoding="utf-8")
     (tmp_path / "dk_normalized.json").write_text(json.dumps(dk_board), encoding="utf-8")
 
-    rows1 = run_ev_scan(tmp_path, normalize_first=False)
-    rows2 = run_ev_scan(tmp_path, normalize_first=False)
+    rows1 = run_ev_scan(tmp_path, normalize_first=False).opportunities
+    rows2 = run_ev_scan(tmp_path, normalize_first=False).opportunities
 
     keys1 = [(r["player"], r["market"], r["line"], r["side"]) for r in rows1]
     keys2 = [(r["player"], r["market"], r["line"], r["side"]) for r in rows2]
@@ -183,7 +183,7 @@ def test_run_ev_scan_returns_empty_when_no_betr_props(tmp_path: Path) -> None:
     (tmp_path / "dk_normalized.json").write_text(
         json.dumps([_dk("x", "hits", 1.5)]), encoding="utf-8"
     )
-    result = run_ev_scan(tmp_path, normalize_first=False)
+    result = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert result == []
 
 
@@ -192,5 +192,5 @@ def test_run_ev_scan_returns_empty_when_no_sharp_props(tmp_path: Path) -> None:
     (tmp_path / "betr_normalized.json").write_text(
         json.dumps([_betr("x", "hits", 1.5)]), encoding="utf-8"
     )
-    result = run_ev_scan(tmp_path, normalize_first=False)
+    result = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert result == []

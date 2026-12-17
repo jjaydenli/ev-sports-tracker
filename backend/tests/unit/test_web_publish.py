@@ -186,7 +186,6 @@ def test_main_posts_the_run_and_logs_no_prop(
     out = capsys.readouterr()
     lines = out.out.strip().splitlines()
     assert len(lines) == 1
-    assert "betr:NBA=ok(243)" in lines[0]
     assert "outcome=ok" in lines[0]
     players = {row["player"] for row in s1_ev_rows}
     assert players

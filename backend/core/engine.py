@@ -476,6 +476,16 @@ def _betr_unmatched_reason(
     return None
 
 
+_REASON_COUNT_KEYS = {
+    "no_dk_market": "unmatched_betr_no_dk_market",
+    "no_exact_sharp_line": "unmatched_betr_no_exact_sharp_line",
+    "line_mismatch": "unmatched_betr_line_mismatch",
+    "no_dk_bracket_for_interp": "unmatched_betr_no_dk_bracket",
+    "flat_line_skipped": "unmatched_betr_flat_line_skipped",
+    "dk_missing_odds": "unmatched_betr_dk_missing_odds",
+}
+
+
 def compute_match_stats(
     betr_props: list[dict],
     draftkings_props: list[dict],
@@ -494,14 +504,6 @@ def compute_match_stats(
     }
 
     matched = 0
-    _REASON_COUNT_KEYS = {
-        "no_dk_market": "unmatched_betr_no_dk_market",
-        "no_exact_sharp_line": "unmatched_betr_no_exact_sharp_line",
-        "line_mismatch": "unmatched_betr_line_mismatch",
-        "no_dk_bracket_for_interp": "unmatched_betr_no_dk_bracket",
-        "flat_line_skipped": "unmatched_betr_flat_line_skipped",
-        "dk_missing_odds": "unmatched_betr_dk_missing_odds",
-    }
     counts = dict.fromkeys(_REASON_COUNT_KEYS.values(), 0)
 
     for betr_prop in betr_props:

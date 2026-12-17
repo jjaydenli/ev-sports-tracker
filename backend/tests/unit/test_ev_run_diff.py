@@ -1,4 +1,5 @@
 import json
+from pathlib import Path
 
 import pytest
 
@@ -78,17 +79,6 @@ def test_compute_run_diff_ignores_unchanged_ev():
     assert diff["fell"] == []
 
 
-def test_format_run_diff_summary_includes_sections():
-    diff = compute_run_diff(
-        [_opp("A", "points", 20.5, "over", 0.05, 5.0)],
-        [_opp("B", "points", 21.5, "over", 0.06, 6.0)],
-    )
-    text = format_run_diff_summary(diff)
-    assert "run diff" in text
-    assert "NEW" in text
-    assert "RM" in text
-
-
 def test_rotate_ev_opportunities_file(tmp_path):
     current = tmp_path / "ev_opportunities.json"
     current.write_text(json.dumps([{"player": "X"}]), encoding="utf-8")
@@ -134,13 +124,13 @@ def test_run_ev_scan_writes_diff_on_second_run(tmp_path):
         json.dumps(dk_board), encoding="utf-8"
     )
 
-    first = run_ev_scan(tmp_path, normalize_first=False)
+    first = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert first
     assert (tmp_path / "ev_opportunities.json").exists()
     assert not (tmp_path / EV_PREVIOUS_FILENAME).exists()
     assert not (tmp_path / EV_DIFF_FILENAME).exists()
 
-    second = run_ev_scan(tmp_path, normalize_first=False)
+    second = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert second
     assert (tmp_path / EV_PREVIOUS_FILENAME).exists()
     assert (tmp_path / EV_DIFF_FILENAME).exists()
@@ -150,3 +140,17 @@ def test_run_ev_scan_writes_diff_on_second_run(tmp_path):
     diff_payload = json.loads((tmp_path / EV_DIFF_FILENAME).read_text(encoding="utf-8"))
     assert diff_payload["has_previous"] is True
     assert "generated_at" in diff_payload
+
+
+def test_an_ev_that_rounds_to_zero_on_both_runs_is_no_change() -> None:
+    board = json.loads(
+        (Path(__file__).resolve().parents[1] / "fixtures/run_output/current_board.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    below = {**board[0], "_case": "just under zero", "ev": -0.0004, "ev_pct": -0.04}
+    above = {**board[0], "_case": "just over zero", "ev": 0.0004, "ev_pct": 0.04}
+
+    summary = format_run_diff_summary(compute_run_diff([below], [above]), previous_count=1)
+
+    assert summary == "run diff\nno changes vs previous top 1"

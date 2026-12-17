@@ -1,0 +1,35 @@
+[
+  {
+    "label": "betr auth",
+    "seconds": 0.21
+  },
+  {
+    "label": "scrape MLB",
+    "seconds": 0.84,
+    "_case": "league with every source empty (off-season)",
+    "sources": {
+        "betr": 0.6,
+        "dk": 0.8,
+        "fd": 0.5,
+        "espn": 0.7
+      }
+  },
+  {
+    "label": "scrape NBA",
+    "seconds": 22.9,
+    "sources": {
+        "betr": 3.1,
+        "dk": 22.9,
+        "fd": 8.4,
+        "espn": 5.0
+      }
+  },
+  {
+    "label": "normalize",
+    "seconds": 0.93
+  },
+  {
+    "label": "match and price",
+    "seconds": 1.62
+  }
+]

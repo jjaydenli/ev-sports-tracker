@@ -68,7 +68,7 @@ refresh firing close together).
 
 ### `core/pipeline_runner.py`
 - `run_refresh` acquires `pipeline_run_lock(data_path)` for the duration of the run via an
-  `ExitStack`, released in the existing `finally` alongside `timer.log_summary()`.
+  `ExitStack`, released in the existing `finally` after the closing output.
 
 ## Test plan
 

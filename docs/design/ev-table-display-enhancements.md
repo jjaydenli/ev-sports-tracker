@@ -32,7 +32,7 @@ band — tier boundaries are denser on the low-positive end so the best plays st
    - A group is "clustered" only when it has ≥2 **distinct players**.
    - Within a clustered group, for each distinct player, mark **only their single highest-`ev` row**
      (raw `ev`, not rounded `ev_pct`; ties break to first in the EV-sorted input list).
-   - Glyph `▌` on marked rows, blank otherwise. EV rank ordering is never re-sorted to cluster teams.
+   - Glyph `▊▎` on marked rows, blank otherwise. EV rank ordering is never re-sorted to cluster teams.
 
 3. **EV-magnitude coloring on the EV% cell only.** Enabled via `color_ev=True` on
    `format_ev_opportunities_table` / `format_ev_opportunity_row` (on for `./ev` and `./loop`).
@@ -60,7 +60,7 @@ band — tier boundaries are denser on the low-positive end so the best plays st
      EV falls; red tiers and all boundaries are unchanged.
    - **`Grp` renamed to `Stack`.** The column marks same-team parlay stacks, not generic
      grouping; width increased from 3 to 5 so the header is not ellipsized.
-   - **Per-cluster marker coloring.** The `▌` glyph is tinted from a
+   - **Per-cluster marker coloring.** The `▊▎` glyph is tinted from a
      six-color bank `[33, 208, 51, 201, 99, 30]` assigned in first-appearance order down
      the board (cycling if clusters exceed the bank). Keyed on `(league, team)` like the
      marker itself. The Stack cell is exempt from bold-yellow "new row" highlight so team

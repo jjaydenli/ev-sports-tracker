@@ -1,8 +1,12 @@
+import asyncio
 import io
 import json
+import os
 import re
+import shutil
 import sys
 import threading
+import time
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
@@ -605,35 +609,165 @@ def test_run_refresh_saves_every_completed_board_even_an_empty_one(
     assert {name: (saved / name).read_bytes() for name in names} == second
 
 
-def _log_through_cli_format(monkeypatch, level: str | None) -> str:
-    if level is None:
-        monkeypatch.delenv("LOGURU_LEVEL", raising=False)
-    else:
-        monkeypatch.setenv("LOGURU_LEVEL", level)
+def _write_priced_boards(tmp_path, players: list[str], *, dk_over: int = -140) -> None:
+    def prop(book: str, player: str, over: int, under: int) -> dict:
+        return {"sportsbook": book, "player": player, "market": "points", "line": 20.5,
+                "over_odds": over, "under_odds": under, "event_start": "2026-06-19T23:00:00.000Z"}
+
+    save_wrapped_board(tmp_path / BETR_NORMALIZED, run_id="test-run",
+                       props=[prop("Betr", player, -120, -120) for player in players])
+    save_wrapped_board(tmp_path / DK_NORMALIZED, run_id="test-run",
+                       props=[prop("DraftKings", player, dk_over, 120) for player in players])
+
+
+class _Tty(io.StringIO):
+    def isatty(self) -> bool:
+        return True
+
+
+def _cli_run_output(monkeypatch, tmp_path) -> list[str]:
+    monkeypatch.delenv("LOGURU_LEVEL", raising=False)
+    _write_priced_boards(tmp_path, ["Test Player"])
+    run_refresh(data_dir=tmp_path, skip_scrape=True)
+    _write_priced_boards(tmp_path, ["Test Player", "New Player"], dk_over=-160)
+
+    out = io.StringIO()
+    monkeypatch.setattr(sys, "stderr", out)
+    cli_sink = configure_logging(out)
+    try:
+        code = run_refresh(data_dir=tmp_path, skip_scrape=True, timing=True, cli_sink=cli_sink)
+    finally:
+        logger.remove()
+        logger.add(sys.__stderr__)
+
+    assert code == 0
+    return out.getvalue().splitlines()
+
+
+_BLOCK_HEADINGS = tuple(
+    f"──── {name} ────" for name in ("RUN DIFF", "TIMING", "REFRESH SUMMARY", "RANKED PLAYS", "BOARD")
+)
+
+
+def test_cli_run_prints_blocks_apart_in_order_and_ends_on_the_board(monkeypatch, tmp_path):
+    lines = _cli_run_output(monkeypatch, tmp_path)
+
+    at = [lines.index(heading) for heading in _BLOCK_HEADINGS]
+    assert lines[0] == "──── RUN ────" and lines[1].startswith("[1/2] ")
+    assert at == sorted(at), "\n".join(lines)
+    assert all(lines[i - 1] == "" for i in at), "each block opens after one blank line"
+    assert lines[-1].startswith("2 rows · ")
+
+
+_SCRAPE_SECONDS = {"betr": 3.1, "dk": 22.9, "fd": 5.0, "espn": 8.4}
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_timing_lists_each_source_beside_its_league_dfs_first_in_configured_order(
+    mock_preflight, mock_scrape, monkeypatch, tmp_path
+):
+    clock = [0.0]
+    monkeypatch.setattr(time, "perf_counter", lambda: clock[0])
+
+    async def timed_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        clock[0] += _SCRAPE_SECONDS[source]
+        return _ok_result(source, league, 2)
+
+    mock_scrape.side_effect = timed_scrape
+    records: list = []
+    sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
+    try:
+        assert run_refresh(data_dir=tmp_path, leagues=("NBA",), timing=True) == 0
+    finally:
+        logger.remove(sink_id)
+
+    timing = next(r["message"] for r in records if "TIMING" in r["message"]).splitlines()
+    scrape = next(line for line in timing if line.lstrip().startswith("scrape NBA"))
+    assert scrape.endswith("  Betr  3.1s │ DraftKings 22.9s · FanDuel  5.0s · ESPN BET  8.4s")
+    assert [line for line in timing if "Betr  3.1s" in line] == [scrape]
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_a_running_scrape_shows_which_sources_are_still_out(
+    mock_preflight, mock_scrape, monkeypatch, tmp_path
+):
+    monkeypatch.delenv("LOGURU_LEVEL", raising=False)
+    out = _Tty()
+    waiting = re.compile(
+        r"scrape NBA  . +\d+\.\ds  Betr +\d+\.\ds │ DraftKings     … · FanDuel +\d+\.\ds · ESPN BET +\d+\.\ds"
+    )
+    seen: list[bool] = []
+
+    async def scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if source == "dk":
+            deadline = time.monotonic() + 5
+            while not waiting.search(out.getvalue()) and time.monotonic() < deadline:
+                await asyncio.sleep(0.02)
+            seen.append(bool(waiting.search(out.getvalue())))
+        return _ok_result(source, league, 2)
+
+    mock_scrape.side_effect = scrape
+    monkeypatch.setattr(shutil, "get_terminal_size", lambda: os.terminal_size((200, 24)))
+    cli_sink = configure_logging(out)
+    try:
+        run_refresh(data_dir=tmp_path, leagues=("NBA",), scrape_only=True, cli_sink=cli_sink)
+    finally:
+        logger.remove()
+        logger.add(sys.__stderr__)
+
+    assert re.search(
+        r"\r\033\[2K\[1/2\] scrape NBA +\d+\.\ds  "
+        r"Betr +\d+\.\ds │ DraftKings +\d+\.\ds · FanDuel +\d+\.\ds · ESPN BET +\d+\.\ds\n",
+        out.getvalue(),
+    )
+
+    assert seen == [True], out.getvalue()
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_progress_counts_every_step(mock_preflight, mock_scrape, tmp_path):
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        return _ok_result(source, league, 2)
+
+    mock_scrape.side_effect = fake_scrape
+
+    records: list = []
+    sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
+    try:
+        code = run_refresh(data_dir=tmp_path, leagues=("NBA", "MLB"))
+    finally:
+        logger.remove(sink_id)
+
+    assert code == 0
+    steps = [r["message"] for r in records if r["message"].startswith("[")]
+    assert steps == [
+        "[1/4] scrape NBA",
+        "[2/4] scrape MLB",
+        "[3/4] normalize",
+        "[4/4] match and price",
+    ]
+
+
+def test_cli_prints_progress_bare_and_the_live_board_echoes_every_problem_line(monkeypatch):
+    monkeypatch.delenv("LOGURU_LEVEL", raising=False)
     out = io.StringIO()
     configure_logging(out)
     try:
         logger.debug("normalize dk: 1,315 rows")
         logger.info("[1/4] scrape NBA")
         logger.warning("dk:NBA failed: blocked")
+        logger.error("betr auth failed: expired")
     finally:
         logger.remove()
-        logger.add(sys.stderr)
-    return out.getvalue()
+        logger.add(sys.__stderr__)
+    problems = ["WARNING  dk:NBA failed: blocked", "ERROR    betr auth failed: expired"]
+    lines = out.getvalue().splitlines()
+    assert lines == ["[1/4] scrape NBA", *problems]
 
-
-def test_cli_lines_are_level_then_message_at_info_by_default(monkeypatch):
-    assert _log_through_cli_format(monkeypatch, None) == (
-        "INFO     [1/4] scrape NBA\nWARNING  dk:NBA failed: blocked\n"
-    )
-    assert "normalize dk" in _log_through_cli_format(monkeypatch, "DEBUG")
-
-
-def test_cli_warnings_match_the_live_board_echo(monkeypatch):
     workflow = Path(__file__).resolve().parents[3] / ".github/workflows/live-board.yml"
     grep_line = next(line for line in workflow.read_text().splitlines() if "grep -E" in line)
     pattern = re.compile(grep_line.split("'")[1])
-
-    echoed = [line for line in _log_through_cli_format(monkeypatch, None).splitlines() if pattern.search(line)]
-
-    assert echoed == ["WARNING  dk:NBA failed: blocked"]
+    assert [line for line in lines if pattern.search(line)] == problems

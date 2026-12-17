@@ -38,7 +38,7 @@ def test_run_ev_scan_writes_opportunities(tmp_path):
     )
     (tmp_path / "dk_normalized.json").write_text(json.dumps(dk_board), encoding="utf-8")
 
-    opportunities = run_ev_scan(tmp_path, normalize_first=False)
+    opportunities = run_ev_scan(tmp_path, normalize_first=False).opportunities
 
     assert opportunities
     assert (tmp_path / "ev_opportunities.json").exists()
@@ -81,7 +81,7 @@ def test_run_ev_scan_empty_board_says_why(tmp_path, dk_player, min_ev, expected_
     records: list = []
     sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
     try:
-        opportunities = run_ev_scan(tmp_path, normalize_first=False, min_ev=min_ev)
+        opportunities = run_ev_scan(tmp_path, normalize_first=False, min_ev=min_ev).opportunities
     finally:
         logger.remove(sink_id)
 

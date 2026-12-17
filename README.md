@@ -99,8 +99,8 @@ Runs all configured leagues (NBA, MLB, WNBA): parallel scrape → normalize → 
 ./ev --top-n all                # every ranked row (the live board adds --books dk,fd,espn)
 ./ev --scrape-only              # scrape + normalize, skip EV
 ./ev --live-only --nba          # in-progress games only (skips pregame)
-./ev --timing                   # wall-clock summary per pipeline stage
-LOGURU_LEVEL=DEBUG ./ev         # per-source detail
+./ev --timing                   # wall-clock time per league scrape
+LOGURU_LEVEL=DEBUG ./ev         # per-source detail (default: steps, table, summary)
 ```
 
 Platform-specific API notes: [`docs/betting_odds/`](docs/betting_odds/)

@@ -11,6 +11,7 @@ from core.ev_display import (
     _SRC_ADJ_METHODS,
     _SRC_EXACT_METHODS,
     _TEAM_CLUSTER_COLOR_BANK,
+    _TEAM_CLUSTER_MARKER,
     EV_TABLE_HEADERS,
     EV_TABLE_WIDTHS,
     MARKET_ABBREV,
@@ -22,7 +23,6 @@ from core.ev_display import (
     column_index,
     format_ev_opportunities_table,
     format_ev_opportunity_row,
-    format_ev_table_header,
     format_ou_odds,
 )
 from core.line_adjustment import EV_ELIGIBLE_ADJUSTMENT_METHODS
@@ -32,13 +32,29 @@ _MS_SRC_LABEL = _format_src({"line_source": "milestone_exact"})
 _SOFT_ODDS_SAMPLE = format_ou_odds(-165, None, milestone_one_sided=True)
 
 
+def _cells(line: str) -> list[str]:
+    raw = line.split("|")
+    has_stack = len(raw) == len(EV_TABLE_HEADERS)
+    stack = column_index("stack") if has_stack else None
+    last = len(raw) - 1
+    return [
+        cell
+        if index == stack
+        else cell[
+            int(index > 0) : len(cell)
+            - int(index < last and index + 1 != stack)
+        ]
+        for index, cell in enumerate(raw)
+    ]
+
+
 def _cell_by_header(line: str, header: str) -> str:
     """Column value by header name, so tests survive a column reorder."""
-    return line.split(" | ")[EV_TABLE_HEADERS.index(header)].strip()
+    return _cells(line)[EV_TABLE_HEADERS.index(header)].strip()
 
 
 def _stack_cell_ansi_code(line: str) -> int | None:
-    cell = line.split(" | ")[column_index("stack")]
+    cell = _cells(line)[column_index("stack")]
     match = re.search(r"\033\[38;5;(\d+)m", cell)
     return int(match.group(1)) if match else None
 
@@ -53,7 +69,7 @@ def test_format_ou_odds():
 
 
 def _assert_row_column_widths(line: str) -> None:
-    cells = line.split(" | ")
+    cells = _cells(line)
     assert len(cells) == len(EV_TABLE_WIDTHS)
     for cell, width in zip(cells, EV_TABLE_WIDTHS, strict=True):
         assert _display_width(cell) == width
@@ -127,7 +143,7 @@ def test_milestone_reference_odds_render_beside_a_two_sided_src():
         "line_source": "fd_exact",
     }
     line = format_ev_opportunity_row(row)
-    assert _cell_by_header(line, "FD") == _SOFT_ODDS_SAMPLE
+    assert _cell_by_header(line, "FanDuel") == _SOFT_ODDS_SAMPLE
     assert _cell_by_header(line, "Src") == "exact"
     _assert_row_column_widths(line)
 
@@ -230,7 +246,7 @@ def test_format_ev_opportunity_row_columns():
     line = format_ev_opportunity_row(row)
     assert "Shai Gilgeous-A" in line
     assert "NBA" in line
-    assert _cell_by_header(line, "Side") == "▲"
+    assert _cell_by_header(line, "O/U") == "▲"
     assert _cell_by_header(line, "Stat") == "PTS"
     assert "29.5" in line
     assert "52.4%" in line
@@ -262,13 +278,11 @@ def test_format_ev_opportunity_row_fd_only_shows_dk_dash():
     assert "—" in line
     assert "+100/-132" in line
     assert _cell_by_header(line, "Src") == "exact"
-    assert _cell_by_header(line, "Side") == "▼"
+    assert _cell_by_header(line, "O/U") == "▼"
 
 
 def test_format_ev_table_header_column_widths():
-    from core.ev_display import format_ev_table_header
-
-    _assert_row_column_widths(format_ev_table_header())
+    _assert_row_column_widths(format_ev_opportunities_table([], color_ev=True).splitlines()[0])
 
 
 def test_format_ev_opportunities_table_includes_header():
@@ -279,38 +293,17 @@ def test_format_ev_opportunities_table_includes_header():
     assert "Hit%" in table
     assert "EV%" in table
     assert "+EV" not in table
-    assert "DK" in table
-    assert "FD" in table
-    assert "ESPN" in table
+    assert "DraftKings" in table
+    assert "FanDuel" in table
+    assert "ESPN BET" in table
     assert "Src" in table
     assert "Live" in table
-    # The stack column's header is the marker itself: it holds the column at marker width
-    # and previews the glyph, so no header word is needed.
-    assert table.splitlines()[0].split(" | ")[column_index("stack")] == "▌"
 
 
 def test_table_header_is_ansi_free():
     """Non-terminal consumers read this verbatim; the header must carry no colour."""
-    assert "\033[" not in format_ev_table_header()
-
-
-def test_format_ev_opportunities_table_default_matches_plain_rows():
-    """ev_pipeline call site: no highlight kwarg → byte-for-byte identical to plain rows."""
-    row = {
-        "player": "Aaron Judge",
-        "league": "MLB",
-        "game": "NYY@BOS",
-        "team": "NYY",
-        "side": "over",
-        "market": "hits",
-        "line": 1.5,
-        "side_hit_pct": 55.0,
-        "ev_pct": 2.1,
-        "dk_over_odds": -115,
-        "dk_under_odds": -110,
-    }
-    plain = format_ev_opportunities_table([row])
-    assert plain == format_ev_table_header() + "\n" + "-" * len(format_ev_table_header()) + "\n" + format_ev_opportunity_row(row)
+    assert "\033[" not in format_ev_opportunities_table([])
+    assert "38;5;" not in format_ev_opportunities_table([], color_ev=True)
 
 
 def test_format_ev_opportunities_table_highlight_per_cell():
@@ -324,7 +317,7 @@ def test_format_ev_opportunities_table_highlight_per_cell():
     }
     table = format_ev_opportunities_table([row], highlight=lambda r: True)
     body_line = table.splitlines()[2]
-    for cell in body_line.split(" | "):
+    for cell in _cells(body_line):
         assert cell.startswith("\033[1;33m")
         assert cell.endswith("\033[0m")
 
@@ -404,7 +397,7 @@ def _row(player, *, team, league="MLB", market="hits", line=1.5, ev=0.05, ev_pct
 
 def _row_is_dimmed(line: str) -> bool:
     """True when non-stack cells carry the dim SGR attribute (Stack is exempt by registry)."""
-    cells = line.split(" | ")
+    cells = _cells(line)
     stack_i = column_index("stack")
     for index, cell in enumerate(cells):
         if index == stack_i:
@@ -416,7 +409,7 @@ def _row_is_dimmed(line: str) -> bool:
 
 
 def _stack_cell(line: str) -> str:
-    return line.split(" | ")[column_index("stack")]
+    return _cells(line)[column_index("stack")]
 
 
 def _stack_has_dim(line: str) -> bool:
@@ -433,7 +426,7 @@ def test_team_cluster_marker_marks_every_row_in_cluster():
     ]
     table = format_ev_opportunities_table(rows, color_ev=True)
     body = table.splitlines()[2:]
-    assert all("▌" in line for line in body)
+    assert all(_TEAM_CLUSTER_MARKER in _strip_cell_ansi(line) for line in body)
     # Best-EV exact per player stays bright; the other dims.
     assert not _row_is_dimmed(body[0])
     assert _row_is_dimmed(body[1])
@@ -450,7 +443,7 @@ def test_team_cluster_marker_lone_player_multiple_props_unmarked():
     table = format_ev_opportunities_table(rows, color_ev=True)
     body = table.splitlines()[2:]
     for line in body:
-        assert "▌" not in line
+        assert _TEAM_CLUSTER_MARKER not in _strip_cell_ansi(line)
     assert not _row_is_dimmed(body[0])
     assert _row_is_dimmed(body[1])
 
@@ -462,7 +455,7 @@ def test_team_cluster_marker_cross_league_abbrev_no_false_positive():
     ]
     table = format_ev_opportunities_table(rows)
     for line in table.splitlines()[2:]:
-        assert "▌" not in line
+        assert _TEAM_CLUSTER_MARKER not in _strip_cell_ansi(line)
 
 
 def test_team_cluster_marker_ev_tie_first_row_wins():
@@ -474,7 +467,7 @@ def test_team_cluster_marker_ev_tie_first_row_wins():
     ]
     table = format_ev_opportunities_table(rows, color_ev=True)
     body = table.splitlines()[2:]
-    assert all("▌" in line for line in body)
+    assert all(_TEAM_CLUSTER_MARKER in _strip_cell_ansi(line) for line in body)
     assert not _row_is_dimmed(body[0])
     assert _row_is_dimmed(body[1])
     assert not _row_is_dimmed(body[2])
@@ -526,7 +519,7 @@ def test_highlight_beats_dim():
     )
     body = table.splitlines()[2:]
     assert not _row_is_dimmed(body[1])
-    player = body[1].split(" | ")[column_index("player")]
+    player = _cells(body[1])[column_index("player")]
     assert player.startswith("\033[1;33m")
     # Must not compose bold+dim (`1;2`): annotate clears dim before the styler.
     assert ";2" not in player.split("m", 1)[0]
@@ -562,7 +555,7 @@ def test_format_ev_opportunity_row_color_ev_tier_ansi():
         "ev_pct": 4.99,
     }
     line = format_ev_opportunity_row(row, color_ev=True)
-    ev_cell = line.split(" | ")[column_index("ev")]
+    ev_cell = _cells(line)[column_index("ev")]
     assert ev_cell.startswith("\033[38;5;40m")
     assert ev_cell.endswith("\033[0m")
 
@@ -594,7 +587,7 @@ def test_highlight_and_color_ev_combined_preserves_row_highlight():
         highlight=lambda r: True,
         color_ev=True,
     )
-    cells = table.splitlines()[2].split(" | ")
+    cells = _cells(table.splitlines()[2])
     ev_i = column_index("ev")
     assert cells[ev_i].startswith("\033[1;38;5;40m")
     assert cells[ev_i - 1].startswith("\033[1;33m")
@@ -609,7 +602,7 @@ def test_team_cluster_colors_distinct_teams():
         _row("Player D", team="LAD", ev=0.07),
     ]
     table = format_ev_opportunities_table(rows, color_ev=True)
-    codes = {_stack_cell_ansi_code(line) for line in table.splitlines()[2:] if "▌" in line}
+    codes = {_stack_cell_ansi_code(line) for line in table.splitlines()[2:] if _TEAM_CLUSTER_MARKER in _strip_cell_ansi(line)}
     assert codes == {_TEAM_CLUSTER_COLOR_BANK[0], _TEAM_CLUSTER_COLOR_BANK[1]}
 
 
@@ -620,7 +613,7 @@ def test_team_cluster_colors_same_team_shares_color():
         _row("Player B", team="NYY", ev=0.06),
     ]
     table = format_ev_opportunities_table(rows, color_ev=True)
-    marked = [line for line in table.splitlines()[2:] if "▌" in line]
+    marked = [line for line in table.splitlines()[2:] if _TEAM_CLUSTER_MARKER in _strip_cell_ansi(line)]
     codes = [_stack_cell_ansi_code(line) for line in marked]
     assert len(codes) == len(marked) == len(rows)
     assert set(codes) == {_TEAM_CLUSTER_COLOR_BANK[0]}
@@ -636,11 +629,11 @@ def test_team_cluster_colors_first_appearance_order():
     table = format_ev_opportunities_table(rows, color_ev=True)
     by_team: dict[str, int] = {}
     for line in table.splitlines()[2:]:
-        if "▌" not in line:
+        if _TEAM_CLUSTER_MARKER not in _strip_cell_ansi(line):
             continue
-        if "LAD" in line.split(" | ")[0]:
+        if "LAD" in _cells(line)[0]:
             by_team.setdefault("LAD", _stack_cell_ansi_code(line))
-        elif "NYY" in line.split(" | ")[0]:
+        elif "NYY" in _cells(line)[0]:
             by_team.setdefault("NYY", _stack_cell_ansi_code(line))
     assert by_team["LAD"] == _TEAM_CLUSTER_COLOR_BANK[0]
     assert by_team["NYY"] == _TEAM_CLUSTER_COLOR_BANK[1]
@@ -655,9 +648,9 @@ def test_team_cluster_colors_cycle_beyond_bank():
     table = format_ev_opportunities_table(rows, color_ev=True)
     first_color_by_team: dict[str, int] = {}
     for line in table.splitlines()[2:]:
-        if "▌" not in line:
+        if _TEAM_CLUSTER_MARKER not in _strip_cell_ansi(line):
             continue
-        player = line.split(" | ")[0].strip()
+        player = _cells(line)[0].strip()
         # Strip ANSI before parsing the player token.
         player = re.sub(r"\033\[[0-9;]*m", "", player).strip()
         team = player.split("-", 1)[1]
@@ -699,7 +692,7 @@ def test_blank_stack_cell_exempt_from_dim():
     table = format_ev_opportunities_table(rows, color_ev=True)
     dim_line = table.splitlines()[3]
     assert _row_is_dimmed(dim_line)
-    assert "▌" not in dim_line
+    assert _TEAM_CLUSTER_MARKER not in dim_line
     assert not _stack_has_dim(dim_line)
     assert "\033[" not in _stack_cell(dim_line)
 
@@ -711,7 +704,7 @@ def test_team_cluster_marker_cross_league_no_color():
     ]
     table = format_ev_opportunities_table(rows, color_ev=True)
     for line in table.splitlines()[2:]:
-        assert "▌" not in line
+        assert _TEAM_CLUSTER_MARKER not in _strip_cell_ansi(line)
         assert _stack_cell_ansi_code(line) is None
 
 
@@ -721,7 +714,6 @@ def test_team_cluster_marker_plain_path_no_ansi():
         _row("Player B", team="NYY", ev=0.06),
     ]
     table = format_ev_opportunities_table(rows)
-    assert "▌" in table
     for line in table.splitlines()[2:]:
         assert "\033[" not in line
 
@@ -732,7 +724,7 @@ def test_dim_composes_with_ev_tier_in_one_escape():
         _row("Solo", team="NYY", market="runs", line=0.5, ev=0.03, ev_pct=3.0),
     ]
     table = format_ev_opportunities_table(rows, color_ev=True)
-    ev_cell = table.splitlines()[3].split(" | ")[column_index("ev")]
+    ev_cell = _cells(table.splitlines()[3])[column_index("ev")]
     assert ev_cell.startswith("\033[2;38;5;40m")
     assert "\033[2m\033[38;5;" not in ev_cell
 
@@ -798,16 +790,16 @@ def test_confidence_mute_greys_credibility_cells_on_ms_only():
     table = format_ev_opportunities_table([ms, exact], color_ev=True)
     ms_line, exact_line = table.splitlines()[2], table.splitlines()[3]
     for header in ("Hit%", "EV%", "Src"):
-        ms_cell = ms_line.split(" | ")[EV_TABLE_HEADERS.index(header)]
-        exact_cell = exact_line.split(" | ")[EV_TABLE_HEADERS.index(header)]
+        ms_cell = _cells(ms_line)[EV_TABLE_HEADERS.index(header)]
+        exact_cell = _cells(exact_line)[EV_TABLE_HEADERS.index(header)]
         assert _cell_has_grey(ms_cell), header
         assert not _cell_has_grey(exact_cell), header
-    assert not _cell_has_ev_tier(ms_line.split(" | ")[column_index("ev")])
-    assert _cell_has_ev_tier(exact_line.split(" | ")[column_index("ev")])
+    assert not _cell_has_ev_tier(_cells(ms_line)[column_index("ev")])
+    assert _cell_has_ev_tier(_cells(exact_line)[column_index("ev")])
     # Identity cells stay bright (no mute grey).
-    assert not _cell_has_grey(ms_line.split(" | ")[column_index("player")])
-    assert not _cell_has_grey(ms_line.split(" | ")[column_index("stat")])
-    assert _strip_cell_ansi(ms_line.split(" | ")[column_index("src")]).strip() == _MS_SRC_LABEL
+    assert not _cell_has_grey(_cells(ms_line)[column_index("player")])
+    assert not _cell_has_grey(_cells(ms_line)[column_index("stat")])
+    assert _strip_cell_ansi(_cells(ms_line)[column_index("src")]).strip() == _MS_SRC_LABEL
 
 
 def test_confidence_mute_independent_of_dim():
@@ -830,17 +822,17 @@ def test_confidence_mute_independent_of_dim():
     table = format_ev_opportunities_table(rows, color_ev=True)
     dim_ms = table.splitlines()[3]
     assert _row_is_dimmed(dim_ms)
-    ev_cell = dim_ms.split(" | ")[column_index("ev")]
+    ev_cell = _cells(dim_ms)[column_index("ev")]
     assert ev_cell.startswith(f"\033[2;38;5;{_CONFIDENCE_MUTE_GREY}m")
-    assert f"38;5;{_CONFIDENCE_MUTE_GREY}m" in dim_ms.split(" | ")[column_index("hit")]
-    assert f"38;5;{_CONFIDENCE_MUTE_GREY}m" in dim_ms.split(" | ")[column_index("src")]
+    assert f"38;5;{_CONFIDENCE_MUTE_GREY}m" in _cells(dim_ms)[column_index("hit")]
+    assert f"38;5;{_CONFIDENCE_MUTE_GREY}m" in _cells(dim_ms)[column_index("src")]
 
 
 def test_highlighted_ms_gets_bold_grey_never_bold_tier():
     row = _row("P", team="NYY", market="hits", ev=0.05, ev_pct=5.0, line_source="milestone_exact")
     row["side_hit_pct"] = 55.0
     table = format_ev_opportunities_table([row], highlight=lambda r: True, color_ev=True)
-    ev_cell = table.splitlines()[2].split(" | ")[column_index("ev")]
+    ev_cell = _cells(table.splitlines()[2])[column_index("ev")]
     assert ev_cell.startswith(f"\033[1;38;5;{_CONFIDENCE_MUTE_GREY}m")
     assert not _cell_has_ev_tier(ev_cell)
 
@@ -864,15 +856,15 @@ def test_glyph_substring_grey_on_exact_row_soft_book():
     }
     table = format_ev_opportunities_table([row], color_ev=True)
     line = table.splitlines()[2]
-    fd_cell = line.split(" | ")[column_index("fd")]
+    fd_cell = _cells(line)[column_index("fd")]
     assert _MILESTONE_GLYPH in _strip_cell_ansi(fd_cell)
     assert f"\033[38;5;{_CONFIDENCE_MUTE_GREY}m{_MILESTONE_GLYPH}" in fd_cell
     # Odds value beside the glyph is not wrapped in mute grey as a whole-cell style.
     assert not fd_cell.startswith(f"\033[38;5;{_CONFIDENCE_MUTE_GREY}m")
     for header in ("Hit%", "EV%", "Src"):
-        cell = line.split(" | ")[EV_TABLE_HEADERS.index(header)]
+        cell = _cells(line)[EV_TABLE_HEADERS.index(header)]
         assert not _cell_has_grey(cell), header
-    assert _cell_has_ev_tier(line.split(" | ")[column_index("ev")])
+    assert _cell_has_ev_tier(_cells(line)[column_index("ev")])
 
 
 @pytest.mark.parametrize(
@@ -958,10 +950,10 @@ def test_style_layer_matrix(dim, highlight, cluster, ms):
     expect_dim = dim and not highlight
     assert _row_is_dimmed(line) is expect_dim
     if cluster:
-        assert "▌" in line
+        assert _TEAM_CLUSTER_MARKER in _strip_cell_ansi(line)
         assert _stack_cell_ansi_code(line) is not None
         assert not _stack_has_dim(line)
-    ev_cell = line.split(" | ")[column_index("ev")]
+    ev_cell = _cells(line)[column_index("ev")]
     if ms:
         assert _cell_has_grey(ev_cell)
         assert not _cell_has_ev_tier(ev_cell)

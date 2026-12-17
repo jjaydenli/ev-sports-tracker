@@ -4,14 +4,19 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import itertools
 import os
+import shutil
 import sys
+import threading
 import time
 import uuid
 import warnings
-from contextlib import ExitStack
+from collections.abc import Callable, Iterator
+from contextlib import ExitStack, contextmanager
+from functools import partial
 from pathlib import Path
-from typing import TextIO
+from typing import TYPE_CHECKING, TextIO
 
 from loguru import logger
 
@@ -19,14 +24,18 @@ from config.pipeline_sources import (
     BOOK_SOURCES,
     DFS_SOURCES,
     PIPELINE_LEAGUES,
+    SOURCE_LABELS,
     parse_csv_sources,
     parse_leagues,
 )
+from core.ev_display import format_columns, format_ranked_plays
 from core.ev_pipeline import (
+    EvScan,
     load_comparison_inputs,
     persist_match_diagnostics,
     run_ev_scan,
 )
+from core.ev_run_diff import build_opportunity_row_id, format_run_diff_summary
 from core.pipeline_artifacts import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
@@ -45,7 +54,7 @@ from core.pipeline_artifacts import (
     write_scrape_coverage,
 )
 from core.pipeline_scrape import scrape_source_league
-from core.pipeline_timing import PipelineTimer
+from core.pipeline_timing import PipelineTimer, bar, format_source_times
 from core.scrape_result import ScrapeResult
 from parsers.normalize import (
     normalize_all,
@@ -57,6 +66,9 @@ from scrapers.dfs.betr.betr_auth import (
     ensure_betr_token,
     validate_betr_token_or_raise,
 )
+
+if TYPE_CHECKING:
+    from loguru import Record
 
 DEFAULT_DATA_DIR = "data/processed"
 
@@ -140,30 +152,21 @@ async def _scrape_league_sources(
     league: str,
     dfs_sources: tuple[str, ...],
     book_sources: tuple[str, ...],
-    timer: PipelineTimer,
+    seconds: dict[str, float | None],
     *,
     live_only: bool = False,
 ) -> list[ScrapeResult]:
     """Scrape all enabled sources for one league in parallel."""
-    labels: list[str] = []
-    coros = []
-    for source in (*dfs_sources, *book_sources):
-        labels.append(source)
-        coros.append(scrape_source_league(source, league, live_only=live_only))
 
-    if not coros:
-        return []
+    async def timed(source: str) -> ScrapeResult:
+        started = time.perf_counter()
+        result = await scrape_source_league(source, league, live_only=live_only)
+        seconds[source] = time.perf_counter() - started
+        return result
 
-    if timer.enabled:
-        wall_start = time.perf_counter()
-        results = await asyncio.gather(*coros)
-        timer.record(
-            f"scrape league {league} (parallel wall)",
-            time.perf_counter() - wall_start,
-        )
-    else:
-        results = await asyncio.gather(*coros)
-    return list(results)
+    return list(
+        await asyncio.gather(*(timed(source) for source in (*dfs_sources, *book_sources)))
+    )
 
 
 def _accumulate_results(
@@ -260,6 +263,97 @@ def _apply_deprecated_flags(args: argparse.Namespace) -> argparse.Namespace:
     return args
 
 
+def _format_book_table(stats: dict) -> list[str]:
+    books = [
+        (SOURCE_LABELS[book], f"{stats[f'{book}_player_markets']:,}", f"{stats[f'{book}_props']:,}")
+        for book in BOOK_SOURCES
+        if stats.get(f"{book}_props")
+    ]
+    rows = [("Sportsbook", "Props", "Lines"), *books]
+    name_width, props_width, lines_width = (max(map(len, column)) for column in zip(*rows, strict=True))
+    header, *body = [
+        f"{name:<{name_width}}  | {props:^{props_width}} | "
+        + (f"{lines:^{lines_width}}" if index == 0 else f"{lines:>{lines_width}}")
+        for index, (name, props, lines) in enumerate(rows)
+    ]
+    return [header, "-" * len(header), *body]
+
+
+def format_refresh_summary(stats: dict) -> str:
+    """The ``refresh summary`` block: DFS lines by outcome, then the sharp books."""
+    total = stats["betr_props"]
+    outcomes = [
+        (label, count)
+        for label, count in (
+            ("Priced", stats["matched_keys"]),
+            ("Unpriced", stats["unmatched_betr"]),
+        )
+        if count
+    ]
+    heading, *rows = format_columns(
+        [
+            (f"{SOURCE_LABELS['betr']} lines", f"{total:,}", ""),
+            *((label, f"{count:,}", f"{count / total:.0%}") for label, count in outcomes),
+        ],
+        "<>>",
+    )
+
+    return "\n".join(
+        [
+            "refresh summary",
+            heading,
+            *(f"{row}  {bar(count, total)}" for row, (_, count) in zip(rows, outcomes, strict=True)),
+            "",
+            *_format_book_table(stats),
+        ]
+    )
+
+
+def format_board_line(board: list[dict], *, elapsed: float, min_ev: float | None) -> str:
+    """The closing ``board`` block of ``./ev``: rows on the board, +EV count, run time."""
+    plus_ev = sum(1 for row in board if row.get("plus_ev"))
+    line = f"board\n{len(board):,} rows · {plus_ev:,} +EV · {elapsed:.1f}s"
+    if min_ev is not None:
+        line += f" · min EV {min_ev:.1%}"
+    return line
+
+
+def _rule_heading(block: str, *, color: bool) -> str:
+    name, newline, rest = block.partition("\n")
+    heading = f"──── {name.upper()} ────"
+    if color:
+        heading = f"\033[1m{heading}\033[0m"
+    return f"{heading}{newline}{rest}"
+
+
+def format_closing_output(
+    *,
+    stats: dict,
+    board: list[dict],
+    run_diff: dict | None,
+    previous_count: int,
+    timing: str,
+    elapsed: float,
+    min_ev: float | None,
+    color: bool,
+) -> list[str]:
+    """The messages ``./ev`` logs once a scan is done, in print order, the board line last."""
+    diff_block = format_run_diff_summary(run_diff, previous_count=previous_count)
+    new_ids = {row["id"] for row in run_diff["new"]} if run_diff and diff_block else set()
+    blocks = (
+        diff_block,
+        timing,
+        format_refresh_summary(stats),
+        format_ranked_plays(
+            board,
+            color=color,
+            is_new=lambda row: build_opportunity_row_id(row) in new_ids,
+        ),
+        format_board_line(board, elapsed=elapsed, min_ev=min_ev),
+    )
+    return [_rule_heading(block, color=color) for block in blocks if block]
+
+
 def run_refresh(
     *,
     data_dir: str | Path = DEFAULT_DATA_DIR,
@@ -274,13 +368,14 @@ def run_refresh(
     include_flat_lines: bool = False,
     timing: bool = False,
     live_only: bool = False,
+    cli_sink: _CliSink | None = None,
 ) -> int:
     """
     Run scrape → normalize → EV pipeline.
 
     Returns process exit code (0 success, 1 failure).
     """
-    timer = PipelineTimer() if timing else PipelineTimer.disabled()
+    timer = PipelineTimer()
     data_path = Path(data_dir)
     run_id = str(uuid.uuid4())
     dfs_sources, book_sources, league_list = _resolve_run_scope(
@@ -292,13 +387,47 @@ def run_refresh(
     full_run = _is_full_run(dfs_sources, book_sources, league_list)
     mode = "skip_scrape" if skip_scrape else ("scrape_only" if scrape_only else "full")
     unscraped: list[str] = []
+    step_numbers = itertools.count(1)
+    step_labels = [
+        *([] if skip_scrape else [f"scrape {league}" for league in league_list]),
+        "normalize saved boards" if skip_scrape else "normalize",
+        *([] if scrape_only else ["match and price"]),
+    ]
+    label_width = max(map(len, step_labels))
 
+    @contextmanager
+    def step(label: str, detail: Callable[[], str] | None = None) -> Iterator[None]:
+        number = next(step_numbers)
+        if number == 1:
+            logger.info(_rule_heading("run", color=color))
+        counter = f"[{number}/{len(step_labels)}]"
+        line = f"{counter} {label}"
+        padded = f"{counter} {label:<{label_width}}"
+        if cli_sink is None or not cli_sink.live_enabled:
+            logger.info(line)
+            with timer.stage(label, detail):
+                yield
+            return
+
+        started = time.perf_counter()
+        beside = detail or str
+
+        def render(frame: str) -> str:
+            return f"{padded}  {frame} {time.perf_counter() - started:5.1f}s  {beside()}".rstrip()
+
+        try:
+            with cli_sink.live(render), timer.stage(label, detail):
+                yield
+        finally:
+            logger.info(f"{padded}  {time.perf_counter() - started:7.1f}s  {beside()}".rstrip())
+
+    color = sys.stderr.isatty()
+    priced: tuple[dict, EvScan, float] | None = None
     lock_stack = ExitStack()
     lock_stack.enter_context(pipeline_run_lock(data_path))
     try:
         if skip_scrape:
-            logger.info("skipping scrape — normalizing from master boards on disk")
-            with timer.stage("normalize"):
+            with step("normalize saved boards"):
                 normalize_all(data_path)
         else:
             prior_ev_path = data_path / "ev_opportunities.json"
@@ -344,14 +473,15 @@ def run_refresh(
             coverage: dict[str, dict] = {}
 
             for league in league_list:
-                with timer.stage(f"scrape {league}"):
+                seconds: dict[str, float | None] = dict.fromkeys((*dfs_sources, *book_sources))
+                with step(f"scrape {league}", partial(format_source_times, seconds)):
                     try:
                         results = asyncio.run(
                             _scrape_league_sources(
                                 league,
                                 dfs_sources,
                                 book_sources,
-                                timer,
+                                seconds,
                                 live_only=live_only,
                             )
                         )
@@ -360,11 +490,11 @@ def run_refresh(
                         return 1
                     _accumulate_results(accumulators, results, coverage)
 
-            logger.info(f"scrape coverage: {format_coverage_summary(coverage)}")
+            logger.debug(f"scrape coverage: {format_coverage_summary(coverage)}")
             for key in failed_sources(coverage, dfs_sources + book_sources):
                 logger.warning(f"{key} failed: {coverage[key].get('error')}")
 
-            with timer.stage("normalize"):
+            with step("normalize"):
                 normalized_chunks: list[list[dict]] = []
                 for source in (*dfs_sources, *book_sources):
                     raw_props = accumulators[source]
@@ -432,7 +562,7 @@ def run_refresh(
             logger.error(f"no normalized boards in {data_path}; run scrape first")
             return 1
 
-        with timer.stage("load comparison inputs"):
+        with step("match and price"):
             expected_run_id = None if skip_scrape else run_id
             active_sources = (
                 None
@@ -444,17 +574,16 @@ def run_refresh(
                 expected_run_id=expected_run_id,
                 active_sources=active_sources,
             )
-        if not betr_props:
-            logger.error("missing betr normalized props for EV scan")
-            return 1
-        if not dk_props and not fd_props and not espn_props:
-            logger.error(
-                "missing sharp book normalized props for EV scan "
-                "(need dk, fd, and/or espn)"
-            )
-            return 1
+            if not betr_props:
+                logger.error("missing betr normalized props for EV scan")
+                return 1
+            if not dk_props and not fd_props and not espn_props:
+                logger.error(
+                    "missing sharp book normalized props for EV scan "
+                    "(need dk, fd, and/or espn)"
+                )
+                return 1
 
-        with timer.stage("match diagnostics"):
             stats = persist_match_diagnostics(
                 data_path,
                 betr_props,
@@ -463,8 +592,7 @@ def run_refresh(
                 espn_props=espn_props or None,
                 include_flat_lines=include_flat_lines,
             )
-        with timer.stage("ev scan"):
-            opportunities = run_ev_scan(
+            scan = run_ev_scan(
                 data_path,
                 normalize_first=False,
                 min_ev=min_ev,
@@ -473,27 +601,33 @@ def run_refresh(
                 expected_run_id=expected_run_id,
                 active_sources=active_sources,
             )
-        plus_ev_count = sum(1 for row in opportunities if row.get("plus_ev"))
-
-        logger.success(
-            "refresh summary: "
-            f"betr={stats['betr_props']} dk={stats['dk_props']} fd={stats.get('fd_props', 0)} "
-            f"espn={stats.get('espn_props', 0)} "
-            f"matched={stats['matched_keys']} ({stats['betr_match_rate_pct']}%) "
-            f"unmatched_betr={stats['unmatched_betr']} "
-            f"top={len(opportunities)} plus_ev={plus_ev_count} "
-            f"(min_ev={min_ev}, top_n={top_n}) run_id={run_id}"
-        )
+        priced = (stats, scan, timer.total_elapsed())
         if skip_scrape:
             return 0
-        if not opportunities and unscraped:
+        if not scan.opportunities and unscraped:
             logger.error(f"no rows and couldn't scrape: {', '.join(unscraped)}")
             (data_path / EV_OUTPUT_FILENAME).unlink(missing_ok=True)
             return 1
         save_last_good_board(data_path)
         return 0
     finally:
-        timer.log_summary()
+        timing_block = timer.format_summary(total=timer.total_elapsed()) if timing else ""
+        if priced:
+            stats, scan, elapsed = priced
+            messages = format_closing_output(
+                stats=stats,
+                board=scan.opportunities,
+                run_diff=scan.run_diff,
+                previous_count=scan.previous_count,
+                timing=timing_block,
+                elapsed=elapsed,
+                min_ev=min_ev,
+                color=color,
+            )
+        else:
+            messages = [_rule_heading(timing_block, color=color)] if timing_block else []
+        for message in messages:
+            logger.info(message)
         lock_stack.close()
 
 
@@ -624,7 +758,7 @@ def build_parser() -> argparse.ArgumentParser:
     advanced.add_argument(
         "--timing",
         action="store_true",
-        help="print wall-clock timing per pipeline stage",
+        help="print wall-clock timing per league scrape",
     )
     parser.add_argument("--betr-only", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--dk-only", action="store_true", help=argparse.SUPPRESS)
@@ -635,19 +769,78 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def configure_logging(sink: TextIO = sys.stderr) -> None:
-    """Log lines as ``LEVEL    message`` at ``LOGURU_LEVEL`` (default INFO)."""
+_WARNING_LEVEL_NO = logger.level("WARNING").no
+
+
+def _cli_format(record: Record) -> str:
+    if record["level"].no >= _WARNING_LEVEL_NO:
+        return "<level>{level: <8}</level> {message}\n{exception}"
+    if "\n" in record["message"]:
+        return "\n{message}\n{exception}"
+    return "{message}\n{exception}"
+
+
+_CLEAR_LINE = "\r\033[2K"
+_SPINNER = "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏"
+
+
+class _CliSink:
+    def __init__(self, stream: TextIO, *, live_enabled: bool) -> None:
+        self.stream = stream
+        self.live_enabled = live_enabled
+        self._lock = threading.Lock()
+        self._live = False
+
+    def write(self, message: str) -> None:
+        with self._lock:
+            if self._live:
+                self.stream.write(_CLEAR_LINE)
+            self.stream.write(message)
+
+    def flush(self) -> None:
+        self.stream.flush()
+
+    @contextmanager
+    def live(self, render: Callable[[str], str]) -> Iterator[None]:
+        """Redraw ``render(spinner_frame)`` on the bottom line until the block exits."""
+        stop = threading.Event()
+
+        def tick() -> None:
+            for frame in itertools.cycle(_SPINNER):
+                width = shutil.get_terminal_size().columns - 1
+                with self._lock:
+                    self.stream.write(f"{_CLEAR_LINE}{render(frame)[:width]}")
+                    self.stream.flush()
+                if stop.wait(0.1):
+                    return
+
+        ticker = threading.Thread(target=tick, daemon=True)
+        self._live = True
+        ticker.start()
+        try:
+            yield
+        finally:
+            stop.set()
+            ticker.join()
+            with self._lock:
+                self._live = False
+                self.stream.write(_CLEAR_LINE)
+
+
+def configure_logging(stream: TextIO = sys.stderr) -> _CliSink:
+    """At ``LOGURU_LEVEL`` (default INFO): ``LEVEL    message`` from WARNING up, else the
+    message alone, a multi-line block after one blank line."""
+    level = os.getenv("LOGURU_LEVEL", "INFO")
+    shows_info = logger.level(level).no <= logger.level("INFO").no
+    sink = _CliSink(stream, live_enabled=stream.isatty() and shows_info)
     logger.remove()
-    logger.add(
-        sink,
-        level=os.getenv("LOGURU_LEVEL", "INFO"),
-        format="<level>{level: <8}</level> {message}",
-    )
+    logger.add(sink, level=level, format=_cli_format)
+    return sink
 
 
 def main(argv: list[str] | None = None) -> None:
     """CLI entrypoint."""
-    configure_logging()
+    cli_sink = configure_logging()
     os.chdir(_backend_root())
     argv = normalize_league_flag_argv(argv)
     args = build_parser().parse_args(argv)
@@ -669,6 +862,7 @@ def main(argv: list[str] | None = None) -> None:
         raise SystemExit(1) from exc
 
     code = run_refresh(
+        cli_sink=cli_sink,
         data_dir=args.data_dir,
         skip_scrape=args.skip_scrape,
         scrape_only=args.scrape_only,

@@ -5,11 +5,12 @@ Run by the scheduled workflow after ``./ev``, from ``backend``::
     python -m web.publish --exit-code "$EV_EXIT_CODE"
 
 Env: ``BOARD_API_URL``, ``BOARD_PUSH_TOKEN``. Workflow logs are public, so this prints
-one coverage line and never a prop.
+one line (verdict, then raw rows per source) and never a prop. When
+``GITHUB_STEP_SUMMARY`` is set, it also appends the verdict and a failed-sources table
+to the run's summary.
 
 Exits 1 when the POST fails, or after a successful POST when any DFS source or book in
-the coverage failed (named on stderr), so the workflow run goes red and GitHub emails the
-owner.
+the coverage failed, so the workflow run goes red and GitHub emails the owner.
 """
 
 from __future__ import annotations
@@ -130,6 +131,36 @@ def post_run(
     return failure
 
 
+def _count(n: int, unit: str) -> str:
+    return f"{n:,} {unit}" + ("" if n == 1 else "s")
+
+
+def run_verdict(payload: dict[str, Any], *, failure: str | None, failed: list[str]) -> str:
+    """What the site shows after this run: updated, stale, or not published."""
+    if failure is not None:
+        return f"board not published: {failure}, previous rows kept"
+    if payload["outcome"] == "failed":
+        return "board stale: previous rows kept"
+    board = payload.get("board")
+    verdict = f"board updated: {_count(len(board['props']) if board else 0, 'row')}"
+    if failed:
+        verdict += f", {_count(len(failed), 'source')} missing"
+    return verdict
+
+
+def format_step_summary(verdict: str, sources: dict[str, dict], failed: list[str]) -> str:
+    """Markdown for ``GITHUB_STEP_SUMMARY``: the verdict, then one row per failed source."""
+    text = f"### {verdict}\n"
+    if failed:
+        text += "\n| source | league | error |\n| --- | --- | --- |\n"
+        for key in failed:
+            source, league = key.split(":", 1)
+            entry = sources[key]
+            error = entry.get("error") or entry.get("reason") or "no error recorded"
+            text += f"| {source} | {league} | {error} |\n"
+    return text
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="python -m web.publish",
@@ -155,19 +186,20 @@ def main(
     failure = post_run(payload, api_url=api_url, token=token, transport=transport)
     coverage = payload["coverage"]
     sources = coverage.get("sources") or {}
-    summary = format_coverage_summary(sources)
-    published = "ok" if failure is None else f"failed({failure})"
-    truncated = f" truncated={dropped}" if dropped else ""
-    print(f"{summary} outcome={payload['outcome']} publish={published}{truncated}")
-    if failure is not None:
-        return 1
     failed = failed_sources(
         sources, [*(coverage.get("dfs") or []), *(coverage.get("books") or [])]
     )
-    if failed:
-        print(f"publish: failed sources: {' '.join(failed)}", file=sys.stderr)
-        return 1
-    return 0
+    verdict = run_verdict(payload, failure=failure, failed=failed)
+    parts = [verdict, format_coverage_summary(sources)]
+    if dropped:
+        parts.append(f"{_count(dropped, 'row')} over the cap dropped")
+    print(" · ".join(part for part in parts if part))
+
+    step_summary = os.getenv("GITHUB_STEP_SUMMARY")
+    if step_summary:
+        with open(step_summary, "a", encoding="utf-8") as handle:
+            handle.write(format_step_summary(verdict, sources, failed))
+    return 1 if failure is not None or failed else 0
 
 
 if __name__ == "__main__":

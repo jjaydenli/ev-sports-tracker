@@ -131,6 +131,7 @@ def push_env(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     monkeypatch.setenv("BOARD_PUSH_TOKEN", PUSH_TOKEN)
     sleeps: list[float] = []
     monkeypatch.setattr("web.publish.time.sleep", sleeps.append)
+    monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     return sleeps
 
 
@@ -186,7 +187,6 @@ def test_main_posts_the_run_and_logs_no_prop(
     out = capsys.readouterr()
     lines = out.out.strip().splitlines()
     assert len(lines) == 1
-    assert "outcome=ok" in lines[0]
     players = {row["player"] for row in s1_ev_rows}
     assert players
     for player in players:
@@ -217,9 +217,9 @@ def test_main_caps_the_published_board_at_max_rows(
     assert sent.board is not None and sent.board.props == rows[:MAX_PUBLISHED_ROWS]
     line = capsys.readouterr().out.strip()
     if expected_dropped:
-        assert line.endswith(f"truncated={expected_dropped}")
+        assert line.endswith(f"· {expected_dropped} row over the cap dropped")
     else:
-        assert "truncated=" not in line
+        assert "over the cap" not in line
 
 
 @pytest.mark.parametrize(
@@ -294,10 +294,12 @@ def test_main_fails_the_run_after_posting_when_a_source_failed(
     tmp_path: Path,
     s1_ev_rows: list[dict],
     push_env: list[float],
-    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
     sources: dict[str, dict],
     expected_failed: list[str],
 ) -> None:
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
     _write_coverage(tmp_path, "run-2", sources)
     _write_board(tmp_path, "run-2", s1_ev_rows)
     transport, seen = _transport([_status(200)])
@@ -309,8 +311,96 @@ def test_main_fails_the_run_after_posting_when_a_source_failed(
     sent = RunPayload.model_validate_json(request.content)
     assert sent.outcome == "ok"
     assert sent.board is not None and sent.board.props == s1_ev_rows
-    err = capsys.readouterr().err
-    if expected_failed:
-        assert err.strip() == f"publish: failed sources: {' '.join(expected_failed)}"
-    else:
-        assert err == ""
+    table_rows = [line for line in summary.read_text().splitlines() if line.startswith("| ")]
+    named = [":".join(row.split(" | ")[:2])[2:] for row in table_rows[2:]]
+    assert named == expected_failed
+
+
+_THREE_ROWS = [{"rank": i} for i in range(3)]
+_NO_DFS_PROPS = {
+    **_HEALTHY_SOURCES,
+    "betr:NBA": {"source": "betr", "league": "NBA", "status": "no_events", "prop_count": 0},
+}
+
+
+def _read_timeout(request: httpx.Request) -> httpx.Response:
+    raise httpx.ReadTimeout("no answer", request=request)
+
+
+_VERDICT_CASES = [
+    ("ok", _HEALTHY_SOURCES, _THREE_ROWS, [_status(200)], 0, "### board updated: 3 rows\n"),
+    ("off-season", _OFF_SEASON, _THREE_ROWS, [_status(200)], 0, "### board updated: 3 rows\n"),
+    (
+        "source-failed",
+        {**_FULL_DK_BLOCK, "betr:WNBA": {**_AUTH_FAILURE["betr:NBA"], "league": "WNBA"}},
+        _THREE_ROWS,
+        [_status(200)],
+        1,
+        "### board updated: 3 rows, 2 sources missing\n\n"
+        "| source | league | error |\n| --- | --- | --- |\n"
+        "| betr | WNBA | Offline user session not found |\n"
+        "| dk | NBA | blocked |\n",
+    ),
+    ("no-dfs-props", _NO_DFS_PROPS, [], [_status(200)], 0, "### board updated: 0 rows\n"),
+    (
+        "post-timed-out",
+        _HEALTHY_SOURCES,
+        _THREE_ROWS,
+        [_read_timeout, _read_timeout],
+        1,
+        "### board not published: ReadTimeout, previous rows kept\n",
+    ),
+    ("no-coverage", None, None, [_status(200)], 0, "### board stale: previous rows kept\n"),
+]
+
+
+@pytest.mark.parametrize(
+    ("sources", "rows", "responses", "expected_exit", "expected_summary"),
+    [case[1:] for case in _VERDICT_CASES],
+    ids=[case[0] for case in _VERDICT_CASES],
+)
+def test_step_summary_states_the_verdict_and_names_failed_sources(
+    tmp_path: Path,
+    push_env: list[float],
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+    sources: dict[str, dict] | None,
+    rows: list[dict] | None,
+    responses: list[Callable[[httpx.Request], httpx.Response]],
+    expected_exit: int,
+    expected_summary: str,
+) -> None:
+    summary = tmp_path / "summary.md"
+    monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(summary))
+    if sources is not None:
+        _write_coverage(tmp_path, "run-2", sources)
+    if rows is not None:
+        _write_board(tmp_path, "run-2", rows)
+
+    assert main(_argv(tmp_path), transport=_transport(responses)[0]) == expected_exit
+
+    assert summary.read_text() == expected_summary
+    verdict = expected_summary.splitlines()[0].removeprefix("### ")
+    assert capsys.readouterr().out.startswith(verdict)
+
+
+def test_publish_line_shows_rows_blocks_and_failures_and_collapses_empty_leagues(
+    tmp_path: Path,
+    s1_ev_rows: list[dict],
+    push_env: list[float],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sources = {
+        **_OFF_SEASON,
+        "dk:NBA": {**_PARTIAL_DK_BLOCK["dk:NBA"], "prop_count": 2230},
+        "fd:NBA": _FD_FAILED_NO_REASON["fd:NBA"],
+    }
+    _write_coverage(tmp_path, "run-2", sources)
+    _write_board(tmp_path, "run-2", _THREE_ROWS)
+
+    assert main(_argv(tmp_path), transport=_transport([_status(200)])[0]) == 1
+
+    assert capsys.readouterr().out == (
+        "board updated: 3 rows, 1 source missing · "
+        "NBA raw rows: betr 243 · dk 2,230 (blocked 3/40) · fd failed · MLB, WNBA no games\n"
+    )

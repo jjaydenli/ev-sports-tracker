@@ -33,7 +33,7 @@ Each run scrapes all configured sources in parallel, normalizes to a shared `Nor
 
 ![Ranked output from ./ev](docs/images/cli-ranked.png)
 
-*Ranked output from `./ev` on the same slate. `[TEAM]` is the player's team, a shared color bar marks teammates (a correlated stack), a dimmed row is a player's weaker duplicate, and `exact·2` means two books quoted the exact line. ESPN is empty because theScore Bet is scraped for MLB and WNBA only.*
+*Ranked output from `./ev` on the same slate. `[TEAM]` is the player's team, a shared color bar marks teammates (a correlated stack), a dimmed row is a player's weaker duplicate, and `exact·2` means two books quoted the exact line. ESPN is empty because this capture predates theScore Bet's NBA scrape.*
 
 Architecture decisions: [`docs/design/`](docs/design/)
 
@@ -48,7 +48,7 @@ GitHub Actions                 ──▶  FastAPI (Render)  ──▶  Postgres 
   python -m web.publish
 ```
 
-A workflow (`.github/workflows/live-board.yml`) runs the pipeline four times a day and posts the run with `web.publish`. An external cron triggers it on time; GitHub's own scheduler is not used, since it can fire hours late, after games start. The live board prices DraftKings and FanDuel only, since theScore Bet blocks requests from cloud runners. A run that completes replaces the board, even with zero rows, so a prop a later run found gone never stays up; a failed run keeps the previous board and marks it stale. The page is statically generated and revalidated every five minutes, so visitors never wait on the API waking up.
+A workflow (`.github/workflows/live-board.yml`) runs the pipeline four times a day and posts the run with `web.publish`. An external cron triggers it on time; GitHub's own scheduler is not used, since it can fire hours late, after games start. Each run's page opens with a summary: whether the board updated, and which sources failed. A run that completes replaces the board, even with zero rows, so a prop a later run found gone never stays up; a failed run keeps the previous board and marks it stale. The page is statically generated and revalidated every five minutes, so visitors never wait on the API waking up.
 
 ## Setup
 

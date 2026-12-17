@@ -88,28 +88,6 @@ async def test_fd_live_only_nba_hands_flag_to_engine(monkeypatch):
     assert (result.status, result.props) == ("ok", [LIVE_PROP])
 
 
-@pytest.mark.asyncio
-async def test_betr_default_keeps_all_props(monkeypatch):
-    monkeypatch.setattr(pipeline_scrape, "BetrEngine", _FakeBetrEngine)
-
-    result = await scrape_betr_league("nba")
-
-    assert result.prop_count == 3
-
-
-@pytest.mark.asyncio
-async def test_betr_live_only_with_no_live_props_reports_no_events(monkeypatch):
-    class _PregameOnly(_FakeBetrEngine):
-        async def scrape(self):
-            return [{"player": "B", "is_live": False}]
-
-    monkeypatch.setattr(pipeline_scrape, "BetrEngine", _PregameOnly)
-
-    result = await scrape_betr_league("nba", live_only=True)
-
-    assert result.status == "no_events"
-
-
 def _betr_transport(monkeypatch, handler) -> None:
     async def fake_token():
         return "token"

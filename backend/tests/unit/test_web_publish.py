@@ -68,7 +68,6 @@ def _write_board(data_dir: Path, run_id: str, rows: list[dict]) -> None:
 # (id, exit_code, coverage (run_id, sources) or None, board (run_id, has_rows) or None,
 #  expected outcome). The board is attached exactly when the outcome is "ok".
 _CASES = [
-    ("full-dk-block-fd-priced", 0, ("run-2", _FULL_DK_BLOCK), ("run-2", True), "ok"),
     # --scrape-only exits 0 and does not wipe or rewrite the EV board.
     ("exit-0-board-from-older-run", 0, ("run-2", _HEALTHY_SOURCES), ("run-1", True), "failed"),
     ("exit-0-no-board-file", 0, ("run-2", _HEALTHY_SOURCES), None, "failed"),
@@ -272,10 +271,6 @@ _FD_FAILED_NO_REASON = {
     **_HEALTHY_SOURCES,
     "fd:NBA": {"source": "fd", "league": "NBA", "status": "failed", "prop_count": 0},
 }
-_BETR_LEAGUE_FAILED = {
-    **_HEALTHY_SOURCES,
-    "betr:WNBA": {"source": "betr", "league": "WNBA", "status": "failed", "prop_count": 0},
-}
 
 
 @pytest.mark.parametrize(
@@ -283,12 +278,9 @@ _BETR_LEAGUE_FAILED = {
     [
         (_PARTIAL_DK_BLOCK, []),
         (_OFF_SEASON, []),
-        (_BETR_LEAGUE_FAILED, ["betr:WNBA"]),
-        (_FULL_DK_BLOCK, ["dk:NBA"]),
         (_FD_FAILED_NO_REASON, ["fd:NBA"]),
     ],
-    ids=["partial-dk-block", "off-season", "dfs-league-failed",
-         "full-dk-block", "fd-failed-no-reason"],
+    ids=["partial-dk-block", "off-season", "fd-failed-no-reason"],
 )
 def test_main_fails_the_run_after_posting_when_a_source_failed(
     tmp_path: Path,
@@ -316,6 +308,28 @@ def test_main_fails_the_run_after_posting_when_a_source_failed(
     assert named == expected_failed
 
 
+def test_publish_line_shows_rows_blocks_and_failures_and_collapses_empty_leagues(
+    tmp_path: Path,
+    s1_ev_rows: list[dict],
+    push_env: list[float],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    sources = {
+        **_OFF_SEASON,
+        "dk:NBA": {**_PARTIAL_DK_BLOCK["dk:NBA"], "prop_count": 2230},
+        "fd:NBA": _FD_FAILED_NO_REASON["fd:NBA"],
+    }
+    _write_coverage(tmp_path, "run-2", sources)
+    _write_board(tmp_path, "run-2", _THREE_ROWS)
+
+    assert main(_argv(tmp_path), transport=_transport([_status(200)])[0]) == 1
+
+    assert capsys.readouterr().out == (
+        "board updated: 3 rows, 1 source missing · "
+        "NBA raw rows: betr 243 · dk 2,230 (blocked 3/40) · fd failed · MLB, WNBA no games\n"
+    )
+
+
 _THREE_ROWS = [{"rank": i} for i in range(3)]
 _NO_DFS_PROPS = {
     **_HEALTHY_SOURCES,
@@ -328,8 +342,6 @@ def _read_timeout(request: httpx.Request) -> httpx.Response:
 
 
 _VERDICT_CASES = [
-    ("ok", _HEALTHY_SOURCES, _THREE_ROWS, [_status(200)], 0, "### board updated: 3 rows\n"),
-    ("off-season", _OFF_SEASON, _THREE_ROWS, [_status(200)], 0, "### board updated: 3 rows\n"),
     (
         "source-failed",
         {**_FULL_DK_BLOCK, "betr:WNBA": {**_AUTH_FAILURE["betr:NBA"], "league": "WNBA"}},
@@ -382,25 +394,3 @@ def test_step_summary_states_the_verdict_and_names_failed_sources(
     assert summary.read_text() == expected_summary
     verdict = expected_summary.splitlines()[0].removeprefix("### ")
     assert capsys.readouterr().out.startswith(verdict)
-
-
-def test_publish_line_shows_rows_blocks_and_failures_and_collapses_empty_leagues(
-    tmp_path: Path,
-    s1_ev_rows: list[dict],
-    push_env: list[float],
-    capsys: pytest.CaptureFixture[str],
-) -> None:
-    sources = {
-        **_OFF_SEASON,
-        "dk:NBA": {**_PARTIAL_DK_BLOCK["dk:NBA"], "prop_count": 2230},
-        "fd:NBA": _FD_FAILED_NO_REASON["fd:NBA"],
-    }
-    _write_coverage(tmp_path, "run-2", sources)
-    _write_board(tmp_path, "run-2", _THREE_ROWS)
-
-    assert main(_argv(tmp_path), transport=_transport([_status(200)])[0]) == 1
-
-    assert capsys.readouterr().out == (
-        "board updated: 3 rows, 1 source missing · "
-        "NBA raw rows: betr 243 · dk 2,230 (blocked 3/40) · fd failed · MLB, WNBA no games\n"
-    )

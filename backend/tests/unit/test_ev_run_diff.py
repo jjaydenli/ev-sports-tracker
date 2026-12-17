@@ -7,7 +7,6 @@ from core.ev_pipeline import run_ev_scan
 from core.ev_run_diff import (
     EV_DIFF_FILENAME,
     EV_PREVIOUS_FILENAME,
-    build_opportunity_row_id,
     compute_run_diff,
     format_run_diff_summary,
     rotate_ev_opportunities_file,
@@ -36,26 +35,18 @@ def _opp(
     }
 
 
-def test_build_opportunity_row_id_normalizes_player_casing():
-    lower = build_opportunity_row_id(
-        _opp("shai gilgeous-alexander", "points", 29.5, "over", 0.1, 10.0)
-    )
-    mixed = build_opportunity_row_id(
-        _opp("Shai Gilgeous-Alexander", "points", 29.5, "over", 0.1, 10.0)
-    )
-    assert lower == mixed == "shai gilgeous-alexander|points|29.5|over"
-
-
 def test_compute_run_diff_buckets():
     previous = [
         _opp("A", "points", 20.5, "over", 0.05, 5.0),
         _opp("B", "rebounds", 5.5, "under", 0.03, 3.0),
         _opp("C", "assists", 7.5, "over", 0.02, 2.0),
+        _opp("Same", "steals", 1.5, "over", 0.02, 2.0),
     ]
     current = [
         _opp("A", "points", 20.5, "over", 0.08, 8.0),
         _opp("B", "rebounds", 5.5, "under", 0.01, 1.0),
         _opp("D", "threes", 2.5, "over", 0.04, 4.0),
+        _opp("SAME", "steals", 1.5, "over", 0.02, 2.0),
     ]
 
     diff = compute_run_diff(previous, current)
@@ -68,15 +59,6 @@ def test_compute_run_diff_buckets():
     assert diff["improved"][0]["ev_delta"] == pytest.approx(0.03)
     assert len(diff["fell"]) == 1
     assert diff["fell"][0]["id"] == "b|rebounds|5.5|under"
-
-
-def test_compute_run_diff_ignores_unchanged_ev():
-    row = _opp("A", "points", 20.5, "over", 0.05, 5.0)
-    diff = compute_run_diff([row], [dict(row)])
-    assert diff["new"] == []
-    assert diff["removed"] == []
-    assert diff["improved"] == []
-    assert diff["fell"] == []
 
 
 def test_rotate_ev_opportunities_file(tmp_path):

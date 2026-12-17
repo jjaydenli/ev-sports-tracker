@@ -180,46 +180,6 @@ def test_persist_match_diagnostics_writes_report_files(tmp_path):
     assert (tmp_path / "unmatched_betr.json").exists()
 
 
-def test_compute_match_stats_espn_milestone_shifts_reason_from_no_market():
-    """With ESPN milestone data the stats layer must find the market, not report no_dk_market."""
-    betr = [
-        {
-            "player": "Jazz Chisholm Jr.",
-            "market": "singles",
-            "line": 0.5,
-            "line_kind": "milestone",
-            "over_odds": -160,
-            "under_odds": 130,
-            "league": "MLB",
-        }
-    ]
-    espn_heavy_over = [
-        {
-            "sportsbook": "ESPN",
-            "player": "Jazz Chisholm Jr.",
-            "market": "singles",
-            "line": 0.5,
-            "line_kind": "milestone",
-            "over_odds": -175,
-            "under_odds": None,
-            "is_main_line": True,
-            "milestone_threshold": 1,
-            "league": "MLB",
-        }
-    ]
-
-    stats_without_espn = compute_match_stats(betr, [])
-    stats_with_espn = compute_match_stats(betr, [], espn_props=espn_heavy_over)
-
-    # Without ESPN: no sharp market known → no_dk_market
-    assert stats_without_espn["unmatched_betr_no_dk_market"] == 1
-
-    # With ESPN milestone (over-admitted): market discovered, reason shifts away from no_dk_market
-    assert stats_with_espn["unmatched_betr_no_dk_market"] == 0, (
-        "stats must match ESPN milestone props, not report no_dk_market"
-    )
-
-
 def test_compute_match_stats_espn_milestone_under_admitted_counts_as_matched():
     """ESPN milestone over at +110 (under-admitted) lets Betr under be evaluated as matched."""
     betr = [

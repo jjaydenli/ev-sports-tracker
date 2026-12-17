@@ -204,6 +204,7 @@ def test_compute_match_stats_espn_milestone_shifts_reason_from_no_market():
             "line_kind": "milestone",
             "over_odds": -160,
             "under_odds": 130,
+            "league": "MLB",
         }
     ]
     espn_heavy_over = [
@@ -229,8 +230,7 @@ def test_compute_match_stats_espn_milestone_shifts_reason_from_no_market():
 
     # With ESPN milestone (over-admitted): market discovered, reason shifts away from no_dk_market
     assert stats_with_espn["unmatched_betr_no_dk_market"] == 0, (
-        "_build_match_ladders must include ESPN milestone props so betr_unmatched_reason "
-        "finds the market rather than reporting no_dk_market"
+        "stats must match ESPN milestone props, not report no_dk_market"
     )
 
 
@@ -244,6 +244,7 @@ def test_compute_match_stats_espn_milestone_under_admitted_counts_as_matched():
             "line_kind": "milestone",
             "over_odds": -160,
             "under_odds": 130,
+            "league": "MLB",
         }
     ]
     # ESPN prices the over as a moderate underdog — fair_over < 0.5 → admitted_under=True

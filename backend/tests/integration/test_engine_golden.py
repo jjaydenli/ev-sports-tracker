@@ -12,7 +12,11 @@ from pathlib import Path
 from syrupy.assertion import SnapshotAssertion
 
 from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES
-from core.engine import find_ev_opportunities
+from core.engine import (
+    compute_match_stats,
+    find_ev_opportunities,
+    list_unmatched_betr_props,
+)
 
 _SCENARIO_DIR = Path(__file__).resolve().parents[1] / "fixtures" / "scenarios"
 
@@ -72,3 +76,31 @@ def test_golden_board_covers_every_source() -> None:
     board = _load(_GOLDEN_BOARD)
     missing = [s for s in (*DFS_SOURCES, *BOOK_SOURCES) if not board.get(s)]
     assert not missing, f"golden board has no rows for sources: {missing}"
+
+
+def test_golden_match_stats_count_what_the_board_prices() -> None:
+    board = _load(_GOLDEN_BOARD)
+    books = {"fanduel_props": board["fd"], "espn_props": board["espn"]}
+
+    def label(prop: dict) -> str:
+        return "|".join(str(prop.get(k)) for k in ("player", "market", "line", "league", "event_start", "is_live"))
+
+    priced = {label(p) for p in board["betr"] if find_ev_opportunities([p], board["dk"], **books)}
+    counted = {
+        label(p)
+        for p in board["betr"]
+        if compute_match_stats([p], board["dk"], **books)["matched_keys"] == 1
+    }
+    not_listed = {
+        label(p)
+        for p in board["betr"]
+        if not list_unmatched_betr_props([p], board["dk"], **books)
+    }
+    assert counted == priced, (
+        f"stats only: {sorted(counted - priced)}; board only: {sorted(priced - counted)}"
+    )
+    assert not_listed == priced, (
+        f"unlisted only: {sorted(not_listed - priced)}; board only: {sorted(priced - not_listed)}"
+    )
+    stats = compute_match_stats(board["betr"], board["dk"], **books)
+    assert stats["matched_keys"] == len(priced)

@@ -147,6 +147,81 @@ def _filter_sharp_props_by_match_context(
     return native + borrowed
 
 
+def _index_books(
+    dk_props: list[dict],
+    fd_props: list[dict] | None,
+    espn_props: list[dict] | None,
+) -> tuple[dict[str, list[dict]], dict[str, list[dict]], dict[str, list[dict]]]:
+    return (
+        index_by_match_context(dk_props),
+        index_by_match_context(fd_props or []),
+        index_by_match_context(espn_props or []),
+    )
+
+
+_Ladder = dict[str, dict[float, dict]]
+
+
+@dataclass(frozen=True)
+class _SharpMatch:
+    resolved: ResolvedSharpQuote | None
+    reason: str | None
+    dk_ou: _Ladder
+    fd_ou: _Ladder
+    espn_ou: _Ladder
+    milestone: _Ladder
+
+
+def _match_sharp_quote(
+    dfs_prop: dict,
+    dk_index: dict[str, list[dict]],
+    fd_index: dict[str, list[dict]],
+    espn_index: dict[str, list[dict]],
+) -> _SharpMatch:
+    filtered_dk = _filter_sharp_props_by_match_context(dfs_prop, dk_index)
+    filtered_fd = _filter_sharp_props_by_match_context(dfs_prop, fd_index)
+    filtered_espn = _filter_sharp_props_by_match_context(dfs_prop, espn_index)
+    if not filtered_dk and not filtered_fd and not filtered_espn:
+        return _SharpMatch(None, "no_dk_market", {}, {}, {}, {})
+
+    dk_ou = build_player_market_ladder(filtered_dk, normalize_player_name=normalize_player_name)
+    fd_ou = build_player_market_ladder(filtered_fd, normalize_player_name=normalize_player_name)
+    espn_ou = build_player_market_ladder(
+        filtered_espn, normalize_player_name=normalize_player_name
+    )
+    milestone_ladders = build_milestone_ladders(
+        [
+            prop
+            for prop in (*filtered_dk, *filtered_fd, *filtered_espn)
+            if prop.get("line_kind") == "milestone"
+        ],
+        normalize_player_name=normalize_player_name,
+    )
+    milestone = merge_milestone_ladders(milestone_ladders)
+
+    if fd_index or espn_index:
+        resolved, reason = resolve_multi_book_sharp_quote(
+            dfs_prop,
+            dk_ou,
+            fd_ou,
+            normalize_player_name=normalize_player_name,
+            milestone_ladder=milestone,
+            dk_milestone_ladder=milestone_ladders.get("DraftKings"),
+            fd_milestone_ladder=milestone_ladders.get("FanDuel"),
+            espn_ou_ladder=espn_ou if espn_index else None,
+            espn_milestone_ladder=milestone_ladders.get("ESPN"),
+        )
+    else:
+        resolved, reason = resolve_sharp_quote(
+            dfs_prop,
+            dk_ou,
+            normalize_player_name=normalize_player_name,
+            milestone_ladder=milestone,
+            ou_ladders={"DraftKings": dk_ou},
+        )
+    return _SharpMatch(resolved, reason, dk_ou, fd_ou, espn_ou, milestone)
+
+
 def index_props_by_key(props: list[dict]) -> dict[str, dict]:
     """Index props by matching key; first occurrence wins on duplicates."""
     indexed: dict[str, dict] = {}
@@ -314,11 +389,8 @@ def find_ev_opportunities(
     and EV calculation. Multi-book consensus uses equal-weight de-vig when both
     books have exact O/U at the Betr line.
     """
-    ou_ladders: dict[str, dict[str, dict[float, dict]]] = {"DraftKings": {}}
     opportunities: list[dict] = []
-    dk_index = index_by_match_context(sportsbook_props)
-    fd_index = index_by_match_context(fanduel_props or [])
-    espn_index = index_by_match_context(espn_props or [])
+    dk_index, fd_index, espn_index = _index_books(sportsbook_props, fanduel_props, espn_props)
     effective_breakeven_odds = (
         dfs_breakeven_odds
         if dfs_breakeven_odds is not None
@@ -337,77 +409,7 @@ def find_ev_opportunities(
         if breakeven_prob is None:
             continue
 
-        filtered_dk = _filter_sharp_props_by_match_context(dfs_prop, dk_index)
-        filtered_fd = _filter_sharp_props_by_match_context(dfs_prop, fd_index)
-        filtered_espn = _filter_sharp_props_by_match_context(dfs_prop, espn_index)
-        if not filtered_dk and not filtered_fd and not filtered_espn:
-            continue
-
-        ou_ladder = build_player_market_ladder(
-            filtered_dk, normalize_player_name=normalize_player_name
-        )
-        fd_ou_ladder = (
-            build_player_market_ladder(
-                filtered_fd, normalize_player_name=normalize_player_name
-            )
-            if fanduel_props
-            else {}
-        )
-        espn_ou_ladder = (
-            build_player_market_ladder(
-                filtered_espn, normalize_player_name=normalize_player_name
-            )
-            if espn_props
-            else None
-        )
-        sharp_milestone_props = [
-            prop
-            for prop in filtered_dk
-            if prop.get("line_kind") == "milestone"
-        ]
-        if fanduel_props:
-            sharp_milestone_props.extend(
-                prop
-                for prop in filtered_fd
-                if prop.get("line_kind") == "milestone"
-            )
-        if espn_props:
-            sharp_milestone_props.extend(
-                prop
-                for prop in filtered_espn
-                if prop.get("line_kind") == "milestone"
-            )
-        milestone_ladders = build_milestone_ladders(
-            sharp_milestone_props, normalize_player_name=normalize_player_name
-        )
-        milestone_ladder = merge_milestone_ladders(milestone_ladders)
-        use_multi_book = bool(fanduel_props or espn_props)
-        ou_ladders["DraftKings"] = ou_ladder
-        if fanduel_props:
-            ou_ladders["FanDuel"] = fd_ou_ladder
-        if espn_props and espn_ou_ladder is not None:
-            ou_ladders["ESPN"] = espn_ou_ladder
-
-        if use_multi_book:
-            resolved, _reason = resolve_multi_book_sharp_quote(
-                dfs_prop,
-                ou_ladder,
-                fd_ou_ladder,
-                normalize_player_name=normalize_player_name,
-                milestone_ladder=milestone_ladder,
-                dk_milestone_ladder=milestone_ladders.get("DraftKings"),
-                fd_milestone_ladder=milestone_ladders.get("FanDuel"),
-                espn_ou_ladder=espn_ou_ladder,
-                espn_milestone_ladder=milestone_ladders.get("ESPN"),
-            )
-        else:
-            resolved, _reason = resolve_sharp_quote(
-                dfs_prop,
-                ou_ladder,
-                normalize_player_name=normalize_player_name,
-                milestone_ladder=milestone_ladder,
-                ou_ladders=ou_ladders,
-            )
+        resolved = _match_sharp_quote(dfs_prop, dk_index, fd_index, espn_index).resolved
         if resolved is not None and is_ev_eligible_quote(resolved):
             fair_over, fair_under = _fair_probs_from_resolved(resolved)
             picked = _pick_side(
@@ -462,118 +464,16 @@ def compare_betr_vs_draftkings(
     )
 
 
-def _build_match_ladders(
-    draftkings_props: list[dict],
-    fanduel_props: list[dict] | None = None,
-    espn_props: list[dict] | None = None,
-) -> tuple[
-    dict[str, dict[float, dict]],
-    dict[str, dict[float, dict]],
-    dict[str, dict[float, dict]] | None,
-    dict[str, dict[float, dict]] | None,
-    dict[str, dict[float, dict]] | None,
-]:
-    ou_ladder = build_player_market_ladder(
-        draftkings_props, normalize_player_name=normalize_player_name
-    )
-    fd_ou_ladder = (
-        build_player_market_ladder(
-            fanduel_props, normalize_player_name=normalize_player_name
-        )
-        if fanduel_props
-        else None
-    )
-    espn_ou_ladder = (
-        build_player_market_ladder(
-            espn_props, normalize_player_name=normalize_player_name
-        )
-        if espn_props
-        else None
-    )
-    sharp_milestone_props = [
-        prop
-        for prop in draftkings_props
-        if prop.get("line_kind") == "milestone"
-    ]
-    if fanduel_props:
-        sharp_milestone_props.extend(
-            prop
-            for prop in fanduel_props
-            if prop.get("line_kind") == "milestone"
-        )
-    if espn_props:
-        sharp_milestone_props.extend(
-            prop
-            for prop in espn_props
-            if prop.get("line_kind") == "milestone"
-        )
-    all_milestone_ladders = build_milestone_ladders(
-        sharp_milestone_props, normalize_player_name=normalize_player_name
-    )
-    espn_milestone_ladder = all_milestone_ladders.get("ESPN") or None
-    milestone_ladder = merge_milestone_ladders(all_milestone_ladders)
-    return ou_ladder, milestone_ladder, fd_ou_ladder, espn_ou_ladder, espn_milestone_ladder
-
-
-def betr_unmatched_reason(
-    betr_prop: dict,
-    ou_ladder: dict[str, dict[float, dict]],
-    *,
-    include_flat_lines: bool = False,
-    milestone_ladder: dict[str, dict[float, dict]] | None = None,
-    fd_ou_ladder: dict[str, dict[float, dict]] | None = None,
-    espn_ou_ladder: dict[str, dict[float, dict]] | None = None,
-    espn_milestone_ladder: dict[str, dict[float, dict]] | None = None,
+def _betr_unmatched_reason(
+    betr_prop: dict, match: _SharpMatch, *, include_flat_lines: bool
 ) -> str | None:
-    """Return None when the Betr prop can be aligned to sharp books; else a reason code."""
-    line = float(betr_prop["line"])
-    if is_flat_line(line) and not include_flat_lines:
+    if is_flat_line(float(betr_prop["line"])) and not include_flat_lines:
         return "flat_line_skipped"
-
-    if fd_ou_ladder is not None or espn_ou_ladder is not None or espn_milestone_ladder:
-        resolved, reason = resolve_multi_book_sharp_quote(
-            betr_prop,
-            ou_ladder,
-            fd_ou_ladder or {},
-            normalize_player_name=normalize_player_name,
-            milestone_ladder=milestone_ladder,
-            espn_ou_ladder=espn_ou_ladder,
-            espn_milestone_ladder=espn_milestone_ladder,
-        )
-    else:
-        resolved, reason = resolve_sharp_quote(
-            betr_prop,
-            ou_ladder,
-            normalize_player_name=normalize_player_name,
-            milestone_ladder=milestone_ladder,
-        )
-    if resolved is None:
-        return reason or "no_dk_market"
-    if not is_ev_eligible_quote(resolved):
+    if match.resolved is None:
+        return match.reason or "no_dk_market"
+    if not is_ev_eligible_quote(match.resolved):
         return "no_exact_sharp_line"
     return None
-
-
-def betr_match_reason(
-    betr_prop: dict,
-    ou_ladder: dict[str, dict[float, dict]],
-    *,
-    include_flat_lines: bool = False,
-    milestone_ladder: dict[str, dict[float, dict]] | None = None,
-    fd_ou_ladder: dict[str, dict[float, dict]] | None = None,
-    espn_ou_ladder: dict[str, dict[float, dict]] | None = None,
-    espn_milestone_ladder: dict[str, dict[float, dict]] | None = None,
-) -> str | None:
-    """Backward-compatible alias for betr_unmatched_reason."""
-    return betr_unmatched_reason(
-        betr_prop,
-        ou_ladder,
-        include_flat_lines=include_flat_lines,
-        milestone_ladder=milestone_ladder,
-        fd_ou_ladder=fd_ou_ladder,
-        espn_ou_ladder=espn_ou_ladder,
-        espn_milestone_ladder=espn_milestone_ladder,
-    )
 
 
 def compute_match_stats(
@@ -585,9 +485,7 @@ def compute_match_stats(
     include_flat_lines: bool = False,
 ) -> dict[str, int | float]:
     """Count cross-book matches, unmatched props, and Betr match rate."""
-    ou_ladder, milestone_ladder, fd_ou_ladder, espn_ou_ladder, espn_milestone_ladder = _build_match_ladders(
-        draftkings_props, fanduel_props, espn_props
-    )
+    dk_index, fd_index, espn_index = _index_books(draftkings_props, fanduel_props, espn_props)
     betr_keys = {build_prop_key(prop) for prop in betr_props}
 
     matched = 0
@@ -602,14 +500,9 @@ def compute_match_stats(
     counts = dict.fromkeys(_REASON_COUNT_KEYS.values(), 0)
 
     for betr_prop in betr_props:
-        reason = betr_unmatched_reason(
-            betr_prop,
-            ou_ladder,
-            include_flat_lines=include_flat_lines,
-            milestone_ladder=milestone_ladder,
-            fd_ou_ladder=fd_ou_ladder,
-            espn_ou_ladder=espn_ou_ladder,
-            espn_milestone_ladder=espn_milestone_ladder,
+        match = _match_sharp_quote(betr_prop, dk_index, fd_index, espn_index)
+        reason = _betr_unmatched_reason(
+            betr_prop, match, include_flat_lines=include_flat_lines
         )
         if reason is None:
             matched += 1
@@ -660,30 +553,22 @@ def list_unmatched_betr_props(
     include_flat_lines: bool = False,
 ) -> list[dict]:
     """Betr props that cannot be compared to sharp books, with reason and available lines."""
-    ou_ladder, milestone_ladder, fd_ou_ladder, espn_ou_ladder, espn_milestone_ladder = _build_match_ladders(
-        draftkings_props, fanduel_props, espn_props
-    )
+    dk_index, fd_index, espn_index = _index_books(draftkings_props, fanduel_props, espn_props)
     unmatched: list[dict] = []
 
     for betr_prop in betr_props:
-        reason = betr_unmatched_reason(
-            betr_prop,
-            ou_ladder,
-            include_flat_lines=include_flat_lines,
-            milestone_ladder=milestone_ladder,
-            fd_ou_ladder=fd_ou_ladder,
-            espn_ou_ladder=espn_ou_ladder,
-            espn_milestone_ladder=espn_milestone_ladder,
+        match = _match_sharp_quote(betr_prop, dk_index, fd_index, espn_index)
+        reason = _betr_unmatched_reason(
+            betr_prop, match, include_flat_lines=include_flat_lines
         )
         if reason is None:
             continue
         pm_key = build_player_market_key(betr_prop)
         dk_lines = sorted(
-            set(ou_ladder.get(pm_key, {}).keys())
-            | set(milestone_ladder.get(pm_key, {}).keys())
+            set(match.dk_ou.get(pm_key, {})) | set(match.milestone.get(pm_key, {}))
         )
-        fd_lines = sorted(set((fd_ou_ladder or {}).get(pm_key, {}).keys()))
-        espn_lines = sorted(set((espn_ou_ladder or {}).get(pm_key, {}).keys()))
+        fd_lines = sorted(match.fd_ou.get(pm_key, {}))
+        espn_lines = sorted(match.espn_ou.get(pm_key, {}))
         unmatched.append(
             {
                 "player": betr_prop["player"],

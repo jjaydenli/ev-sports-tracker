@@ -58,19 +58,19 @@
 # ---
 # name: test_match_stats_scenario_matrix[s4_o05_hits_total_bases_borrow.json]
   dict({
-    'betr_match_rate_pct': 0.0,
+    'betr_match_rate_pct': 100.0,
     'betr_props': 1,
     'dk_props': 1,
     'espn_props': 0,
     'fd_props': 0,
-    'matched_keys': 0,
-    'unmatched_betr': 1,
+    'matched_keys': 1,
+    'unmatched_betr': 0,
     'unmatched_betr_dk_missing_odds': 0,
     'unmatched_betr_flat_line_skipped': 0,
     'unmatched_betr_line_mismatch': 0,
     'unmatched_betr_no_dk_bracket': 0,
-    'unmatched_betr_no_dk_line': 1,
-    'unmatched_betr_no_dk_market': 1,
+    'unmatched_betr_no_dk_line': 0,
+    'unmatched_betr_no_dk_market': 0,
     'unmatched_betr_no_exact_sharp_line': 0,
     'unmatched_dk': 1,
   })

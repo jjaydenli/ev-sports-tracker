@@ -5,14 +5,14 @@ Transport is GraphQL **persisted queries over GET**: the client sends only
 ``sha256Hash`` (server-side body). The read chain is CompetitionPage → Lines section →
 games → per-event prop sections → O/U drawers → drawer content (the O/U leaf), or one
 ``CompetitionDrawerContent`` per drawer for every game of a league at once. Flatten
-is pure; all I/O goes through :class:`ESPNGraphQLClient`, which re-mints the anonymous
-JWE once on a 401/403 (decision 5).
+is pure; all I/O goes through :class:`ESPNGraphQLClient`.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
@@ -36,12 +36,15 @@ from config.espn_markets import (
     canonical_market_for_milestone_label,
 )
 from config.espn_queries import persisted_query_extensions, persisted_query_hash
-from scrapers.sportsbooks.espn_auth import ensure_espn_token
+from scrapers.sportsbooks.block_ledger import BLOCKED_STATUSES
+from scrapers.sportsbooks.espn_auth import ESPNAuthError, ensure_espn_token
 from utils.formatting import normalize_odds_string
 
 ESPN_SPORTSBOOK = "ESPN"
 LINE_KIND_OU = "ou"
 LINE_KIND_MILESTONE = "milestone"
+TOKEN_REFUSED_STATUSES = frozenset({401, 403})
+_STOPPING_STATUSES = TOKEN_REFUSED_STATUSES | BLOCKED_STATUSES
 
 
 # --- transport ---------------------------------------------------------------
@@ -69,48 +72,95 @@ def persisted_query_params(
 
 @dataclass
 class ESPNGraphQLClient:
-    """Authenticated persisted-query GET client with reactive JWE re-mint.
+    """Authenticated persisted-query GET client for one run.
 
-    Holds the install id + anonymous token for the run; on a 401/403 it re-mints
-    once via Startup (stable install id) and retries the same request.
+    The first 401/403 re-mints the token via Startup (stable install id) and retries
+    once. A refusal after that, or any 429, stops the client: every later request
+    returns None without being sent. Raises ESPNAuthError when the fresh token gets a 401.
     """
 
     client: httpx.AsyncClient
     install_id: str
     token: str
+    _refresh_lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
+    _refreshed: bool = field(default=False, init=False)
+    _stopped: bool = field(default=False, init=False)
 
     async def request(
         self,
         operation_name: str,
         variables: dict[str, Any],
-        *,
-        _retried: bool = False,
     ) -> dict[str, Any] | None:
-        """Execute one persisted query; re-mint + retry once on 401/403."""
+        """Execute one persisted query; None when it failed or the client has stopped."""
+        if self._stopped:
+            return None
+        sent_token = self.token
         try:
-            response = await self.client.get(
-                persisted_query_url(operation_name),
-                params=persisted_query_params(operation_name, variables),
-                headers=build_espn_headers(self.install_id, self.token),
-                timeout=15.0,
-            )
+            response = await self._get(operation_name, variables)
+            if response.status_code in TOKEN_REFUSED_STATUSES:
+                response = await self._retry_refused(
+                    operation_name, variables, refused=response, sent_token=sent_token
+                )
+            self._stop_if_refused(response)
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as exc:
-            status = exc.response.status_code
-            if status in (401, 403) and not _retried:
-                logger.debug(f"espn {operation_name} got {status}; re-minting token")
-                _, self.token = await ensure_espn_token(
-                    client=self.client, force_refresh=True
-                )
-                return await self.request(operation_name, variables, _retried=True)
+            if exc.response.status_code == 401:
+                raise ESPNAuthError("theScore Bet rejected a token it just issued (401)") from exc
             logger.error(
-                f"espn {operation_name} blocked: {status} — {exc.response.text[:300]}"
+                f"espn {operation_name} failed: {exc.response.status_code} — "
+                f"{exc.response.text[:300]}"
             )
             return None
         except httpx.RequestError as exc:
             logger.error(f"espn {operation_name} request failed: {exc}")
             return None
+
+    async def _get(self, operation_name: str, variables: dict[str, Any]) -> httpx.Response:
+        return await self.client.get(
+            persisted_query_url(operation_name),
+            params=persisted_query_params(operation_name, variables),
+            headers=build_espn_headers(self.install_id, self.token),
+            timeout=15.0,
+        )
+
+    async def _retry_refused(
+        self,
+        operation_name: str,
+        variables: dict[str, Any],
+        *,
+        refused: httpx.Response,
+        sent_token: str,
+    ) -> httpx.Response:
+        async with self._refresh_lock:
+            if self._stopped:
+                return refused
+            if not self._refreshed:
+                logger.debug(
+                    f"espn {operation_name} got {refused.status_code}; re-minting token"
+                )
+                self._refreshed = True
+                try:
+                    _, self.token = await ensure_espn_token(
+                        client=self.client, force_refresh=True
+                    )
+                except ESPNAuthError:
+                    self._stopped = True
+                    raise
+                retried = await self._get(operation_name, variables)
+                self._stop_if_refused(retried)
+                return retried
+            if self.token == sent_token:
+                return refused
+        return await self._get(operation_name, variables)
+
+    def _stop_if_refused(self, response: httpx.Response) -> None:
+        status = response.status_code
+        if self._stopped or status not in _STOPPING_STATUSES:
+            return
+        self._stopped = True
+        if status in BLOCKED_STATUSES:
+            logger.error(f"theScore Bet is blocking us ({status}): sending nothing more this run")
 
 
 # --- fetch chain (CompetitionPage → drawer content) --------------------------

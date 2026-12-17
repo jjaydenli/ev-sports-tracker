@@ -65,8 +65,11 @@ flow is fully programmatic with **zero stored secrets** (a static `ESPN_ANON_TOK
 The token is an **encrypted** JWE (`alg:RSA-OAEP`) with no readable `exp`, so it cannot be
 introspected like Betr's JWT. `ensure_espn_token()` ([`espn_auth.py`](../../backend/scrapers/sportsbooks/espn_auth.py))
 caches `(install_id, anonymous_token)` in `data/processed/.espn_token_cache.json` (gitignored),
-reuses it across runs with a **stable** install id, and re-mints reactively on a **401/403** (the
-GraphQL client retries once). Cloudflare (`__cf_bm` / `_cfuvid`) is passed by plain `httpx` with the
+reuses it across runs with a **stable** install id, and re-mints on the run's first **401/403**,
+then retries. The token cannot be checked locally, so the reply after that fresh mint decides:
+**401** (`UNAUTHENTICATED`, what a corrupted token gets) means the token is the problem; **403** or
+any **429** means theScore is blocking us. Either way the client sends nothing more that run and
+keeps the rows it has. Cloudflare (`__cf_bm` / `_cfuvid`) is passed by plain `httpx` with the
 client-parity headers; escalate only if it actually blocks (decision 6).
 
 ## Read chain (per league)

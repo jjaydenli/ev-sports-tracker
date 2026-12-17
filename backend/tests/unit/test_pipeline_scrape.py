@@ -18,8 +18,8 @@ from tests.unit.test_espn_engine import (
     ASSISTS_OU_GROUP_ID,
     NBA_LEAGUE_DRAWERS,
     _league_drawer_transport,
-    _nba_transport,
     _pinned_version,
+    _refusing_transport,
     nba_handler,
 )
 
@@ -218,14 +218,14 @@ def _espn_lines_without_games() -> dict:
     return payload
 
 
-def _espn_transport(monkeypatch, *, blocked: bool) -> set[str]:
+def _espn_transport(monkeypatch, *, blocked: bool, blocked_status: int = 403) -> set[str]:
     blocked_urls: set[str] = set()
     empty_lines = _espn_lines_without_games()
 
     def handler(request: httpx.Request) -> httpx.Response:
         if blocked:
             blocked_urls.add(str(request.url))
-            return httpx.Response(403, request=request, text="blocked")
+            return httpx.Response(blocked_status, request=request, text="blocked")
         return httpx.Response(200, json=empty_lines, request=request)
 
     async def fake_ensure(**_kwargs):
@@ -250,6 +250,21 @@ async def test_espn_blocked_reports_failed_not_no_events(monkeypatch):
 
     assert (result.status, result.reason) == ("failed", "blocked")
     assert result.blocked_requests == result.requests == len(blocked_urls) > 0
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("refused_read", ["slate", "drawer"])
+async def test_espn_rejecting_a_fresh_token_reports_failed_not_no_events(monkeypatch, refused_read):
+    if refused_read == "slate":
+        _espn_transport(monkeypatch, blocked=True, blocked_status=401)
+    else:
+        capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+        _refusing_transport(monkeypatch, capture, lambda token, group_id: 401)
+
+    result = await pipeline_scrape.scrape_espn_league("nba")
+
+    assert result.status == "failed"
+    assert "token" in result.error
 
 
 @pytest.mark.asyncio
@@ -335,7 +350,12 @@ async def test_empty_slate_is_no_events_and_not_a_warning(monkeypatch, source):
 
 @pytest.mark.asyncio
 async def test_espn_partly_blocked_scrape_is_ok_and_counts_blocked_requests(monkeypatch):
-    _nba_transport(monkeypatch, other_drawer_status=403)
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    _refusing_transport(
+        monkeypatch,
+        capture,
+        lambda token, group_id: None if group_id == ASSISTS_OU_GROUP_ID else 403,
+    )
 
     result = await pipeline_scrape.scrape_espn_league("nba")
 

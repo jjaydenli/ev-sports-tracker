@@ -40,7 +40,11 @@ from scrapers.sportsbooks.espn_api import (
     flatten_milestone_drawer_content,
     split_league_drawer,
 )
-from scrapers.sportsbooks.espn_auth import ensure_espn_token, resolve_app_version
+from scrapers.sportsbooks.espn_auth import (
+    ESPNAuthError,
+    ensure_espn_token,
+    resolve_app_version,
+)
 
 DEFAULT_CONCURRENCY = 4
 DEFAULT_LEAGUE = "mlb"
@@ -200,6 +204,8 @@ class ESPNEngine(BaseScraper):
         rows: list[dict[str, Any]] = []
         missing: list[str] = []
         for drawer, result in zip(drawers, results, strict=True):
+            if isinstance(result, ESPNAuthError):
+                raise result
             if isinstance(result, BaseException):
                 logger.error(f"espn drawer fetch failed: {result}")
                 continue
@@ -244,6 +250,8 @@ class ESPNEngine(BaseScraper):
                     )
         rows: list[dict[str, Any]] = []
         for result in await asyncio.gather(*drawer_tasks, return_exceptions=True):
+            if isinstance(result, ESPNAuthError):
+                raise result
             if isinstance(result, Exception):
                 logger.error(f"espn drawer fetch failed: {result}")
                 continue
@@ -292,6 +300,8 @@ class ESPNEngine(BaseScraper):
             results = await asyncio.gather(*tasks, return_exceptions=True)
 
         for result in results:
+            if isinstance(result, ESPNAuthError):
+                raise result
             if isinstance(result, Exception):
                 logger.error(f"espn scrape failed: {result}")
                 continue

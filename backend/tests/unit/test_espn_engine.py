@@ -1,6 +1,8 @@
+import asyncio
 import json
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 import httpx
 import pytest
@@ -13,6 +15,7 @@ from scrapers.sportsbooks.espn_api import (
     flatten_drawer_content,
     flatten_milestone_drawer_content,
 )
+from scrapers.sportsbooks.espn_auth import ESPNAuthError
 from scrapers.sportsbooks.espn_engine import ESPNEngine
 
 FIX = Path("tests/fixtures")
@@ -163,9 +166,7 @@ NBA_STL_BLK_DRAWER = FIX / "espn_nba_milestone_stl_blk_pregame.json"
 STL_BLK_GROUP_ID = "bffa1d59-bb91-4b27-ba42-eb31a3abc89c"
 
 
-def nba_handler(
-    requests: list[httpx.Request], *, other_drawer_status: int = 404
-) -> Callable[[httpx.Request], httpx.Response]:
+def nba_handler(requests: list[httpx.Request]) -> Callable[[httpx.Request], httpx.Response]:
     lines = json.loads(NBA_LINES.read_text(encoding="utf-8"))
     event_pages = json.loads(NBA_EVENT_PAGES.read_text(encoding="utf-8"))
     sections = json.loads(NBA_EVENT_SECTIONS.read_text(encoding="utf-8"))
@@ -183,11 +184,11 @@ def nba_handler(
             body = sections[variables["sectionId"]]
         elif operation == "EventDrawerContent":
             if variables["eventDrawerInput"]["groupId"] != STL_BLK_GROUP_ID:
-                return httpx.Response(other_drawer_status, request=request)
+                return httpx.Response(404, request=request)
             body = stl_blk
         elif operation == "CompetitionDrawerContent":
             if variables["competitionDrawerInput"]["groupId"] != STL_BLK_GROUP_ID:
-                return httpx.Response(other_drawer_status, request=request)
+                return httpx.Response(404, request=request)
             body = {"data": {"competitionDrawer": stl_blk["data"]["eventDrawer"]}}
         else:
             return httpx.Response(404, request=request)
@@ -196,13 +197,13 @@ def nba_handler(
     return handler
 
 
-def _nba_transport(monkeypatch, *, other_drawer_status: int = 404) -> list[httpx.Request]:
+def _nba_transport(monkeypatch) -> list[httpx.Request]:
     requests: list[httpx.Request] = []
-    _use_transport(monkeypatch, nba_handler(requests, other_drawer_status=other_drawer_status))
+    _use_transport(monkeypatch, nba_handler(requests))
     return requests
 
 
-def _use_transport(monkeypatch, handler: Callable[[httpx.Request], httpx.Response]) -> None:
+def _use_transport(monkeypatch, handler: Callable[[httpx.Request], Any]) -> None:
     async def fake_ensure(**_kwargs):
         return "install-1", "token-1"
 
@@ -237,6 +238,25 @@ async def test_per_game_scrape_fetches_drawer_listed_in_two_sections_once(monkey
     assert {player for player, _, _ in keys} == {"Victor Wembanyama", "Devin Vassell"}
     stl_blk_lines_per_player_in_capture = 6
     assert len(keys) == stl_blk_lines_per_player_in_capture * 2
+
+
+@pytest.mark.asyncio
+async def test_per_game_drawer_rejecting_a_fresh_token_fails_the_scrape(monkeypatch):
+    serve = nba_handler([])
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["operationName"] == "EventDrawerContent":
+            return httpx.Response(401, request=request)
+        return serve(request)
+
+    _use_transport(monkeypatch, handler)
+    pages = json.loads(NBA_EVENT_PAGES.read_text(encoding="utf-8"))
+    engine = ESPNEngine(
+        markets=["stl+blk"], league="nba", game_urls=[f"/event/{event_id}" for event_id in pages]
+    )
+
+    with pytest.raises(ESPNAuthError, match="token"):
+        await engine.scrape()
 
 
 @pytest.mark.asyncio
@@ -421,3 +441,70 @@ async def test_live_game_and_single_pregame_game_never_warn_of_a_missing_market(
 
     assert {p["event_id"] for p in props} == {live_id, pregame_id}
     assert warnings == []
+
+
+def _refusing_transport(
+    monkeypatch, capture: dict, refusal: Callable[[str, str], int | None]
+) -> tuple[list[str], list[str]]:
+    reads: list[str] = []
+    mints: list[str] = []
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        await asyncio.sleep(0)
+        if request.url.params["operationName"] == "CompetitionPageSectionLinesTabNode":
+            return httpx.Response(200, json=capture["lines"], request=request)
+        variables = json.loads(request.url.params["variables"])
+        group_id = variables["competitionDrawerInput"]["groupId"]
+        reads.append(group_id)
+        status = refusal(request.headers["x-anonymous-authorization"], group_id)
+        if status:
+            return httpx.Response(status, request=request)
+        body = capture["league_drawers"].get(group_id, _NO_MARKET)
+        return httpx.Response(200, json=body, request=request)
+
+    async def mint(**_kwargs):
+        mints.append(f"token-{len(mints) + 2}")
+        return "install-1", mints[-1]
+
+    _use_transport(monkeypatch, handler)
+    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", mint)
+    return reads, mints
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("status", "mint_count", "retries"),
+    [(403, 1, 1), (429, 0, 0)],
+    ids=["refused_after_refresh", "rate_limited"],
+)
+async def test_blocked_scrape_stops_sending_and_keeps_rows_already_served(
+    monkeypatch, status, mint_count, retries
+):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    reads, mints = _refusing_transport(
+        monkeypatch,
+        capture,
+        lambda token, group_id: None if group_id == ASSISTS_OU_GROUP_ID else status,
+    )
+    engine = ESPNEngine(league="nba")
+
+    props = await engine.scrape()
+
+    assert {p["market"] for p in props} == {"assists"}
+    assert len(mints) == mint_count
+    served = 1
+    assert len(reads) <= served + engine.concurrency + retries
+
+
+@pytest.mark.asyncio
+async def test_expired_token_is_refreshed_once_and_every_market_is_read(monkeypatch):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    reads, mints = _refusing_transport(
+        monkeypatch, capture, lambda token, group_id: 401 if token == "Bearer token-1" else None
+    )
+
+    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+
+    assert _row_keys(props) == _per_game_row_keys(capture)
+    assert len(mints) == 1
+    assert set(reads) == {ASSISTS_OU_GROUP_ID, ASSISTS_MILESTONE_GROUP_ID, BLOCKS_GROUP_ID}

@@ -300,7 +300,7 @@ async def login_with_password(
         refresh_token=body.get("refresh_token"),
         data_dir=data_dir,
     )
-    logger.success("obtained fresh Betr access token via password grant")
+    logger.debug("obtained fresh Betr access token via password grant")
     return access_token
 
 
@@ -342,7 +342,7 @@ async def refresh_access_token(
         refresh_token=body.get("refresh_token") or token,
         data_dir=data_dir,
     )
-    logger.success("refreshed Betr access token")
+    logger.debug("refreshed Betr access token")
     return access_token
 
 
@@ -365,7 +365,7 @@ async def ensure_betr_token(
                 validate_betr_token_or_raise(cached, warn_hours=warn_hours)
             return cached
         except BetrAuthError:
-            logger.info("cached Betr token expired or expiring soon; attempting refresh")
+            logger.debug("cached Betr token expired or expiring soon; attempting refresh")
 
     bearer = _env("BETR_BEARER_TOKEN")
     if bearer:
@@ -375,7 +375,7 @@ async def ensure_betr_token(
                 validate_betr_token_or_raise(token, warn_hours=warn_hours)
             return token
         except BetrAuthError:
-            logger.info("BETR_BEARER_TOKEN expired or expiring soon; attempting refresh")
+            logger.debug("BETR_BEARER_TOKEN expired or expiring soon; attempting refresh")
 
     has_password = bool(_env("BETR_USERNAME") and _env("BETR_PASSWORD"))
 

@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import asyncio
 import os
+import sys
 import time
 import uuid
 import warnings
 from contextlib import ExitStack
 from pathlib import Path
+from typing import TextIO
 
 from loguru import logger
 
@@ -367,7 +369,7 @@ def run_refresh(
                 for source in (*dfs_sources, *book_sources):
                     raw_props = accumulators[source]
                     if not raw_props:
-                        logger.info(f"{source}: no props across leagues — skipping board write")
+                        logger.debug(f"{source}: no props across leagues, skipping board write")
                         continue
                     normalized_chunks.append(
                         persist_source_boards(
@@ -633,8 +635,19 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def configure_logging(sink: TextIO = sys.stderr) -> None:
+    """Log lines as ``LEVEL    message`` at ``LOGURU_LEVEL`` (default INFO)."""
+    logger.remove()
+    logger.add(
+        sink,
+        level=os.getenv("LOGURU_LEVEL", "INFO"),
+        format="<level>{level: <8}</level> {message}",
+    )
+
+
 def main(argv: list[str] | None = None) -> None:
     """CLI entrypoint."""
+    configure_logging()
     os.chdir(_backend_root())
     argv = normalize_league_flag_argv(argv)
     args = build_parser().parse_args(argv)

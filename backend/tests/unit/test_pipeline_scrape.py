@@ -161,20 +161,6 @@ async def test_betr_graphql_error_beside_props_stays_ok(monkeypatch):
     assert result.prop_count > 0
 
 
-@pytest.mark.asyncio
-async def test_betr_empty_slate_reports_no_events(monkeypatch):
-    _betr_transport(
-        monkeypatch,
-        lambda request: httpx.Response(
-            200, json={"data": {"getUpcomingEventsV2": []}}, request=request
-        ),
-    )
-
-    result = await scrape_betr_league("nba")
-
-    assert result.status == "no_events"
-
-
 _DK_NBA_SLATE = json.loads(
     Path("tests/fixtures/dk_league_nba_events.json").read_text(encoding="utf-8")
 )
@@ -288,6 +274,65 @@ async def test_espn_empty_slate_reports_no_events(monkeypatch):
 
     assert (result.status, result.blocked_requests) == ("no_events", 0)
     assert result.requests > 0
+
+
+def _dk_capture_edited_to_no_events() -> dict:
+    slate = json.loads(json.dumps(_DK_NBA_SLATE))
+    for key in ("events", "markets", "selections"):
+        slate[key] = []
+    return slate
+
+
+def _fd_capture_edited_to_no_events() -> dict:
+    payload = json.loads(
+        Path("tests/fixtures/fd_league_nba_events.json").read_text(encoding="utf-8")
+    )
+    payload["attachments"]["events"] = {}
+    payload["attachments"]["markets"] = {}
+    return payload
+
+
+def _empty_slate_transport(monkeypatch, source: str) -> None:
+    if source == "betr":
+        _betr_transport(
+            monkeypatch,
+            lambda request: httpx.Response(
+                200, json={"data": {"getUpcomingEventsV2": []}}, request=request
+            ),
+        )
+        return
+    if source == "espn":
+        _espn_transport(monkeypatch, blocked=False)
+        return
+    module, payload = {
+        "dk": ("scrapers.sportsbooks.dk_engine", _dk_capture_edited_to_no_events()),
+        "fd": ("scrapers.sportsbooks.fd_engine", _fd_capture_edited_to_no_events()),
+    }[source]
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        f"{module}.httpx.AsyncClient",
+        lambda **kwargs: real_client(
+            transport=httpx.MockTransport(
+                lambda request: httpx.Response(200, json=payload, request=request)
+            ),
+            **kwargs,
+        ),
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("source", ["betr", "dk", "fd", "espn"])
+async def test_empty_slate_is_no_events_and_not_a_warning(monkeypatch, source):
+    _empty_slate_transport(monkeypatch, source)
+    records: list = []
+    sink_id = logger.add(lambda message: records.append(message.record), level="WARNING")
+    try:
+        result = await pipeline_scrape.scrape_source_league(source, "nba")
+    finally:
+        logger.remove(sink_id)
+
+    assert result.status == "no_events", result.error
+    assert [r["message"] for r in records] == []
 
 
 @pytest.mark.asyncio

@@ -105,7 +105,7 @@ class DraftKingsEngine(BaseScraper):
         )
         live_ids = set(extract_event_ids(payload, statuses=LIVE_EVENT_STATUSES))
 
-        logger.info(
+        logger.debug(
             f"discovered {len(all_ids)} {self.league.upper()} events from league slate "
             f"({len(live_ids)} live)"
         )
@@ -146,7 +146,7 @@ class DraftKingsEngine(BaseScraper):
                 await self._resolve_event_ids(client)
             )
             if not event_ids:
-                logger.warning("No DraftKings event IDs available to scrape.")
+                logger.debug("No DraftKings event IDs available to scrape.")
                 return []
 
             # League slate already hit during discovery; warm up only for cold starts.
@@ -205,7 +205,7 @@ class DraftKingsEngine(BaseScraper):
                 all_props.append(row)
 
         live_count = sum(1 for _, live in task_meta if live)
-        logger.info(
+        logger.debug(
             f"fetched {len(all_props)} props from {len(task_meta)} events "
             f"({live_count} live) x {len(markets_to_scrape)} markets"
         )

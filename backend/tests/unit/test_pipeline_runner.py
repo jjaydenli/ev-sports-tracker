@@ -1,5 +1,9 @@
+import io
 import json
+import re
+import sys
 import threading
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -21,6 +25,7 @@ from core.pipeline_artifacts import (
 )
 from core.pipeline_runner import (
     build_parser,
+    configure_logging,
     main,
     merge_leagues_from_args,
     normalize_league_flag_argv,
@@ -598,3 +603,37 @@ def test_run_refresh_saves_every_completed_board_even_an_empty_one(
     assert rows == [] and second_run_id != first_run_id
     second = {name: (tmp_path / name).read_bytes() for name in names}
     assert {name: (saved / name).read_bytes() for name in names} == second
+
+
+def _log_through_cli_format(monkeypatch, level: str | None) -> str:
+    if level is None:
+        monkeypatch.delenv("LOGURU_LEVEL", raising=False)
+    else:
+        monkeypatch.setenv("LOGURU_LEVEL", level)
+    out = io.StringIO()
+    configure_logging(out)
+    try:
+        logger.debug("normalize dk: 1,315 rows")
+        logger.info("[1/4] scrape NBA")
+        logger.warning("dk:NBA failed: blocked")
+    finally:
+        logger.remove()
+        logger.add(sys.stderr)
+    return out.getvalue()
+
+
+def test_cli_lines_are_level_then_message_at_info_by_default(monkeypatch):
+    assert _log_through_cli_format(monkeypatch, None) == (
+        "INFO     [1/4] scrape NBA\nWARNING  dk:NBA failed: blocked\n"
+    )
+    assert "normalize dk" in _log_through_cli_format(monkeypatch, "DEBUG")
+
+
+def test_cli_warnings_match_the_live_board_echo(monkeypatch):
+    workflow = Path(__file__).resolve().parents[3] / ".github/workflows/live-board.yml"
+    grep_line = next(line for line in workflow.read_text().splitlines() if "grep -E" in line)
+    pattern = re.compile(grep_line.split("'")[1])
+
+    echoed = [line for line in _log_through_cli_format(monkeypatch, None).splitlines() if pattern.search(line)]
+
+    assert echoed == ["WARNING  dk:NBA failed: blocked"]

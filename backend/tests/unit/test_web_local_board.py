@@ -11,6 +11,8 @@ process group, are the mocked process boundaries.
 from __future__ import annotations
 
 import json
+import re
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -35,7 +37,7 @@ from tests.unit.test_web_publish import (
     _write_coverage,
 )
 from web.app import create_app
-from web.local_board import create_local_app
+from web.local_board import _spawn, create_local_app
 from web.store import FileBoardStore, InMemoryBoardStore
 
 
@@ -446,3 +448,18 @@ def test_shut_down_button_ends_the_run_then_the_servers(
     assert response.status_code == 202
     assert spawn.children[0].stopped is True
     assert shutdown.calls == 1
+
+
+def test_each_run_in_the_log_opens_with_its_command_and_start_time(tmp_path: Path) -> None:
+    log_path = tmp_path / "local_run.log"
+    log_path.write_text("previous run output\n")
+
+    child = _spawn(["ev", "--no-such-flag"], log_path=log_path)
+    deadline = time.monotonic() + 30
+    while child.poll() is None and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+    lines = log_path.read_text().splitlines()
+    assert lines[0] == "previous run output"
+    assert re.fullmatch(r"--- \./ev --no-such-flag · \d{4}-\d\d-\d\d \d\d:\d\d ---", lines[1]), lines[1]
+    assert lines[2].startswith("usage:"), "argparse and the logger both write to stderr"

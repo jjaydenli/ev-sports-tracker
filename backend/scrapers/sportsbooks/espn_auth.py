@@ -200,7 +200,7 @@ async def ensure_espn_token(
             await http_client.aclose()
 
     save_token_cache(install_id, token, data_dir=data_dir)
-    logger.success("minted fresh ESPN anonymous token via Startup")
+    logger.debug("minted fresh ESPN anonymous token via Startup")
     return install_id, token
 
 

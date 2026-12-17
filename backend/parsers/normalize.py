@@ -117,7 +117,7 @@ def persist_source_boards(
     save_wrapped_board(output_dir / master_name, run_id=run_id, props=raw_props)
     normalized = normalize_platform(platform, raw_props)
     save_wrapped_board(output_dir / normalized_name, run_id=run_id, props=normalized)
-    logger.success(
+    logger.debug(
         f"{source}: {len(raw_props)} raw -> {len(normalized)} normalized "
         f"({normalized_name})"
     )
@@ -137,7 +137,7 @@ def persist_unified_board(
         run_id=run_id,
         props=unified,
     )
-    logger.success(f"unified board: {len(unified)} props -> {UNIFIED_OUTPUT_FILENAME}")
+    logger.debug(f"unified board: {len(unified)} props -> {UNIFIED_OUTPUT_FILENAME}")
     return unified
 
 
@@ -168,14 +168,14 @@ def normalize_all(
         if not input_path.exists():
             if is_required:
                 raise ValueError(f"required master board missing: {input_path}")
-            logger.warning(f"skipping {platform}: master board not found at {input_path}")
+            logger.debug(f"skipping {platform}: master board not found at {input_path}")
             continue
 
         props = load_master_board(input_path)
         if not props:
             if is_required:
                 raise ValueError(f"required master board empty: {input_path}")
-            logger.warning(f"skipping {platform}: empty master board at {input_path}")
+            logger.debug(f"skipping {platform}: empty master board at {input_path}")
             continue
 
         normalized = normalize_platform(platform, props)
@@ -184,7 +184,7 @@ def normalize_all(
             run_id=effective_run_id,
             props=normalized,
         )
-        logger.success(
+        logger.debug(
             f"{platform}: normalized {len(normalized)} props -> {output_path / output_filename}"
         )
         platform_results.append(normalized)

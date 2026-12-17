@@ -170,7 +170,7 @@ class FanDuelEngine(BaseScraper):
                 require_matchup=True,
             )
         )
-        logger.info(
+        logger.debug(
             f"discovered {len(event_ids)} {self.league.upper()} events "
             f"({len(live_ids)} live) from fanduel slate"
         )
@@ -225,12 +225,12 @@ class FanDuelEngine(BaseScraper):
         ) as client:
             event_ids = await self._resolve_event_ids(client)
             if not event_ids:
-                logger.warning("No FanDuel event IDs available to scrape.")
+                logger.debug("No FanDuel event IDs available to scrape.")
                 return []
 
             fetches = self._tab_fetches(event_ids, pregame_targets, live_targets)
             if not fetches:
-                logger.info(f"no live fanduel {self.league.upper()} events to scrape")
+                logger.debug(f"no live fanduel {self.league.upper()} events to scrape")
                 return []
 
             async def fetch_tab(fetch: TabFetch) -> list[dict[str, Any]]:
@@ -270,7 +270,7 @@ class FanDuelEngine(BaseScraper):
         line_count = count_fd_line_rows(all_props)
         live_events = {fetch.event_id for fetch in fetches if fetch.is_live}
         fetched_events = {fetch.event_id for fetch in fetches}
-        logger.info(
+        logger.debug(
             f"fetched {len(all_props)} fanduel props ({line_count} O/U lines) "
             f"from {len(fetches)} tab fetches across {len(fetched_events)} events "
             f"({len(live_events)} live)"

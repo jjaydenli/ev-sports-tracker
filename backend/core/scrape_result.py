@@ -22,6 +22,7 @@ class ScrapeResult:
     # None for sources that do not measure it.
     requests: int | None = None
     blocked_requests: int | None = None
+    missing_markets: list[str] = field(default_factory=list)
     props: list[dict] = field(default_factory=list)
 
     @property

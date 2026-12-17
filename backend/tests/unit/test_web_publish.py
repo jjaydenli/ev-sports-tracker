@@ -353,6 +353,21 @@ _VERDICT_CASES = [
         "| betr | WNBA | Offline user session not found |\n"
         "| dk | NBA | blocked |\n",
     ),
+    (
+        "market-missing",
+        {
+            **_HEALTHY_SOURCES,
+            "espn:NBA": {
+                "source": "espn", "league": "NBA", "status": "ok", "prop_count": 1989,
+                "missing_markets": ["Assists milestones", "Points(O/U)"],
+            },
+        },
+        _THREE_ROWS,
+        [_status(200)],
+        0,
+        "### board updated: 3 rows\n\n"
+        "espn NBA has no pregame odds for: Assists milestones, Points(O/U)\n",
+    ),
     ("no-dfs-props", _NO_DFS_PROPS, [], [_status(200)], 0, "### board updated: 0 rows\n"),
     (
         "post-timed-out",

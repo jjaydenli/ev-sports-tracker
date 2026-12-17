@@ -6,8 +6,8 @@ Run by the scheduled workflow after ``./ev``, from ``backend``::
 
 Env: ``BOARD_API_URL``, ``BOARD_PUSH_TOKEN``. Workflow logs are public, so this prints
 one line (verdict, then raw rows per source) and never a prop. When
-``GITHUB_STEP_SUMMARY`` is set, it also appends the verdict and a failed-sources table
-to the run's summary.
+``GITHUB_STEP_SUMMARY`` is set, it also appends the verdict, a failed-sources table and
+any missing markets to the run's summary.
 
 Exits 1 when the POST fails, or after a successful POST when any DFS source or book in
 the coverage failed, so the workflow run goes red and GitHub emails the owner.
@@ -149,7 +149,7 @@ def run_verdict(payload: dict[str, Any], *, failure: str | None, failed: list[st
 
 
 def format_step_summary(verdict: str, sources: dict[str, dict], failed: list[str]) -> str:
-    """Markdown for ``GITHUB_STEP_SUMMARY``: the verdict, then one row per failed source."""
+    """Markdown for ``GITHUB_STEP_SUMMARY``: verdict, failed sources, then missing markets."""
     text = f"### {verdict}\n"
     if failed:
         text += "\n| source | league | error |\n| --- | --- | --- |\n"
@@ -158,6 +158,10 @@ def format_step_summary(verdict: str, sources: dict[str, dict], failed: list[str
             entry = sources[key]
             error = entry.get("error") or entry.get("reason") or "no error recorded"
             text += f"| {source} | {league} | {error} |\n"
+    for key, entry in sorted(sources.items()):
+        if entry.get("missing_markets"):
+            markets = ", ".join(entry["missing_markets"])
+            text += f"\n{key.replace(':', ' ')} has no pregame odds for: {markets}\n"
     return text
 
 

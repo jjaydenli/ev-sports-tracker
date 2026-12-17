@@ -4,9 +4,15 @@ from pathlib import Path
 
 import httpx
 import pytest
+from loguru import logger
 
+from config.espn_competitions import extract_games
 from config.espn_queries import ESPN_APP_VERSION
-from scrapers.sportsbooks.espn_api import count_espn_line_rows
+from scrapers.sportsbooks.espn_api import (
+    count_espn_line_rows,
+    flatten_drawer_content,
+    flatten_milestone_drawer_content,
+)
 from scrapers.sportsbooks.espn_engine import ESPNEngine
 
 FIX = Path("tests/fixtures")
@@ -179,6 +185,10 @@ def nba_handler(
             if variables["eventDrawerInput"]["groupId"] != STL_BLK_GROUP_ID:
                 return httpx.Response(other_drawer_status, request=request)
             body = stl_blk
+        elif operation == "CompetitionDrawerContent":
+            if variables["competitionDrawerInput"]["groupId"] != STL_BLK_GROUP_ID:
+                return httpx.Response(other_drawer_status, request=request)
+            body = {"data": {"competitionDrawer": stl_blk["data"]["eventDrawer"]}}
         else:
             return httpx.Response(404, request=request)
         return httpx.Response(200, json=body, request=request)
@@ -188,8 +198,11 @@ def nba_handler(
 
 def _nba_transport(monkeypatch, *, other_drawer_status: int = 404) -> list[httpx.Request]:
     requests: list[httpx.Request] = []
-    handler = nba_handler(requests, other_drawer_status=other_drawer_status)
+    _use_transport(monkeypatch, nba_handler(requests, other_drawer_status=other_drawer_status))
+    return requests
 
+
+def _use_transport(monkeypatch, handler: Callable[[httpx.Request], httpx.Response]) -> None:
     async def fake_ensure(**_kwargs):
         return "install-1", "token-1"
 
@@ -202,14 +215,16 @@ def _nba_transport(monkeypatch, *, other_drawer_status: int = 404) -> list[httpx
     monkeypatch.setattr(ENGINE + "ensure_espn_token", fake_ensure)
     monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", fake_ensure)
     monkeypatch.setattr(ENGINE + "_JITTER_SECONDS", 0.0)
-    return requests
 
 
 @pytest.mark.asyncio
-async def test_scrape_fetches_drawer_listed_in_two_sections_once(monkeypatch):
+async def test_per_game_scrape_fetches_drawer_listed_in_two_sections_once(monkeypatch):
     requests = _nba_transport(monkeypatch)
+    pages = json.loads(NBA_EVENT_PAGES.read_text(encoding="utf-8"))
 
-    props = await ESPNEngine(markets=["stl+blk"], league="nba").scrape()
+    props = await ESPNEngine(
+        markets=["stl+blk"], league="nba", game_urls=[f"/event/{event_id}" for event_id in pages]
+    ).scrape()
 
     drawer_fetches = [
         json.loads(r.url.params["variables"])["eventDrawerInput"]["groupId"]
@@ -220,7 +235,8 @@ async def test_scrape_fetches_drawer_listed_in_two_sections_once(monkeypatch):
     keys = [(p["player"], p["market"], p["line"]) for p in props]
     assert len(keys) == len(set(keys))
     assert {player for player, _, _ in keys} == {"Victor Wembanyama", "Devin Vassell"}
-    assert len(keys) == 6 + 6
+    stl_blk_lines_per_player_in_capture = 6
+    assert len(keys) == stl_blk_lines_per_player_in_capture * 2
 
 
 @pytest.mark.asyncio
@@ -235,3 +251,173 @@ async def test_scrape_sends_minted_install_id_and_token(monkeypatch):
         for r in requests
     }
     assert sent == {("install-1", "Bearer token-1")}
+
+
+NBA_LEAGUE_DRAWERS = FIX / "espn_nba_league_drawers.json"
+ASSISTS_OU_GROUP_ID = "Assists(O/U)"
+ASSISTS_MILESTONE_GROUP_ID = "0cc6fc04-dae2-4020-b827-4f42eab33028"
+BLOCKS_GROUP_ID = "e4e2f665-9ce0-44de-923a-c893c34b5cda"
+_NO_MARKET = {
+    "data": {"competitionDrawer": None},
+    "errors": [{"message": "No market components found, cannot build drawer"}],
+}
+
+
+def _league_drawer_transport(
+    monkeypatch, capture: dict, *, failing_group_id: str = ""
+) -> list[tuple[str, str]]:
+    sent: list[tuple[str, str]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        operation = request.url.params["operationName"]
+        variables = json.loads(request.url.params["variables"])
+        target = ""
+        if operation == "CompetitionPageSectionLinesTabNode":
+            body = capture["lines"]
+        elif operation == "EventPage":
+            target = variables["canonicalUrl"].rsplit("/", 1)[-1]
+            body = capture["event_pages"][target]
+        elif operation == "EventSection":
+            target = variables["sectionId"].rsplit(":", 1)[-1]
+            body = capture["event_sections"][variables["sectionId"]]
+        elif operation == "EventDrawerContent":
+            drawer = variables["eventDrawerInput"]
+            target = drawer["eventId"].removeprefix("Event:")
+            body = capture["event_drawers"][drawer["groupId"]][target]
+        elif operation == "CompetitionDrawerContent":
+            drawer = variables["competitionDrawerInput"]
+            target = drawer["groupId"]
+            league = (drawer["sportSlug"], drawer["organizationSlug"], drawer["competitionSlug"])
+            assert league == ("basketball", "united-states", "nba")
+            if target == failing_group_id:
+                return httpx.Response(500, request=request)
+            body = capture["league_drawers"].get(target, _NO_MARKET)
+        else:
+            return httpx.Response(404, request=request)
+        sent.append((operation, target))
+        return httpx.Response(200, json=body, request=request)
+
+    _use_transport(monkeypatch, handler)
+    return sent
+
+
+def _mark_live(capture: dict, event_id: str) -> None:
+    lines = json.dumps(capture["lines"])
+    start = lines.index(f'"id": "StandardEvent:{event_id}"')
+    capture["lines"] = json.loads(
+        lines[:start] + lines[start:].replace('"status": "PRE_GAME"', '"status": "IN_PLAY"', 1)
+    )
+
+
+@pytest.fixture
+def warnings():
+    messages: list[str] = []
+    sink_id = logger.add(
+        lambda message: messages.append(message.record["message"]),
+        filter=lambda record: record["level"].name == "WARNING",
+    )
+    yield messages
+    logger.remove(sink_id)
+
+
+def _row_keys(props: list[dict]) -> set[tuple]:
+    return {
+        (
+            prop["event_id"],
+            prop["player"],
+            prop["market"],
+            prop["line_kind"],
+            line["line"],
+            line["over_odds"],
+            line["under_odds"],
+        )
+        for prop in props
+        for line in prop.get("lines") or [prop]
+    }
+
+
+def _per_game_row_keys(capture: dict) -> set[tuple]:
+    props: list[dict] = []
+    for event_id, payload in capture["event_drawers"][ASSISTS_OU_GROUP_ID].items():
+        props += flatten_drawer_content(
+            payload, event_id=event_id, league="nba", group_id=ASSISTS_OU_GROUP_ID
+        )
+    for event_id, payload in capture["event_drawers"][BLOCKS_GROUP_ID].items():
+        props += flatten_milestone_drawer_content(
+            payload, event_id=event_id, league="nba", label_text="Blocks"
+        )
+    return _row_keys(props)
+
+
+@pytest.mark.asyncio
+async def test_pregame_league_drawers_give_the_per_game_rows_in_one_request_per_drawer(
+    monkeypatch,
+):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    sent = _league_drawer_transport(monkeypatch, capture)
+
+    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+
+    expected = _per_game_row_keys(capture)
+    assert {kind for _, _, _, kind, *_ in expected} == {"ou", "milestone"}
+    assert _row_keys(props) == expected
+    matchups = {g["event_id"]: g["game"] for g in extract_games(capture["lines"])}
+    assert len(matchups) == 2
+    assert {(p["event_id"], p["game"]) for p in props} == set(matchups.items())
+    slate, assists_ou, assists_milestone, blocks = 1, 1, 1, 1
+    assert len(sent) == slate + assists_ou + assists_milestone + blocks
+
+
+@pytest.mark.asyncio
+async def test_live_game_rows_come_from_the_league_drawer_marked_live(monkeypatch):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    live_id, pregame_id = capture["event_pages"]
+    expected = _per_game_row_keys(capture)
+    _mark_live(capture, live_id)
+    sent = _league_drawer_transport(monkeypatch, capture)
+
+    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+
+    assert _row_keys(props) == expected
+    assert {p["event_id"] for p in props if p.get("is_live")} == {live_id}
+    assert pregame_id in {p["event_id"] for p in props}
+    assert [op for op, _ in sent if op.startswith("Event")] == []
+
+
+@pytest.mark.asyncio
+async def test_market_empty_league_wide_is_named_in_one_warning(monkeypatch, warnings):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    _league_drawer_transport(monkeypatch, capture)
+
+    await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+
+    assert len(warnings) == 1, warnings
+    assert "Assists milestones" in warnings[0]
+    assert ASSISTS_OU_GROUP_ID not in warnings[0]
+    assert "Blocks" not in warnings[0]
+
+
+@pytest.mark.asyncio
+async def test_failed_market_request_is_not_a_missing_market(monkeypatch, warnings):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    _league_drawer_transport(monkeypatch, capture, failing_group_id=ASSISTS_MILESTONE_GROUP_ID)
+
+    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+
+    assert len({p["event_id"] for p in props}) == 2
+    assert warnings == []
+
+
+@pytest.mark.asyncio
+async def test_live_game_and_single_pregame_game_never_warn_of_a_missing_market(
+    monkeypatch, warnings
+):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    live_id, pregame_id = capture["event_pages"]
+    _mark_live(capture, live_id)
+    _league_drawer_transport(monkeypatch, capture)
+
+    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+
+    assert {p["event_id"] for p in props} == {live_id, pregame_id}
+    assert warnings == []

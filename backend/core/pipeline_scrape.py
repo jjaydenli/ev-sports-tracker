@@ -216,6 +216,7 @@ async def scrape_espn_league(league: str, *, live_only: bool = False) -> ScrapeR
             status="ok",
             prop_count=len(props),
             props=props,
+            missing_markets=engine.missing_markets,
             requests=ledger.requests,
             blocked_requests=ledger.blocked,
         )

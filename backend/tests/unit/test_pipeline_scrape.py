@@ -14,7 +14,14 @@ from core.pipeline_runner import main
 from core.pipeline_scrape import scrape_betr_league
 from scrapers.sportsbooks import espn_auth
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from tests.unit.test_espn_engine import _nba_transport, _pinned_version, nba_handler
+from tests.unit.test_espn_engine import (
+    ASSISTS_OU_GROUP_ID,
+    NBA_LEAGUE_DRAWERS,
+    _league_drawer_transport,
+    _nba_transport,
+    _pinned_version,
+    nba_handler,
+)
 
 LIVE_PROP = {"player": "A", "is_live": True}
 MIXED_PROPS = [
@@ -41,6 +48,7 @@ class _FlagReportingEngine:
     def __init__(self, league, live_only=False):
         self.live_only = live_only
         self.block_ledger = BlockLedger()
+        self.missing_markets: list[str] = []
 
     async def scrape(self):
         return [LIVE_PROP] if self.live_only else list(MIXED_PROPS)
@@ -242,6 +250,18 @@ async def test_espn_blocked_reports_failed_not_no_events(monkeypatch):
 
     assert (result.status, result.reason) == ("failed", "blocked")
     assert result.blocked_requests == result.requests == len(blocked_urls) > 0
+
+
+@pytest.mark.asyncio
+async def test_espn_coverage_entry_names_the_missing_market(monkeypatch):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    _league_drawer_transport(monkeypatch, capture)
+
+    entry = (await pipeline_scrape.scrape_espn_league("nba")).to_dict()
+
+    assert entry["status"] == "ok"
+    assert "Assists milestones" in entry["missing_markets"]
+    assert ASSISTS_OU_GROUP_ID not in entry["missing_markets"]
 
 
 @pytest.mark.asyncio

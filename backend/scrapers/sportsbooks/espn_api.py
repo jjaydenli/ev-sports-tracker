@@ -3,7 +3,8 @@
 Transport is GraphQL **persisted queries over GET**: the client sends only
 ``operationName`` + ``variables`` + an ``extensions`` blob carrying the query's
 ``sha256Hash`` (server-side body). The read chain is CompetitionPage → Lines section →
-games → per-event prop sections → O/U drawers → drawer content (the O/U leaf). Flatten
+games → per-event prop sections → O/U drawers → drawer content (the O/U leaf), or one
+``CompetitionDrawerContent`` per drawer for every game of a league at once. Flatten
 is pure; all I/O goes through :class:`ESPNGraphQLClient`, which re-mints the anonymous
 JWE once on a 401/403 (decision 5).
 """
@@ -23,10 +24,12 @@ from config.api_headers import (
     build_espn_headers,
 )
 from config.espn_competitions import (
+    competition_drawer_input,
     extract_event_prop_sections,
     extract_games,
     extract_lines_section_id,
     extract_section_drawers,
+    strip_node_prefix,
 )
 from config.espn_markets import (
     canonical_market_for_group_id,
@@ -217,6 +220,19 @@ async def fetch_drawer_content(
     )
 
 
+async def fetch_league_drawer_content(
+    api: ESPNGraphQLClient, *, league: str, group_id: str
+) -> dict[str, Any] | None:
+    """Fetch one drawer across every game of a league; see ``split_league_drawer``."""
+    return await api.request(
+        "CompetitionDrawerContent",
+        {
+            "competitionDrawerInput": competition_drawer_input(league, group_id),
+            "oddsFormat": "AMERICAN",
+        },
+    )
+
+
 # --- flatten (pure) ----------------------------------------------------------
 
 
@@ -256,6 +272,38 @@ def _group_id_from_drawer_id(drawer_id: str) -> str | None:
     """Extract the groupId from ``Drawer:<player>:<groupId>:Event:<eventId>``."""
     parts = drawer_id.split(":")
     return parts[2] if len(parts) >= 3 else None
+
+
+def _card_event_id(card: dict[str, Any]) -> str | None:
+    event = card.get("fallbackEvent") or {}
+    if event.get("id"):
+        return strip_node_prefix(event["id"])
+    for row in card.get("rows") or []:
+        if row and row.get("rowId"):
+            return str(row["rowId"]).split(":", 1)[0]
+    return None
+
+
+def split_league_drawer(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Split a CompetitionDrawerContent response into ``{event_id: EventDrawerContent payload}``."""
+    drawer = (payload.get("data") or {}).get("competitionDrawer") or {}
+    cards_by_event: dict[str, list[dict[str, Any]]] = {}
+    unplaced = 0
+    for shelf in drawer.get("drawerChildren") or []:
+        for card in shelf.get("marketplaceShelfChildren") or []:
+            event_id = _card_event_id(card)
+            if event_id is None:
+                unplaced += 1
+                continue
+            cards_by_event.setdefault(event_id, []).append(card)
+    if unplaced:
+        logger.debug(f"espn {drawer.get('id')}: skipped {unplaced} cards that name no game")
+    return {
+        event_id: {
+            "data": {"eventDrawer": {"drawerChildren": [{"marketplaceShelfChildren": cards}]}}
+        }
+        for event_id, cards in cards_by_event.items()
+    }
 
 
 def flatten_drawer_content(

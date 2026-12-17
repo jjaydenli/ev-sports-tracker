@@ -47,7 +47,7 @@ jobs:
           set +e
           ./ev --top-n all --books dk,fd,espn >"$RUNNER_TEMP/ev.log" 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
-          grep -E '\| (WARNING|ERROR|CRITICAL) +\|' "$RUNNER_TEMP/ev.log" || true
+          grep -E '^(WARNING|ERROR|CRITICAL) ' "$RUNNER_TEMP/ev.log" || true
 
       # Always runs, so a failed scrape still publishes its health. A cancelled or
       # timed-out scrape leaves no exit code, which is published as a failure.

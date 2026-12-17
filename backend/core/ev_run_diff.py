@@ -12,6 +12,13 @@ from pathlib import Path
 from typing import Any
 
 from core.engine import build_prop_key
+from core.ev_display import (
+    format_columns,
+    format_ev_pct,
+    format_line,
+    format_market,
+    format_side,
+)
 
 EV_PREVIOUS_FILENAME = "ev_opportunities.previous.json"
 EV_DIFF_FILENAME = "ev_run_diff.json"
@@ -150,69 +157,58 @@ def rotate_ev_opportunities_file(
     return previous_rows, prior_run_id
 
 
-def _format_player_line(entry: dict) -> str:
-    player = str(entry.get("player") or entry.get("previous", {}).get("player") or "")
-    market = str(entry.get("market") or entry.get("previous", {}).get("market") or "")
-    line = entry.get("line")
-    if line is None and "previous" in entry:
-        line = entry["previous"].get("line")
-    side = str(entry.get("side") or entry.get("current", {}).get("side") or "").upper()
-    line_text = (
-        str(int(line))
-        if line is not None and float(line) == int(float(line))
-        else str(line)
-    )
-    return f"{player} {side} {market} {line_text}".strip()
+_MOVES_SHOWN_PER_BUCKET = 5
 
 
-def format_run_diff_summary(diff: dict[str, Any]) -> str:
-    """Compact CLI block: NEW / RM / UP / DN sections."""
-    if not diff.get("has_previous"):
+def _format_ev_pct(snapshot: dict) -> str:
+    text = format_ev_pct(snapshot.get("ev_pct"))
+    return f"{text}%" if text else ""
+
+
+def _visible_moves(entries: list[dict]) -> list[dict]:
+    moved = [
+        entry
+        for entry in entries
+        if _format_ev_pct(entry["previous"]) != _format_ev_pct(entry["current"])
+    ]
+    return sorted(moved, key=lambda entry: -abs(entry["ev_delta"]))
+
+
+def format_run_diff_summary(diff: dict[str, Any] | None, *, previous_count: int) -> str:
+    """The ``run diff`` block: the biggest EV% moves up and down, in aligned columns."""
+    if not diff or not diff.get("has_previous"):
         return ""
 
-    lines = ["run diff (vs previous top-N):"]
+    against = f"vs previous top {previous_count}"
+    counts = "".join(
+        f" · {len(diff[key])} {label}"
+        for label, key in (("new", "new"), ("dropped", "removed"))
+        if diff.get(key)
+    )
+    rows: list[tuple[str, ...]] = []
+    for label, key in (("up", "improved"), ("down", "fell")):
+        moves = _visible_moves(diff.get(key) or [])
+        for index, entry in enumerate(moves[:_MOVES_SHOWN_PER_BUCKET]):
+            current = entry["current"]
+            rows.append(
+                (
+                    label if index == 0 else "",
+                    str(current.get("player") or ""),
+                    format_side(current.get("side")),
+                    format_market(current.get("market")),
+                    format_line(current.get("line")) or "",
+                    _format_ev_pct(entry["previous"]),
+                    "→",
+                    _format_ev_pct(current),
+                )
+            )
+        hidden = len(moves) - _MOVES_SHOWN_PER_BUCKET
+        if hidden > 0:
+            rows.append(("", f"+{hidden} more", "", "", "", "", "", ""))
 
-    def append_bucket(label: str, items: list[dict], detail_fn) -> None:
-        if not items:
-            return
-        lines.append(f"  {label} ({len(items)})")
-        for item in items:
-            lines.append(f"    {detail_fn(item)}")
-
-    append_bucket(
-        "NEW",
-        diff.get("new") or [],
-        lambda e: (
-            f"{_format_player_line(e)} ev={e.get('ev_pct'):+.1f}%"
-            if e.get("ev_pct") is not None
-            else _format_player_line(e)
-        ),
-    )
-    append_bucket(
-        "RM",
-        diff.get("removed") or [],
-        lambda e: _format_player_line(e),
-    )
-    append_bucket(
-        "UP",
-        diff.get("improved") or [],
-        lambda e: (
-            f"{_format_player_line(e)} "
-            f"ev {e['previous'].get('ev_pct'):+.1f}%→{e['current'].get('ev_pct'):+.1f}%"
-        ),
-    )
-    append_bucket(
-        "DN",
-        diff.get("fell") or [],
-        lambda e: (
-            f"{_format_player_line(e)} "
-            f"ev {e['previous'].get('ev_pct'):+.1f}%→{e['current'].get('ev_pct'):+.1f}%"
-        ),
-    )
-
-    if len(lines) == 1:
-        lines.append("  (no changes)")
-    return "\n".join(lines)
+    if not rows:
+        return f"run diff\n{against}{counts}" if counts else f"run diff\nno changes {against}"
+    return "\n".join(["run diff", f"{against}{counts}", *format_columns(rows, "<<<<>><>")])
 
 
 def write_run_diff_json(diff: dict[str, Any], path: Path) -> None:

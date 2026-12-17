@@ -98,10 +98,6 @@ def test_market_web_labels_are_unique() -> None:
 
 def test_cli_and_web_label_tables_list_the_same_markets() -> None:
     """A market renamed or dropped in one label table but not the other leaves a stale key.
-
-    The two tests above (and ``test_ev_display``'s) only prove each table covers the canonical
-    markets; neither catches an extra left behind in one table. Compared as sets, each side's
-    extras named.
     """
     web = set(json.loads(MARKET_WORDS.read_text(encoding="utf-8")))
     cli = set(MARKET_ABBREV)

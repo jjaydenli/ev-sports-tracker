@@ -24,7 +24,6 @@ LAST_GOOD_BOARD_DIRNAME = "last_good_board"
 EV_OUTPUT_FILENAME = "ev_opportunities.json"
 MATCH_REPORT_FILENAME = "match_report.json"
 UNMATCHED_BETR_FILENAME = "unmatched_betr.json"
-UNMATCHED_DK_FILENAME = "unmatched_dk.json"
 BETR_NORMALIZED = "betr_normalized.json"
 DK_NORMALIZED = "dk_normalized.json"
 FD_NORMALIZED = "fd_normalized.json"
@@ -51,7 +50,6 @@ EV_ARTIFACTS: tuple[str, ...] = (
     EV_DIFF_FILENAME,
     MATCH_REPORT_FILENAME,
     UNMATCHED_BETR_FILENAME,
-    UNMATCHED_DK_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
 )
 
@@ -249,18 +247,40 @@ def write_scrape_coverage(
     _atomic_write_json(path, payload, indent=2)
 
 
+def _coverage_source_part(source: str, entry: dict) -> str:
+    status = entry.get("status")
+    if status == "ok":
+        part = f"{source} {entry.get('prop_count', 0):,}"
+    elif status == "no_events":
+        part = f"{source} no games"
+    else:
+        part = f"{source} {status}"
+    if entry.get("blocked_requests"):
+        part += f" (blocked {entry['blocked_requests']}/{entry['requests']})"
+    return part
+
+
+def _entries_by_league(sources: dict[str, dict]) -> dict[str, list[tuple[str, dict]]]:
+    by_league: dict[str, list[tuple[str, dict]]] = {}
+    for key, entry in sources.items():
+        source, league = key.split(":", 1)
+        by_league.setdefault(league, []).append((source, entry))
+    return by_league
+
+
 def format_coverage_summary(sources: dict[str, dict]) -> str:
-    """One-line ``source:league=status(count)`` summary of coverage ``sources``."""
-    parts = []
-    for key in sorted(sources):
-        entry = sources[key]
-        status = entry.get("status", "?")
-        count = entry.get("prop_count", 0)
-        part = f"{key}={status}({count})"
-        if entry.get("blocked_requests"):
-            part += f" blocked={entry['blocked_requests']}/{entry['requests']}"
-        parts.append(part)
-    return " ".join(parts)
+    """Raw rows per source, grouped by league; leagues with no games collapse to one part."""
+    parts: list[str] = []
+    no_games: list[str] = []
+    for league, entries in _entries_by_league(sources).items():
+        if all(entry.get("status") in ("no_events", "skipped") for _, entry in entries):
+            no_games.append(league)
+            continue
+        sources_part = " · ".join(_coverage_source_part(s, e) for s, e in entries)
+        parts.append(f"{league} raw rows: {sources_part}")
+    if no_games:
+        parts.append(f"{', '.join(no_games)} no games")
+    return " · ".join(parts)
 
 
 def failed_sources(
@@ -284,18 +304,13 @@ def unscraped_leagues(
     A league is unscraped when a DFS source failed in it, or a DFS source has props in it
     and every book that ran there (not ``skipped``, at least one) failed.
     """
-    by_league: dict[str, list[tuple[str, str | None]]] = {}
-    for key, entry in sources.items():
-        source, league = key.split(":", 1)
-        by_league.setdefault(league, []).append((source, entry.get("status")))
-
     unscraped = []
-    for league, entries in by_league.items():
-        dfs = [status for source, status in entries if source in dfs_sources]
+    for league, entries in _entries_by_league(sources).items():
+        dfs = [entry.get("status") for source, entry in entries if source in dfs_sources]
         books_ran = [
-            status
-            for source, status in entries
-            if source in book_sources and status != "skipped"
+            entry.get("status")
+            for source, entry in entries
+            if source in book_sources and entry.get("status") != "skipped"
         ]
         if "failed" in dfs or (
             "ok" in dfs and books_ran and all(status == "failed" for status in books_ran)

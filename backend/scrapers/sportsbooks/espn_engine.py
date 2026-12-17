@@ -83,7 +83,7 @@ class ESPNEngine(BaseScraper):
 
         section_id = await fetch_lines_section_id(api, self.league)
         if not section_id:
-            logger.warning(f"no espn Lines section for {self.league}")
+            logger.debug(f"no espn Lines section for {self.league}")
             return []
         all_games = await fetch_games(api, section_id)
         active = [
@@ -103,10 +103,10 @@ class ESPNEngine(BaseScraper):
         }
         skipped = len(all_games) - len(active)
         if skipped:
-            logger.info(
+            logger.debug(
                 f"skipped {skipped} non-active {self.league.upper()} games (FINAL/SUSPENDED/other)"
             )
-        logger.info(f"discovered {len(active)} {self.league.upper()} games from espn slate")
+        logger.debug(f"discovered {len(active)} {self.league.upper()} games from espn slate")
         if self.live_only:
             return [g for g in active if self._event_live_map.get(g.get("event_id", ""))]
         return active
@@ -224,7 +224,7 @@ class ESPNEngine(BaseScraper):
             api = ESPNGraphQLClient(client, self._install_id or "", self._token or "")
             games = await self._resolve_games(api)
             if not games:
-                logger.warning("No ESPN games available to scrape.")
+                logger.debug("No ESPN games available to scrape.")
                 return []
 
             results = await asyncio.gather(
@@ -251,7 +251,7 @@ class ESPNEngine(BaseScraper):
                     row["is_live"] = True
                 all_props.append(row)
 
-        logger.info(
+        logger.debug(
             f"fetched {len(all_props)} espn props "
             f"({count_espn_line_rows(all_props)} O/U lines) from {len(games)} games"
         )

@@ -1,0 +1,20 @@
+{
+  "betr_props": 335,
+  "dk_props": 2230,
+  "fd_props": 266,
+  "espn_props": 1707,
+  "betr_player_markets": 334,
+  "dk_player_markets": 274,
+  "fd_player_markets": 266,
+  "espn_player_markets": 284,
+  "matched_keys": 188,
+  "unmatched_betr": 147,
+  "unmatched_betr_no_dk_line": 119,
+  "unmatched_betr_no_dk_market": 117,
+  "unmatched_betr_no_exact_sharp_line": 0,
+  "unmatched_betr_line_mismatch": 2,
+  "unmatched_betr_no_dk_bracket": 0,
+  "unmatched_betr_flat_line_skipped": 28,
+  "unmatched_betr_dk_missing_odds": 0,
+  "betr_match_rate_pct": 56.1
+}

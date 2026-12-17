@@ -1,0 +1,124 @@
+# serializer version: 1
+# name: test_golden_closing_output[plain]
+  '''
+  
+  ──── RUN DIFF ────
+  vs previous top 9 · 2 new · 1 dropped
+  up     Morez Johnson Jr.   ▼   PRA       18.5   -5.4%   →   -2.3%
+         Donovan Clingan     ▲   PTS       11.5   -4.9%   →   -2.3%
+         Tyrese Maxey        ▲   PTS+REB   25.5   -4.0%   →   -2.1%
+         Donovan Clingan     ▼   PTS+AST   14.5   -3.5%   →   -2.3%
+         Dyson Daniels       ▼   STL        2.5   -3.0%   →   -2.2%
+         +1 more
+  down   Donovan Clingan     ▼   PRA       26.5   -0.8%   →   -2.3%
+  
+  ──── TIMING ────
+  scrape MLB    0.84s  ▋                     Betr  0.6s │ DraftKings  0.8s · FanDuel  0.5s · ESPN BET  0.7s
+  scrape NBA   22.90s  █████████████████▎    Betr  3.1s │ DraftKings 22.9s · FanDuel  8.4s · ESPN BET  5.0s
+  processing    2.76s  ██▏
+  
+  ──── REFRESH SUMMARY ────
+  Betr lines   335
+  Priced       188   56%  ███████████▎
+  Unpriced     147   44%  ████████▊
+  
+  Sportsbook  | Props | Lines
+  ---------------------------
+  DraftKings  |  274  | 2,230
+  FanDuel     |  266  |   266
+  ESPN BET    |  284  | 1,707
+  
+  ──── RANKED PLAYS ────
+  Player           | Lg   |   Game    | O/U | Stat    | Line | Hit%  | EV%  | DraftKings  |   FanDuel   |  ESPN BET   |   Src   | Live 
+  -------------------------------------------------------------------------------------------------------------------------------------
+  Caleb Martin     | NBA  | [DAL]@PHI |  ▲  | PTS     |  7.5 | 52.8% | -1.7 |  -126/-101  |  -130/-102  |  -130/+100  | exact·3 |   —  
+  Tyrese Maxey     | NBA  | DAL@[PHI] |  ▲  | PTS+REB | 25.5 | 52.4% | -2.1 |  -127/-103  |      —      |      —      |  exact  |   —  
+  Dyson Daniels    | NBA  | [ATL]@DEN |  ▼  | STL     |  2.5 | 52.3% | -2.2 |  -104/-127  |      —      |   -110/◆    |  exact  |   —  
+  Donovan Clingan  | NBA  | [POR]@IND |  ▲  | PTS     | 11.5 | 52.2% | -2.3 |  -117/-109  |  -130/-102  |  -130/+100  | exact·3 |   —  
+  Donovan Clingan  | NBA  | [POR]@IND |  ▼  | PTS+AST | 14.5 | 52.2% | -2.3 |  -102/-129  |  -106/-125  |  -105/-125  | exact·3 |   —  
+  Morez Johnson J… | NBA  | [DAL]@PHI |  ▼  | PRA     | 18.5 | 52.2% | -2.3 |  -102/-129  |  -106/-125  |  -105/-125  | exact·3 |   —  
+  Donovan Clingan  | NBA  | [POR]@IND |  ▼  | PRA     | 26.5 | 52.2% | -2.3 |      —      |  -104/-128  |  -105/-125  | exact·2 |   —  
+  Andrew Nembhard  | NBA  | POR@[IND] |  ▲  | PTS+AST | 21.5 | 52.2% | -2.4 |  -128/-103  |  -125/-106  |  -125/-105  | exact·3 |   —  
+  Caleb Martin     | NBA  | [DAL]@PHI |  ▼  | REB+AST |  7.5 | 52.2% | -2.4 |  -101/-131  |  -108/-122  |  -105/-125  | exact·3 |   —  
+  VJ Edgecombe     | NBA  | DAL@[PHI] |  ▼  | PTS     | 12.5 | 52.1% | -2.4 |  -107/-119  |      —      |  +100/-130  | exact·2 |   —  
+  
+  ──── BOARD ────
+  10 rows · 0 +EV · 26.5s
+  
+  '''
+# ---
+# name: test_golden_closing_output[tty]
+  '''
+  
+  [1m──── RUN DIFF ────[0m
+  vs previous top 9 · 2 new · 1 dropped
+  up     Morez Johnson Jr.   ▼   PRA       18.5   -5.4%   →   -2.3%
+         Donovan Clingan     ▲   PTS       11.5   -4.9%   →   -2.3%
+         Tyrese Maxey        ▲   PTS+REB   25.5   -4.0%   →   -2.1%
+         Donovan Clingan     ▼   PTS+AST   14.5   -3.5%   →   -2.3%
+         Dyson Daniels       ▼   STL        2.5   -3.0%   →   -2.2%
+         +1 more
+  down   Donovan Clingan     ▼   PRA       26.5   -0.8%   →   -2.3%
+  
+  [1m──── TIMING ────[0m
+  scrape MLB    0.84s  ▋                     Betr  0.6s │ DraftKings  0.8s · FanDuel  0.5s · ESPN BET  0.7s
+  scrape NBA   22.90s  █████████████████▎    Betr  3.1s │ DraftKings 22.9s · FanDuel  8.4s · ESPN BET  5.0s
+  processing    2.76s  ██▏
+  
+  [1m──── REFRESH SUMMARY ────[0m
+  Betr lines   335
+  Priced       188   56%  ███████████▎
+  Unpriced     147   44%  ████████▊
+  
+  Sportsbook  | Props | Lines
+  ---------------------------
+  DraftKings  |  274  | 2,230
+  FanDuel     |  266  |   266
+  ESPN BET    |  284  | 1,707
+  
+  [1m──── RANKED PLAYS ────[0m
+  Player           | Lg  |[7m▊[27m▎|   Game    | O/U | Stat    | Line | Hit%  | EV%  | DraftKings  |   FanDuel   |  ESPN BET   |   Src   | Live 
+  ---------------------------------------------------------------------------------------------------------------------------------------
+  Caleb Martin     | NBA |[38;5;33m[7m▊[27m▎[0m| [DAL]@PHI |  ▲  | PTS     |  7.5 | 52.8% | [38;5;210m-1.7[0m |  -126/-101  |  -130/-102  |  -130/+100  | exact·3 |   —  
+  Tyrese Maxey     | NBA |[38;5;208m[7m▊[27m▎[0m| DAL@[PHI] |  ▲  | PTS+REB | 25.5 | 52.4% | [38;5;196m-2.1[0m |  -127/-103  |      —      |      —      |  exact  |   —  
+  Dyson Daniels    | NBA |  | [ATL]@DEN |  ▼  | STL     |  2.5 | 52.3% | [38;5;196m-2.2[0m |  -104/-127  |      —      |   -110/[38;5;245m◆[0m    |  exact  |   —  
+  Donovan Clingan  | NBA |  | [POR]@IND |  ▲  | PTS     | 11.5 | 52.2% | [38;5;196m-2.3[0m |  -117/-109  |  -130/-102  |  -130/+100  | exact·3 |   —  
+  [2mDonovan Clingan [0m | [2mNBA [0m|  | [2m[POR]@IND[0m | [2m ▼ [0m | [2mPTS+AST[0m | [2m14.5[0m | [2m52.2%[0m | [2;38;5;196m-2.3[0m | [2m -102/-129 [0m | [2m -106/-125 [0m | [2m -105/-125 [0m | [2mexact·3[0m | [2m  —  [0m
+  Morez Johnson J… | NBA |[38;5;33m[7m▊[27m▎[0m| [DAL]@PHI |  ▼  | PRA     | 18.5 | 52.2% | [38;5;196m-2.3[0m |  -102/-129  |  -106/-125  |  -105/-125  | exact·3 |   —  
+  [2mDonovan Clingan [0m | [2mNBA [0m|  | [2m[POR]@IND[0m | [2m ▼ [0m | [2mPRA    [0m | [2m26.5[0m | [2m52.2%[0m | [2;38;5;196m-2.3[0m | [2m     —     [0m | [2m -104/-128 [0m | [2m -105/-125 [0m | [2mexact·2[0m | [2m  —  [0m
+  Andrew Nembhard  | NBA |  | POR@[IND] |  ▲  | PTS+AST | 21.5 | 52.2% | [38;5;196m-2.4[0m |  -128/-103  |  -125/-106  |  -125/-105  | exact·3 |   —  
+  [1;33mCaleb Martin    [0m | [1;33mNBA [0m|[38;5;33m[7m▊[27m▎[0m| [1;33m[DAL]@PHI[0m | [1;33m ▼ [0m | [1;33mREB+AST[0m | [1;33m 7.5[0m | [1;33m52.2%[0m | [1;38;5;196m-2.4[0m | [1;33m -101/-131 [0m | [1;33m -108/-122 [0m | [1;33m -105/-125 [0m | [1;33mexact·3[0m | [1;33m  —  [0m
+  [1;33mVJ Edgecombe    [0m | [1;33mNBA [0m|[38;5;208m[7m▊[27m▎[0m| [1;33mDAL@[PHI][0m | [1;33m ▼ [0m | [1;33mPTS    [0m | [1;33m12.5[0m | [1;33m52.1%[0m | [1;38;5;196m-2.4[0m | [1;33m -107/-119 [0m | [1;33m     —     [0m | [1;33m +100/-130 [0m | [1;33mexact·2[0m | [1;33m  —  [0m
+  
+  [1m──── BOARD ────[0m
+  10 rows · 0 +EV · 26.5s
+  
+  '''
+# ---
+# name: test_golden_closing_output_first_run_with_min_ev_and_a_book_down
+  '''
+  
+  [1m──── REFRESH SUMMARY ────[0m
+  Betr lines   335
+  Priced       188   56%  ███████████▎
+  Unpriced     147   44%  ████████▊
+  
+  Sportsbook  | Props | Lines
+  ---------------------------
+  DraftKings  |  274  | 2,230
+  FanDuel     |  266  |   266
+  
+  [1m──── RANKED PLAYS ────[0m
+  Player           | Lg  |[7m▊[27m▎|   Game    | O/U | Stat    | Line | Hit%  |  EV%  | DraftKings  |   FanDuel   |  ESPN BET   |   Src   | Live 
+  ----------------------------------------------------------------------------------------------------------------------------------------
+  Caleb Martin     | NBA |[38;5;33m[7m▊[27m▎[0m| [DAL]@PHI |  ▲  | PTS     |  7.5 | 52.8% | [38;5;46m+12.3[0m |  -126/-101  |  -130/-102  |      —      | exact·2 |   —  
+  Tyrese Maxey     | NBA |  | DAL@[PHI] |  ▲  | PTS+REB | 25.5 | 52.4% | [38;5;46m +6.1[0m |  -127/-103  |      —      |      —      |  exact  |   L  
+  Dyson Daniels    | NBA |  | [ATL]@DEN |  ▼  | STL     |  2.5 | [38;5;245m52.3%[0m | [38;5;245m +4.8[0m |   -104/[38;5;245m◆[0m    |      —      |      —      | [38;5;245m  ms◆  [0m |   —  
+  Donovan Clingan  | NBA |  | [POR]@IND |  ▲  | PTS     | 11.5 | 52.2% | [38;5;40m +3.4[0m |  -117/-109  |      —      |      —      |   adj   |   —  
+  Luka Dončić      | NBA |[38;5;33m[7m▊[27m▎[0m| [DAL]@PHI |  ▼  | PRA     | 18.5 | 52.2% | [38;5;34m +2.2[0m |  -102/-129  |  -106/-125  |      —      | exact·2 |   —  
+  
+  [1m──── BOARD ────[0m
+  5 rows · 5 +EV · 26.5s · min EV 2.0%
+  
+  '''
+# ---

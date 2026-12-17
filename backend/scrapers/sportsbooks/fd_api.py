@@ -445,7 +445,7 @@ def flatten_event_page_response(
     """
     if event_page_in_play(payload, event_id) != is_live:
         page_state = "pregame" if is_live else "in-play"
-        logger.info(f"skip {page_state} fanduel event {event_id}")
+        logger.debug(f"skip {page_state} fanduel event {event_id}")
         return []
 
     attachments = payload.get("attachments") or {}

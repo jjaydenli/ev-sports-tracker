@@ -96,7 +96,7 @@ class ESPNGraphQLClient:
         except httpx.HTTPStatusError as exc:
             status = exc.response.status_code
             if status in (401, 403) and not _retried:
-                logger.info(f"espn {operation_name} got {status}; re-minting token")
+                logger.debug(f"espn {operation_name} got {status}; re-minting token")
                 _, self.token = await ensure_espn_token(
                     client=self.client, force_refresh=True
                 )

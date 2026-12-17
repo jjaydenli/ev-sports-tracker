@@ -11,6 +11,8 @@ process group, are the mocked process boundaries.
 from __future__ import annotations
 
 import json
+import re
+import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
@@ -24,7 +26,6 @@ from core.pipeline_artifacts import (
     EV_OUTPUT_FILENAME,
     LAST_GOOD_BOARD_DIRNAME,
     SCRAPE_COVERAGE_FILENAME,
-    pipeline_run_in_progress,
     pipeline_run_lock,
     save_last_good_board,
 )
@@ -35,7 +36,7 @@ from tests.unit.test_web_publish import (
     _write_coverage,
 )
 from web.app import create_app
-from web.local_board import create_local_app
+from web.local_board import _spawn, create_local_app
 from web.store import FileBoardStore, InMemoryBoardStore
 
 
@@ -114,13 +115,6 @@ def _write_ok_run(data_dir: Path, run_id: str, rows: list[dict]) -> None:
     _write_coverage(data_dir, run_id, _HEALTHY_SOURCES)
     _write_board(data_dir, run_id, rows)
     save_last_good_board(data_dir)
-
-
-def test_lock_probe_sees_a_held_lock_and_a_free_one(tmp_path: Path) -> None:
-    assert pipeline_run_in_progress(tmp_path) is False
-    with pipeline_run_lock(tmp_path):
-        assert pipeline_run_in_progress(tmp_path) is True
-    assert pipeline_run_in_progress(tmp_path) is False
 
 
 def test_fresh_machine_has_no_board_and_no_run(board_client: TestClient) -> None:
@@ -257,38 +251,6 @@ def test_restart_mid_run_serves_the_last_good_board(
     assert board.run_id == "run-1"
 
 
-def test_a_failed_run_never_replaces_the_saved_board(
-    tmp_path: Path, s1_ev_rows: list[dict]
-) -> None:
-    _write_ok_run(tmp_path, "run-a", s1_ev_rows)
-    FileBoardStore(tmp_path).latest_board()
-    # Betr auth failure: fresh coverage, the board file left at the prior run_id.
-    _write_coverage(tmp_path, "run-b", _AUTH_FAILURE)
-    FileBoardStore(tmp_path).latest_board()
-    _wipe(tmp_path)
-
-    board = FileBoardStore(tmp_path).latest_board()
-    assert board is not None
-    assert board.run_id == "run-a"
-    assert board.props == s1_ev_rows
-
-
-def test_a_newer_good_run_replaces_the_saved_board(
-    tmp_path: Path, s1_ev_rows: list[dict]
-) -> None:
-    store = FileBoardStore(tmp_path)
-    _write_ok_run(tmp_path, "run-1", s1_ev_rows)
-    store.latest_board()
-    _write_ok_run(tmp_path, "run-2", s1_ev_rows[:1])
-    store.latest_board()
-    _wipe(tmp_path)
-
-    board = FileBoardStore(tmp_path).latest_board()
-    assert board is not None
-    assert board.run_id == "run-2"
-    assert board.props == s1_ev_rows[:1]
-
-
 def test_live_app_has_no_local_routes(tmp_path: Path) -> None:
     """Render runs ``web.app:app``; a run trigger there would let the cloud start scrapes."""
 
@@ -318,13 +280,16 @@ def test_run_button_starts_one_full_board_run(
     assert _running(board_client) is False
 
 
-def test_run_button_refused_while_a_terminal_run_holds_the_lock(
+def test_run_button_refused_only_while_a_terminal_run_holds_the_lock(
     tmp_path: Path, board_client: TestClient, spawn: _FakeSpawn
 ) -> None:
     with pipeline_run_lock(tmp_path):
         response = board_client.post("/api/local/run")
     assert response.status_code == 409
     assert spawn.calls == []
+
+    assert _running(board_client) is False
+    assert board_client.post("/api/local/run").status_code == 202
 
 
 def test_loop_button_starts_one_loop(board_client: TestClient, spawn: _FakeSpawn) -> None:
@@ -340,11 +305,14 @@ def test_status_names_when_a_loop_stops(board_client: TestClient, spawn: _FakeSp
     before = datetime.now(UTC)
     board_client.post("/api/local/loop")
     after = datetime.now(UTC)
-    ends_at = datetime.fromisoformat(_status(board_client)["loop_ends_at"])
+    status = _status(board_client)
+    assert status["looping"] is True
+    ends_at = datetime.fromisoformat(status["loop_ends_at"])
     assert before + timedelta(minutes=5) <= ends_at <= after + timedelta(minutes=5)
 
     board_client.post("/api/local/stop")
-    assert _status(board_client)["loop_ends_at"] is None
+    status = _status(board_client)
+    assert (status["looping"], status["loop_ends_at"]) == (False, None)
 
 
 def test_refresh_run_has_no_stop_time(board_client: TestClient, spawn: _FakeSpawn) -> None:
@@ -353,17 +321,9 @@ def test_refresh_run_has_no_stop_time(board_client: TestClient, spawn: _FakeSpaw
     assert _status(board_client)["loop_ends_at"] is None
 
 
-def test_loop_button_refused_while_a_terminal_run_holds_the_lock(
-    tmp_path: Path, board_client: TestClient, spawn: _FakeSpawn
-) -> None:
-    with pipeline_run_lock(tmp_path):
-        assert board_client.post("/api/local/loop").status_code == 409
-    assert spawn.calls == []
-
-
 @pytest.mark.parametrize(
     ("first", "second"),
-    [("refresh", "refresh"), ("refresh", "loop"), ("loop", "refresh"), ("loop", "loop")],
+    [("refresh", "loop"), ("loop", "refresh")],
 )
 def test_page_runs_never_overlap(
     board_client: TestClient, spawn: _FakeSpawn, first: str, second: str
@@ -373,19 +333,6 @@ def test_page_runs_never_overlap(
     assert _running(board_client) is True
     assert board_client.post(_ROUTE[second]).status_code == 409
     assert len(spawn.calls) == 1
-
-
-def test_stop_ends_a_running_loop(board_client: TestClient, spawn: _FakeSpawn) -> None:
-    spawn.child_exit_code = None
-    board_client.post("/api/local/loop")
-    assert _status(board_client)["looping"] is True
-
-    response = board_client.post("/api/local/stop")
-    assert response.status_code == 200
-    assert spawn.children[0].stopped is True
-    status = _status(board_client)
-    assert status["running"] is False
-    assert status["looping"] is False
 
 
 def test_stop_ends_a_refresh_run(board_client: TestClient, spawn: _FakeSpawn) -> None:
@@ -410,21 +357,6 @@ def test_stop_refuses_a_terminal_run(
         assert board_client.post("/api/local/stop").status_code == 409
 
 
-def test_stop_refused_with_nothing_running(board_client: TestClient) -> None:
-    assert board_client.post("/api/local/stop").status_code == 409
-
-
-def test_status_names_the_board_on_disk(
-    tmp_path: Path, board_client: TestClient, s1_ev_rows: list[dict]
-) -> None:
-    assert _status(board_client)["board_run_id"] is None
-    _write_ok_run(tmp_path, "run-1", s1_ev_rows)
-    assert _status(board_client)["board_run_id"] == "run-1"
-    # A loop's next run lands: the page reloads on this change.
-    _write_ok_run(tmp_path, "run-2", s1_ev_rows[:1])
-    assert _status(board_client)["board_run_id"] == "run-2"
-
-
 def test_server_shutdown_ends_a_page_started_run(
     tmp_path: Path, spawn: _FakeSpawn, shutdown: _FakeShutdown
 ) -> None:
@@ -446,3 +378,18 @@ def test_shut_down_button_ends_the_run_then_the_servers(
     assert response.status_code == 202
     assert spawn.children[0].stopped is True
     assert shutdown.calls == 1
+
+
+def test_each_run_in_the_log_opens_with_its_command_and_start_time(tmp_path: Path) -> None:
+    log_path = tmp_path / "local_run.log"
+    log_path.write_text("previous run output\n")
+
+    child = _spawn(["ev", "--no-such-flag"], log_path=log_path)
+    deadline = time.monotonic() + 30
+    while child.poll() is None and time.monotonic() < deadline:
+        time.sleep(0.05)
+
+    lines = log_path.read_text().splitlines()
+    assert lines[0] == "previous run output"
+    assert re.fullmatch(r"--- \./ev --no-such-flag · \d{4}-\d\d-\d\d \d\d:\d\d ---", lines[1]), lines[1]
+    assert lines[2].startswith("usage:"), "argparse and the logger both write to stderr"

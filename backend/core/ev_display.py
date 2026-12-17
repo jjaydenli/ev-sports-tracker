@@ -5,15 +5,10 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import defaultdict
-from collections.abc import Callable
-from dataclasses import dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import dataclass, replace
 
-# Column order for pipeline_runner / run_ev_scan console table.
-# The stack column is a colour swatch, not a word. Its header is an uncoloured marker: it keeps
-# the column at marker width and previews the glyph in the neutral "no cluster" colour, so the
-# column self-describes without a header word. Deliberately plain — format_ev_table_header() must
-# stay ANSI-free for non-terminal consumers.
-_STACK_HEADER = "▌"
+from config.pipeline_sources import BOOK_SOURCES, SOURCE_LABELS
 
 # Soft-price milestone glyph in odds / Src cells. Character only; ANSI is applied by the
 # per-cell styling pass (substring grey), never by value-formatters. Text-presentation ◆ takes
@@ -21,8 +16,13 @@ _STACK_HEADER = "▌"
 _MILESTONE_GLYPH = "◆"
 _CONFIDENCE_MUTE_GREY = 245
 
-_TEAM_CLUSTER_MARKER = "▌"
+_TEAM_CLUSTER_MARKER = "▊▎"
 _TEAM_CLUSTER_COLOR_BANK: tuple[int, ...] = (33, 208, 51, 201, 99, 30)
+
+
+def _draw_marker(cell: str) -> str:
+    return f"\033[7m{cell[0]}\033[27m{cell[1:]}"
+
 
 _RESET = "\033[0m"
 
@@ -120,6 +120,7 @@ class _Column:
     key: str
     header: str
     width: int
+    centered: bool = True
     exempt_dim: bool = False
     cluster_swatch: bool = False
     ev_tier: bool = False
@@ -129,26 +130,24 @@ class _Column:
 
 # Ordered column registry: single source for headers, widths, render order, and style roles.
 _COLUMNS: tuple[_Column, ...] = (
-    _Column("player", "Player", 16),
-    _Column("league", "Lg", 4),
+    _Column("player", "Player", 16, centered=False),
+    _Column("league", "Lg", 4, centered=False),
     _Column(
         "stack",
-        _STACK_HEADER,
-        1,
+        _TEAM_CLUSTER_MARKER,
+        2,
         exempt_dim=True,
         cluster_swatch=True,
     ),
     _Column("game", "Game", 9),
-    _Column("side", "Side", 4),
-    _Column("stat", "Stat", 7),
+    _Column("side", "O/U", 3),
+    _Column("stat", "Stat", 7, centered=False),
     _Column("line", "Line", 4),
     _Column("hit", "Hit%", 5, credibility=True),
-    _Column("ev", "EV%", 5, ev_tier=True, credibility=True),
-    _Column("dk", "DK", 10, soft_glyph=True),
-    _Column("fd", "FD", 10, soft_glyph=True),
-    _Column("espn", "ESPN", 10, soft_glyph=True),
+    _Column("ev", "EV%", 4, ev_tier=True, credibility=True),
+    *(_Column(book, SOURCE_LABELS[book], 11, soft_glyph=True) for book in BOOK_SOURCES),
     _Column("src", "Src", 7, credibility=True),
-    _Column("live", "Live", 4),
+    _Column("live", "Live", 5),
 )
 
 EV_TABLE_HEADERS: tuple[str, ...] = tuple(col.header for col in _COLUMNS)
@@ -216,13 +215,13 @@ def _format_src(row: dict) -> str:
     return _SRC_UNKNOWN
 
 
-def _format_market(value: str | None) -> str:
+def format_market(value: str | None) -> str:
     """Betting-idiomatic abbreviation; unmapped markets fall through to the raw name."""
     market = str(value or "")
     return MARKET_ABBREV.get(market, market)
 
 
-def _format_side(value: str | None) -> str:
+def format_side(value: str | None) -> str:
     """▲/▼ for over/under; any other side (e.g. an O/U collapse) renders as its own label."""
     side = str(value or "").strip().lower()
     return _SIDE_GLYPH.get(side, str(value or "").upper())
@@ -230,6 +229,14 @@ def _format_side(value: str | None) -> str:
 
 def _strip_ansi(text: str) -> str:
     return _ANSI_ESCAPE.sub("", text)
+
+
+def format_line(line: float | None) -> str | None:
+    return None if line is None else f"{float(line):g}"
+
+
+def format_ev_pct(ev_pct: float | None) -> str | None:
+    return None if ev_pct is None else f"{ev_pct:+z.1f}"
 
 
 def _display_width(text: str) -> int:
@@ -243,7 +250,7 @@ def _display_width(text: str) -> int:
     return width
 
 
-def _cell(text: str, width: int) -> str:
+def _cell(text: str, width: int, *, centered: bool) -> str:
     if _display_width(text) > width:
         trimmed = ""
         budget = width - 1
@@ -253,13 +260,55 @@ def _cell(text: str, width: int) -> str:
                 break
             trimmed += ch
         return trimmed + "…"
-    return text + (" " * (width - _display_width(text)))
+    slack = width - _display_width(text)
+    left = slack // 2 if centered else 0
+    return " " * left + text + " " * (slack - left)
 
 
-def format_ev_table_header() -> str:
-    return " | ".join(
-        _cell(header, width)
-        for header, width in zip(EV_TABLE_HEADERS, EV_TABLE_WIDTHS, strict=True)
+def format_columns(rows: Sequence[tuple[str, ...]], align: str) -> list[str]:
+    """Pad each cell to its column's widest, 3 spaces apart.
+
+    ``align`` holds one ``<`` (left) or ``>`` (right) per column.
+    """
+    widths = [max(len(row[col]) for row in rows) for col in range(len(align))]
+    return [
+        "   ".join(
+            f"{cell:{side}{width}}" for cell, side, width in zip(row, align, widths, strict=True)
+        ).rstrip()
+        for row in rows
+    ]
+
+
+def _join_cells(cells: list[str], columns: Sequence[_Column]) -> str:
+    line = cells[0]
+    for left, right, cell in zip(columns, columns[1:], cells[1:], strict=False):
+        line += ("|" if right.cluster_swatch else "| " if left.cluster_swatch else " | ") + cell
+    return line
+
+
+def _header_cells(columns: Sequence[_Column]) -> list[str]:
+    return [_cell(col.header, col.width, centered=col.centered) for col in columns]
+
+
+def _align_decimals(texts: Sequence[str | None]) -> list[str]:
+    parts = [text.partition(".") for text in texts if text is not None]
+    whole = max((len(head) for head, _, _ in parts), default=0)
+    fraction = max((len(dot + tail) for _, dot, tail in parts), default=0)
+    aligned = (f"{head:>{whole}}{dot + tail:<{fraction}}" for head, dot, tail in parts)
+    return ["—" if text is None else next(aligned) for text in texts]
+
+
+def _numeric_texts(rows: Sequence[dict]) -> dict[str, list[str]]:
+    return {
+        "line": _align_decimals([format_line(row.get("line")) for row in rows]),
+        "ev": _align_decimals([format_ev_pct(row.get("ev_pct")) for row in rows]),
+    }
+
+
+def _fit_columns(numeric: dict[str, list[str]]) -> tuple[_Column, ...]:
+    return tuple(
+        replace(col, width=max([col.width, *map(len, numeric.get(col.key, ()))]))
+        for col in _COLUMNS
     )
 
 
@@ -287,14 +336,12 @@ def _format_game(game: str | None, team: str | None) -> str:
     return game_text
 
 
-def _ev_row_cell_values(row: dict, *, marker: str = "") -> tuple[str, ...]:
+def _ev_row_cell_values(
+    row: dict, numeric: dict[str, list[str]], index: int, *, marker: str = ""
+) -> tuple[str, ...]:
     """Raw cell text before padding (one per registry column)."""
-    line = row.get("line")
-    line_text = str(int(line)) if line is not None and float(line) == int(float(line)) else str(line)
     hit_pct = row.get("side_hit_pct")
     hit_text = f"{hit_pct:.1f}%" if hit_pct is not None else "—"
-    ev_pct = row.get("ev_pct")
-    ev_text = f"{ev_pct:+.1f}" if ev_pct is not None else "—"
     live_text = "L" if row.get("is_live") else "—"
 
     by_key = {
@@ -302,26 +349,18 @@ def _ev_row_cell_values(row: dict, *, marker: str = "") -> tuple[str, ...]:
         "league": _format_league(row.get("league")),
         "stack": marker,
         "game": _format_game(row.get("game"), row.get("team")),
-        "side": _format_side(row.get("side")),
-        "stat": _format_market(row.get("market")),
-        "line": line_text,
+        "side": format_side(row.get("side")),
+        "stat": format_market(row.get("market")),
         "hit": hit_text,
-        "ev": ev_text,
-        "dk": format_ou_odds(
-            row.get("dk_over_odds"),
-            row.get("dk_under_odds"),
-            milestone_one_sided=bool(row.get("dk_milestone_one_sided")),
-        ),
-        "fd": format_ou_odds(
-            row.get("fd_over_odds"),
-            row.get("fd_under_odds"),
-            milestone_one_sided=bool(row.get("fd_milestone_one_sided")),
-        ),
-        "espn": format_ou_odds(
-            row.get("espn_over_odds"),
-            row.get("espn_under_odds"),
-            milestone_one_sided=bool(row.get("espn_milestone_one_sided")),
-        ),
+        **{key: texts[index] for key, texts in numeric.items()},
+        **{
+            book: format_ou_odds(
+                row.get(f"{book}_over_odds"),
+                row.get(f"{book}_under_odds"),
+                milestone_one_sided=bool(row.get(f"{book}_milestone_one_sided")),
+            )
+            for book in BOOK_SOURCES
+        },
         "src": _format_src(row),
         "live": live_text,
     }
@@ -477,7 +516,7 @@ def _apply_cell_styles(
     for col, cell in zip(_COLUMNS, padded_cells, strict=True):
         # Layer 0, cluster swatch: full colour, never highlight/dim.
         if col.cluster_swatch and style.cluster_color is not None and color_ev:
-            styled.append(f"\033[38;5;{style.cluster_color}m{cell}{_RESET}")
+            styled.append(f"\033[38;5;{style.cluster_color}m{_draw_marker(cell)}{_RESET}")
             continue
 
         codes: list[str] = []
@@ -538,13 +577,16 @@ def _annotate_row(
 def _format_ev_row_cells(
     row: dict,
     style: RowStyle,
+    columns: Sequence[_Column],
+    numeric: dict[str, list[str]],
+    index: int,
     *,
     color_ev: bool = False,
 ) -> list[str]:
-    values = _ev_row_cell_values(row, marker=style.cluster_marker)
+    values = _ev_row_cell_values(row, numeric, index, marker=style.cluster_marker)
     padded = [
-        _cell(value, width)
-        for value, width in zip(values, EV_TABLE_WIDTHS, strict=True)
+        _cell(value, col.width, centered=col.centered)
+        for value, col in zip(values, columns, strict=True)
     ]
     return _apply_cell_styles(padded, style, color_ev=color_ev)
 
@@ -552,7 +594,10 @@ def _format_ev_row_cells(
 def format_ev_opportunity_row(row: dict, *, color_ev: bool = False) -> str:
     """One pipeline table row with optional EV coloring (no cluster; table path owns that)."""
     style = _annotate_row(row, highlight=False, color_ev=color_ev)
-    return " | ".join(_format_ev_row_cells(row, style, color_ev=color_ev))
+    numeric = _numeric_texts([row])
+    columns = _fit_columns(numeric)
+    cells = _format_ev_row_cells(row, style, columns, numeric, 0, color_ev=color_ev)
+    return _join_cells(cells, columns)
 
 
 def format_ev_opportunities_table(
@@ -566,7 +611,18 @@ def format_ev_opportunities_table(
     cluster_colors = _compute_team_cluster_colors(rows, cluster_markers)
     # Dim is ANSI; gate on color_ev like cluster colour so the plain path stays escape-free.
     dim_flags = _compute_dimmed_flags(rows) if color_ev else [False] * len(rows)
-    header = format_ev_table_header()
+    shown = [index for index, col in enumerate(_COLUMNS) if color_ev or not col.cluster_swatch]
+
+    def join(cells: list[str]) -> str:
+        return _join_cells([cells[index] for index in shown], [_COLUMNS[index] for index in shown])
+
+    numeric = _numeric_texts(rows)
+    columns = _fit_columns(numeric)
+    header_cells = _header_cells(columns)
+    if color_ev:
+        stack = column_index("stack")
+        header_cells[stack] = _draw_marker(header_cells[stack])
+    header = join(header_cells)
     lines = [header, "-" * _display_width(header)]
     for index, row in enumerate(rows):
         is_highlighted = highlight(row) if highlight is not None else False
@@ -578,5 +634,21 @@ def format_ev_opportunities_table(
             cluster_color=cluster_colors[index],
             dimmed=dim_flags[index],
         )
-        lines.append(" | ".join(_format_ev_row_cells(row, style, color_ev=color_ev)))
+        lines.append(
+            join(_format_ev_row_cells(row, style, columns, numeric, index, color_ev=color_ev))
+        )
     return "\n".join(lines)
+
+
+def format_ranked_plays(
+    rows: list[dict],
+    *,
+    color: bool,
+    is_new: Callable[[dict], bool] | None = None,
+) -> str:
+    """The ``ranked plays`` block, or "" for an empty board; ``is_new`` rows light up in color."""
+    if not rows:
+        return ""
+    return "ranked plays\n" + format_ev_opportunities_table(
+        rows, highlight=is_new if color else None, color_ev=color
+    )

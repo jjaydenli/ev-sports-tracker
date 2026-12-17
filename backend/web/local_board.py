@@ -78,7 +78,9 @@ class _Child:
 def _spawn(argv: list[str], *, log_path: Path) -> ChildProcess:
     """Start ``argv`` from the repo root, output appended to ``log_path``."""
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    with log_path.open("ab") as log:
+    with log_path.open("ab", buffering=0) as log:
+        started = datetime.now().strftime("%Y-%m-%d %H:%M")
+        log.write(f"--- ./{' '.join(argv)} · {started} ---\n".encode())
         return _Child(
             subprocess.Popen(
                 [str(_REPO_ROOT / argv[0]), *argv[1:]],

@@ -389,18 +389,18 @@ def build_markets_query(event_id: str, prop_subcategory_id: str) -> str:
     )
 
 
-def build_league_events_query(league_id: str, slate_subcategory_id: str) -> str:
-    """Build the OData filter DK expects in eventsQuery for a league slate."""
+def build_league_events_query(league_id: str, subcategory_id: str) -> str:
+    """Build the OData filter DK expects in eventsQuery for one league tab."""
     return (
         f"$filter=leagueId eq '{league_id}' "
-        f"AND clientMetadata/Subcategories/any(s: s/Id eq '{slate_subcategory_id}')"
+        f"AND clientMetadata/Subcategories/any(s: s/Id eq '{subcategory_id}')"
     )
 
 
-def build_league_markets_query(slate_subcategory_id: str) -> str:
-    """Build marketsQuery for the league slate request (game-line bundle)."""
+def build_league_markets_query(subcategory_id: str) -> str:
+    """Build marketsQuery for one league tab: the slate or a prop tab."""
     return (
-        f"$filter=clientMetadata/subCategoryId eq '{slate_subcategory_id}' "
+        f"$filter=clientMetadata/subCategoryId eq '{subcategory_id}' "
         f"AND tags/all(t: t ne 'SportcastBetBuilder')"
     )
 
@@ -416,12 +416,12 @@ def build_markets_url(event_id: str, prop_subcategory_id: str) -> str:
     )
 
 
-def build_league_events_url(league_id: str, slate_subcategory_id: str) -> str:
-    """Build the league slate URL that returns events for a league page."""
+def build_league_events_url(league_id: str, subcategory_id: str) -> str:
+    """Build the league URL for one tab, the slate or a prop tab, across every game."""
     return (
         f"{DK_LEAGUE_EVENTS_URL}?isBatchable=false"
         f"&templateVars={league_id}"
-        f"&eventsQuery={quote(build_league_events_query(league_id, slate_subcategory_id))}"
-        f"&marketsQuery={quote(build_league_markets_query(slate_subcategory_id))}"
+        f"&eventsQuery={quote(build_league_events_query(league_id, subcategory_id))}"
+        f"&marketsQuery={quote(build_league_markets_query(subcategory_id))}"
         f"&include=Events&entity=events"
     )

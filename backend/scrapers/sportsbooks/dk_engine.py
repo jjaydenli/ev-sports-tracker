@@ -18,6 +18,7 @@ from scrapers.sportsbooks.dk_api import (
     build_event_start_map,
     extract_event_ids,
     fetch_event_all_markets,
+    fetch_league_all_markets,
     fetch_league_events,
     warm_up_dk_session,
 )
@@ -82,14 +83,12 @@ class DraftKingsEngine(BaseScraper):
     async def authenticate(self) -> str | None:
         return None
 
-    async def _resolve_event_ids(
-        self, client: httpx.AsyncClient
+    def _resolve_event_ids(
+        self, payload: dict[str, Any] | None
     ) -> tuple[list[str], set[str], dict[str, str], dict[str, str]]:
         """Return (all_event_ids, live_event_ids, event_id -> game map, event_id -> start)."""
         if self.explicit_event_ids:
             return self.explicit_event_ids, set(), {}, {}
-
-        payload = await fetch_league_events(client, self.league)
         if not payload:
             return [], set(), {}, {}
 
@@ -132,7 +131,6 @@ class DraftKingsEngine(BaseScraper):
 
         live_ou = self.subs.live.configured_ou
         live_milestone = self.subs.live.configured_milestone
-        all_props: list[dict[str, Any]] = []
         self.block_ledger = BlockLedger()
 
         async with httpx.AsyncClient(
@@ -142,26 +140,33 @@ class DraftKingsEngine(BaseScraper):
             limits=HTTPX_LIMITS,
             event_hooks={"response": [self.block_ledger.record]},
         ) as client:
-            event_ids, live_event_ids, event_game_map, event_start_map = (
-                await self._resolve_event_ids(client)
+            league_task = (
+                None
+                if self.explicit_event_ids or self.live_only
+                else asyncio.create_task(
+                    fetch_league_all_markets(
+                        client,
+                        self.league,
+                        markets_to_scrape,
+                        stat_categories=scrape_categories,
+                        milestone_categories=self.milestone_categories,
+                    )
+                )
             )
-            if not event_ids:
-                logger.debug("No DraftKings event IDs available to scrape.")
-                return []
-
-            # League slate already hit during discovery; warm up only for cold starts.
             if self.explicit_event_ids:
                 await warm_up_dk_session(client, self.league)
-
+                slate = None
+            else:
+                slate = await fetch_league_events(client, self.league)
+            event_ids, live_event_ids, event_game_map, event_start_map = (
+                self._resolve_event_ids(slate)
+            )
+            pregame_per_game = bool(self.explicit_event_ids) and not self.live_only
             tasks = []
             task_meta: list[tuple[str, bool]] = []  # (event_id, is_live)
             for event_id in event_ids:
                 is_live = event_id in live_event_ids
-                if self.live_only and not is_live:
-                    continue
-                if is_live:
-                    if not live_ou:
-                        continue
+                if is_live and live_ou:
                     tasks.append(
                         fetch_event_all_markets(
                             client,
@@ -171,7 +176,7 @@ class DraftKingsEngine(BaseScraper):
                             milestone_categories=live_milestone,
                         )
                     )
-                else:
+                elif not is_live and pregame_per_game:
                     tasks.append(
                         fetch_event_all_markets(
                             client,
@@ -181,10 +186,19 @@ class DraftKingsEngine(BaseScraper):
                             milestone_categories=self.milestone_categories,
                         )
                     )
+                else:
+                    continue
                 task_meta.append((event_id, is_live))
 
             results = await asyncio.gather(*tasks, return_exceptions=True)
+            league_rows = await league_task if league_task else []
 
+        if not event_ids:
+            logger.debug("No DraftKings event IDs available to scrape.")
+            return []
+
+        pregame_event_ids = set(event_ids) - live_event_ids
+        all_props = [r for r in league_rows if r["event_id"] in pregame_event_ids]
         for (event_id, is_live), result in zip(task_meta, results, strict=True):
             if isinstance(result, Exception):
                 logger.error(f"draftkings fetch failed for {event_id}: {result}")
@@ -192,22 +206,23 @@ class DraftKingsEngine(BaseScraper):
             if not isinstance(result, list):
                 continue
             for row in result:
-                row["league"] = self.league.upper()
                 row["event_id"] = event_id
-                game = event_game_map.get(event_id)
-                if game:
-                    row["game"] = game
-                event_start = event_start_map.get(event_id, "")
-                if event_start:
-                    row["event_start"] = event_start
                 if is_live:
                     row["is_live"] = True
-                all_props.append(row)
+            all_props.extend(result)
 
-        live_count = sum(1 for _, live in task_meta if live)
+        for row in all_props:
+            row["league"] = self.league.upper()
+            game = event_game_map.get(row["event_id"])
+            if game:
+                row["game"] = game
+            event_start = event_start_map.get(row["event_id"], "")
+            if event_start:
+                row["event_start"] = event_start
+
         logger.debug(
-            f"fetched {len(all_props)} props from {len(task_meta)} events "
-            f"({live_count} live) x {len(markets_to_scrape)} markets"
+            f"fetched {len(all_props)} props from {len(event_ids)} events "
+            f"({len(live_event_ids)} live) x {len(markets_to_scrape)} markets"
         )
         return all_props
 

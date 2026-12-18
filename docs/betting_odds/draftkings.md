@@ -5,7 +5,7 @@
 DK reuses ``subCategoryId`` at two scopes (see module docstring in `dk_subcategories.py`):
 
 - **Slate** (`slate_subcategory_id` in `DK_LEAGUE_SLATES`): league page gateway — lists scheduled games.
-- **Prop** (values in `DK_NBA_PREGAME_STAT_CATEGORIES` / `DK_MLB_PREGAME_STAT_CATEGORIES`): per-event stat tab — player O/U lines.
+- **Prop** (values in `DK_NBA_PREGAME_STAT_CATEGORIES` / `DK_MLB_PREGAME_STAT_CATEGORIES`): stat tab — player O/U lines, fetched league-wide (pregame) or per event (live).
 
 Event player props are fetched per prop `subCategoryId` in [`backend/config/dk_subcategories.py`](../../backend/config/dk_subcategories.py).
 
@@ -206,7 +206,15 @@ Betr-only markets awaiting IDs are listed in `DK_NBA_PENDING_STAT_CATEGORIES` (s
 - **O/U** (`line_kind: ou`): paired Over/Under with `points` — preferred for line matching.
 - **Milestone** (`line_kind: milestone`): over-only `N+` labels; mapped to Betr half-point line `N - 0.5` (e.g. DK `2+` ↔ Betr `1.5`).
 
-The scraper fetches O/U for every market in `DK_NBA_PREGAME_STAT_CATEGORIES` and milestone tabs when `DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES` has an ID. Per event, all subcategory calls run in parallel (capped by `DK_MARKETS_MAX_CONCURRENT`, default `6`); transient 403/429 responses are retried with backoff.
+The scraper fetches O/U for every market in `DK_NBA_PREGAME_STAT_CATEGORIES` and milestone tabs when `DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES` has an ID. All tab calls run in parallel (capped by `DK_MARKETS_MAX_CONCURRENT`, default `6`); transient 403/429 responses are retried with backoff.
+
+## Pregame league tab requests
+
+Pregame props come from the league endpoint, one request per prop tab, sent together with the slate request: `league/leagueSubcategory/v1/markets?isBatchable=false&templateVars=<league_id>&eventsQuery=…&marketsQuery=…&include=Events&entity=events` (`build_league_events_url(league_id, <prop tab id>)`). The response holds that tab's `events`, `markets` and `selections` for every game DK lists; each market carries its game's `eventId`, so `split_markets_by_event` splits it and the per-tab flatten functions read each game as before. No cap or paging seen (13 NBA games, 15 NFL games, 2026-12).
+
+The slate decides each game: `NOT_STARTED` takes league rows, `STARTED`/`IN_PROGRESS` takes per-game rows from the live tabs. Live stays per game because the league endpoint served stale live odds (2026-12-16: 1283 odds differed league vs per-game, 11 per-game vs per-game). Explicit `event_ids`/`game_urls` (CLI, tests) use the per-game path.
+
+`isBatchable=false` and the single-id `templateVars` copy DK's web client; `true` and the two-id form returned identical rows (2026-12-18).
 
 ## Scrape performance and rate limits
 
@@ -218,11 +226,12 @@ A response hook (`BlockLedger`, shared in `block_ledger.py`) records each URL's 
 
 | Step | Calls | Notes |
 |------|------:|-------|
-| League slate (event discovery) | 1 | Always first; also sets cookies for auto-discover |
+| League slate (event discovery) | 1 | Sent together with the league tab requests |
 | Warm-up league (explicit event IDs only) | +1 | Skipped when IDs come from league discovery |
-| Event subcategory markets | 22 | 11 O/U + 11 milestone |
+| Pregame league tabs | 22 | 11 O/U + 11 milestone, whatever the number of games |
+| Live per-game tabs | 21 per live game | Live O/U + milestone tabs |
 
-For **one** `NOT_STARTED` event, expect **23** HTTP round-trips on the happy path (1 league + 22 markets). Each extra event adds **22** market calls (events are scraped in parallel).
+A pregame slate takes **23** requests whatever its size (12-game NBA slate: 23, was 265 per game). Each live game adds **21**.
 
 ### Tuning `DK_MARKETS_MAX_CONCURRENT`
 
@@ -242,7 +251,7 @@ Retries use delays **0.5s → 1s → 2s → 4s** (up to 5 attempts). A single su
 Assume ~100–200ms RTT per GET and no 403s:
 
 ```
-market_time ≈ ceil(21 / DK_MARKETS_MAX_CONCURRENT) × RTT
+market_time ≈ ceil(22 / DK_MARKETS_MAX_CONCURRENT) × RTT   # pregame league tabs
 total ≈ RTT_league + market_time
 ```
 
@@ -262,6 +271,8 @@ Real `./ev` runs **Betr, DK, and FanDuel scrapers in parallel**, so DK wall-cloc
 1. **Original** — `DraftKingsEngine` concurrency **12**; each market task fetched O/U **then** milestone **sequentially**, but up to 12 markets at once → bursts of ~11 simultaneous GETs to the same host. No retries, minimal browser headers. **Fast when it worked; intermittent 403 Access Denied** (Akamai).
 2. **Post-403 hardening** — Global semaphore **2**, engine concurrency **2**, always-on league warm-up, browser-like headers, retries with long backoff (1s–6s). **Reliable but ~2–3× slower** on market fetches.
 3. **Current (speed + safety)** — One **`fetch_event_all_markets`** fan-out per event: all 21 subcategory GETs share a pipeline limited by **`DK_MARKETS_MAX_CONCURRENT` (6)**. O/U and milestone for the same stat run in **parallel**. League called **once** on auto-discover (no duplicate warm-up). Keepalive pool on `httpx.AsyncClient`. Retries shortened for faster recovery.
+
+4. **League tabs (pregame):** one request per prop tab for the whole league instead of per game × tab; live games stay per game.
 
 **Compared to original:** similar theoretical parallelism but **controlled** (6 in flight, not 11), plus retries and headers so fewer hard failures.
 

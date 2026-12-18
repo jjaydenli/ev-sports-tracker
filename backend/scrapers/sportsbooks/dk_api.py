@@ -397,14 +397,11 @@ def flatten_milestone_markets_response(
     return props
 
 
-async def fetch_event_subcategory_markets(
+async def _fetch_json_with_retries(
     client: httpx.AsyncClient,
-    event_id: str,
-    prop_subcategory_id: str,
+    url: str,
+    label: str,
 ) -> dict[str, Any] | None:
-    """Fetch markets JSON for one event and prop subcategory tab."""
-    url = build_markets_url(event_id, prop_subcategory_id)
-    market_label = _prop_subcategory_market_label(prop_subcategory_id)
     last_status: int | None = None
 
     for attempt in range(1, DK_MARKETS_MAX_ATTEMPTS + 1):
@@ -419,14 +416,14 @@ async def fetch_event_subcategory_markets(
                     delay = DK_MARKETS_RETRY_DELAYS_SEC[attempt - 1]
                     logger.warning(
                         f"draftkings api transient {response.status_code} for "
-                        f"{market_label or prop_subcategory_id} (attempt {attempt}/"
+                        f"{label} (attempt {attempt}/"
                         f"{DK_MARKETS_MAX_ATTEMPTS}); retrying in {delay}s"
                     )
                     await asyncio.sleep(delay)
                     continue
                 logger.error(
                     f"draftkings api blocked request after {DK_MARKETS_MAX_ATTEMPTS} "
-                    f"attempts: {response.status_code} — {market_label or prop_subcategory_id}"
+                    f"attempts: {response.status_code} — {label}"
                 )
                 return None
 
@@ -451,9 +448,21 @@ async def fetch_event_subcategory_markets(
 
     logger.error(
         f"draftkings api blocked request after {DK_MARKETS_MAX_ATTEMPTS} attempts: "
-        f"{last_status} — {market_label or prop_subcategory_id}"
+        f"{last_status} — {label}"
     )
     return None
+
+
+async def fetch_event_subcategory_markets(
+    client: httpx.AsyncClient,
+    event_id: str,
+    prop_subcategory_id: str,
+) -> dict[str, Any] | None:
+    """Fetch markets JSON for one event and prop subcategory tab."""
+    label = _prop_subcategory_market_label(prop_subcategory_id) or prop_subcategory_id
+    return await _fetch_json_with_retries(
+        client, build_markets_url(event_id, prop_subcategory_id), label
+    )
 
 
 async def warm_up_dk_session(

@@ -405,34 +405,22 @@ def build_league_markets_query(slate_subcategory_id: str) -> str:
     )
 
 
-def build_markets_url(
-    event_id: str,
-    prop_subcategory_id: str,
-    *,
-    batchable: bool = False,
-) -> str:
+def build_markets_url(event_id: str, prop_subcategory_id: str) -> str:
     """Build a full event markets API URL for one prop subcategory."""
     markets_query = build_markets_query(event_id, prop_subcategory_id)
-    batchable_param = "true" if batchable else "false"
     return (
-        f"{DK_MARKETS_URL}?isBatchable={batchable_param}"
-        f"&templateVars={event_id},{prop_subcategory_id}"
+        f"{DK_MARKETS_URL}?isBatchable=false"
+        f"&templateVars={event_id}"
         f"&marketsQuery={quote(markets_query)}"
         f"&entity=markets"
     )
 
 
-def build_league_events_url(
-    league_id: str,
-    slate_subcategory_id: str,
-    *,
-    batchable: bool = False,
-) -> str:
+def build_league_events_url(league_id: str, slate_subcategory_id: str) -> str:
     """Build the league slate URL that returns events for a league page."""
-    batchable_param = "true" if batchable else "false"
     return (
-        f"{DK_LEAGUE_EVENTS_URL}?isBatchable={batchable_param}"
-        f"&templateVars={league_id},{slate_subcategory_id}"
+        f"{DK_LEAGUE_EVENTS_URL}?isBatchable=false"
+        f"&templateVars={league_id}"
         f"&eventsQuery={quote(build_league_events_query(league_id, slate_subcategory_id))}"
         f"&marketsQuery={quote(build_league_markets_query(slate_subcategory_id))}"
         f"&include=Events&entity=events"

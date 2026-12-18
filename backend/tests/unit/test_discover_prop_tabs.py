@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 from pathlib import Path
 
 import httpx
@@ -99,8 +100,9 @@ async def test_discover_dk_control_hit_and_blocked_tab_end_to_end(monkeypatch):
     monkeypatch.setattr(dk_api, "DK_MARKETS_RETRY_DELAYS_SEC", (0, 0, 0, 0))
 
     def handler(request: httpx.Request) -> httpx.Response:
-        vars_ = request.url.params["templateVars"]
-        tab = vars_.split(",")[1]
+        tab = re.search(
+            r"subCategoryId eq '(\d+)'", request.url.params["marketsQuery"]
+        ).group(1)
         if tab == control:
             return httpx.Response(200, json=_fixture("dk_markets_points_34183767.json"))
         if tab == "19084":

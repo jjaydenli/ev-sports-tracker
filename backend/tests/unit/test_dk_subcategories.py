@@ -33,7 +33,7 @@ def test_build_markets_url_matches_captured_points_request():
 
     assert parsed.path.endswith("/event/eventSubcategory/v1/markets")
     assert params["isBatchable"] == ["false"]
-    assert params["templateVars"] == ["34183767,12488"]
+    assert params["templateVars"] == ["34183767"]
     assert params["entity"] == ["markets"]
     assert (
         params["marketsQuery"][0]
@@ -92,7 +92,7 @@ def test_build_league_events_url_matches_captured_nba_request():
     params = parse_qs(urlparse(url).query)
 
     assert params["isBatchable"] == ["false"]
-    assert params["templateVars"] == ["42648,4511"]
+    assert params["templateVars"] == ["42648"]
     assert params["include"] == ["Events"]
     assert params["entity"] == ["events"]
     assert (

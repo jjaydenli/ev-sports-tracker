@@ -33,10 +33,7 @@ jobs:
         working-directory: backend
         run: uv sync --locked --no-dev
 
-      # Workflow logs are public: ./ev's full output (including the ranked table)
-      # goes to a file that is never uploaded, and only warning and error lines are
-      # echoed here.
-      - name: Scrape
+      - name: Scrape (public log, so only warnings and scrape times are echoed)
         id: scrape
         env:
           BETR_REFRESH_TOKEN: ${{ secrets.BETR_REFRESH_TOKEN }}
@@ -45,9 +42,10 @@ jobs:
           LOGURU_COLORIZE: "0"
         run: |
           set +e
-          ./ev --top-n all --books dk,fd,espn >"$RUNNER_TEMP/ev.log" 2>&1
+          ./ev --top-n all --books dk,fd,espn --timing >"$RUNNER_TEMP/ev.log" 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
           grep -E '^(WARNING|ERROR|CRITICAL) ' "$RUNNER_TEMP/ev.log" || true
+          grep -E '^ *scrape [A-Z]+ ' "$RUNNER_TEMP/ev.log" || true
 
       # Always runs, so a failed scrape still publishes its health. A cancelled or
       # timed-out scrape leaves no exit code, which is published as a failure.

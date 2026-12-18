@@ -3,6 +3,7 @@
 import asyncio
 import os
 import re
+from collections.abc import Callable
 from typing import Any
 
 import httpx
@@ -52,11 +53,11 @@ def _dk_markets_http_sem() -> asyncio.Semaphore:
 _SUBCATEGORY_MARKET_LABELS: dict[str, str] | None = None
 
 
-def _prop_subcategory_market_label(prop_subcategory_id: str) -> str | None:
+def _prop_subcategory_market_label(prop_subcategory_id: str) -> str:
     global _SUBCATEGORY_MARKET_LABELS
     if _SUBCATEGORY_MARKET_LABELS is None:
         _SUBCATEGORY_MARKET_LABELS = subcategory_market_labels()
-    return _SUBCATEGORY_MARKET_LABELS.get(prop_subcategory_id)
+    return _SUBCATEGORY_MARKET_LABELS.get(prop_subcategory_id, prop_subcategory_id)
 
 
 MILESTONE_THRESHOLD_RE = re.compile(r"^(\d+)\+$")
@@ -344,7 +345,7 @@ def flatten_milestone_markets_response(
     """Flatten DK milestone (N+) props into rows comparable to Betr half-point lines."""
     inferred = infer_canonical_market_from_dk_payload(payload)
     if inferred and inferred != market:
-        tab_label = _prop_subcategory_market_label(prop_subcategory_id) or prop_subcategory_id
+        tab_label = _prop_subcategory_market_label(prop_subcategory_id)
         logger.warning(
             f"dk milestone prop subcategory {prop_subcategory_id} ({tab_label}) labeled as "
             f"{market!r} but DK market text implies {inferred!r} — fix dk_subcategories.py"
@@ -397,14 +398,11 @@ def flatten_milestone_markets_response(
     return props
 
 
-async def fetch_event_subcategory_markets(
+async def _fetch_json_with_retries(
     client: httpx.AsyncClient,
-    event_id: str,
-    prop_subcategory_id: str,
+    url: str,
+    label: str,
 ) -> dict[str, Any] | None:
-    """Fetch markets JSON for one event and prop subcategory tab."""
-    url = build_markets_url(event_id, prop_subcategory_id)
-    market_label = _prop_subcategory_market_label(prop_subcategory_id)
     last_status: int | None = None
 
     for attempt in range(1, DK_MARKETS_MAX_ATTEMPTS + 1):
@@ -419,14 +417,14 @@ async def fetch_event_subcategory_markets(
                     delay = DK_MARKETS_RETRY_DELAYS_SEC[attempt - 1]
                     logger.warning(
                         f"draftkings api transient {response.status_code} for "
-                        f"{market_label or prop_subcategory_id} (attempt {attempt}/"
+                        f"{label} (attempt {attempt}/"
                         f"{DK_MARKETS_MAX_ATTEMPTS}); retrying in {delay}s"
                     )
                     await asyncio.sleep(delay)
                     continue
                 logger.error(
                     f"draftkings api blocked request after {DK_MARKETS_MAX_ATTEMPTS} "
-                    f"attempts: {response.status_code} — {market_label or prop_subcategory_id}"
+                    f"attempts: {response.status_code} — {label}"
                 )
                 return None
 
@@ -451,9 +449,21 @@ async def fetch_event_subcategory_markets(
 
     logger.error(
         f"draftkings api blocked request after {DK_MARKETS_MAX_ATTEMPTS} attempts: "
-        f"{last_status} — {market_label or prop_subcategory_id}"
+        f"{last_status} — {label}"
     )
     return None
+
+
+async def fetch_event_subcategory_markets(
+    client: httpx.AsyncClient,
+    event_id: str,
+    prop_subcategory_id: str,
+) -> dict[str, Any] | None:
+    """Fetch markets JSON for one event and prop subcategory tab."""
+    label = _prop_subcategory_market_label(prop_subcategory_id)
+    return await _fetch_json_with_retries(
+        client, build_markets_url(event_id, prop_subcategory_id), label
+    )
 
 
 async def warm_up_dk_session(
@@ -567,6 +577,100 @@ async def fetch_league_events(
         return None
 
 
+def split_markets_by_event(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """Split a league tab payload into one markets payload per DK ``eventId``."""
+    market_event: dict[str, str] = {}
+    by_event: dict[str, dict[str, Any]] = {}
+    for market in payload.get("markets") or []:
+        market_id, event_id = market.get("id"), market.get("eventId")
+        if not (market_id and event_id):
+            continue
+        market_event[str(market_id)] = str(event_id)
+        by_event.setdefault(str(event_id), {"markets": [], "selections": []})[
+            "markets"
+        ].append(market)
+    for selection in payload.get("selections") or []:
+        event_id = market_event.get(str(selection.get("marketId")))
+        if event_id:
+            by_event[event_id]["selections"].append(selection)
+    return by_event
+
+
+Flattener = Callable[..., list[dict[str, Any]]]
+
+
+def _market_tabs(
+    markets: list[str],
+    stat_categories: dict[str, str],
+    milestone_categories: dict[str, str],
+) -> list[tuple[str, str, Flattener]]:
+    tabs: list[tuple[str, str, Flattener]] = []
+    for market in markets:
+        tabs.append((market, stat_categories[market], flatten_markets_response))
+        if market in milestone_categories:
+            tabs.append(
+                (market, milestone_categories[market], flatten_milestone_markets_response)
+            )
+    return tabs
+
+
+async def _fetch_league_tab_rows(
+    client: httpx.AsyncClient,
+    league_id: str,
+    market: str,
+    prop_subcategory_id: str,
+    flatten: Flattener,
+) -> list[dict[str, Any]]:
+    label = _prop_subcategory_market_label(prop_subcategory_id)
+    payload = await _fetch_json_with_retries(
+        client,
+        build_league_events_url(league_id, prop_subcategory_id),
+        f"{label} (league)",
+    )
+    if not payload:
+        return []
+    return [
+        row
+        for event_id, event_payload in split_markets_by_event(payload).items()
+        for row in flatten(
+            event_payload,
+            event_id=event_id,
+            market=market,
+            prop_subcategory_id=prop_subcategory_id,
+        )
+    ]
+
+
+async def fetch_league_all_markets(
+    client: httpx.AsyncClient,
+    league: str,
+    markets: list[str],
+    *,
+    stat_categories: dict[str, str],
+    milestone_categories: dict[str, str],
+) -> list[dict[str, Any]]:
+    """Fetch each O/U and milestone tab once for the league; rows for every event DK lists."""
+    slate = DK_LEAGUE_SLATES.get(league)
+    if not slate:
+        return []
+    results = await asyncio.gather(
+        *(
+            _fetch_league_tab_rows(client, slate["league_id"], market, sid, flatten)
+            for market, sid, flatten in _market_tabs(
+                markets, stat_categories, milestone_categories
+            )
+        ),
+        return_exceptions=True,
+    )
+    props: list[dict[str, Any]] = []
+    for result in results:
+        if isinstance(result, BaseException):
+            logger.error(f"draftkings league tab fetch failed for {league}: {result}")
+            continue
+        props.extend(result)
+    return props
+
+
 async def fetch_league_event_ids(
     client: httpx.AsyncClient,
     league: str = "nba",
@@ -647,6 +751,24 @@ async def fetch_and_flatten_all_for_market(
     return ou_props + milestone_props
 
 
+async def _fetch_event_tab_rows(
+    client: httpx.AsyncClient,
+    event_id: str,
+    market: str,
+    prop_subcategory_id: str,
+    flatten: Flattener,
+) -> list[dict[str, Any]]:
+    payload = await fetch_event_subcategory_markets(client, event_id, prop_subcategory_id)
+    if not payload:
+        return []
+    return flatten(
+        payload,
+        event_id=event_id,
+        market=market,
+        prop_subcategory_id=prop_subcategory_id,
+    )
+
+
 async def fetch_event_all_markets(
     client: httpx.AsyncClient,
     event_id: str,
@@ -659,24 +781,13 @@ async def fetch_event_all_markets(
     categories = stat_categories or DK_NBA_PREGAME_STAT_CATEGORIES
     milestones = milestone_categories or DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES
     market_list = markets or list(categories.keys())
-    coros = []
-    for market in market_list:
-        coros.append(
-            fetch_and_flatten_markets(
-                client, event_id, market, stat_categories=categories
-            )
-        )
-        if market in milestones:
-            coros.append(
-                _fetch_and_flatten_milestone_markets(
-                    client,
-                    event_id,
-                    market,
-                    milestone_categories=milestones,
-                )
-            )
-
-    results = await asyncio.gather(*coros, return_exceptions=True)
+    results = await asyncio.gather(
+        *(
+            _fetch_event_tab_rows(client, event_id, market, sid, flatten)
+            for market, sid, flatten in _market_tabs(market_list, categories, milestones)
+        ),
+        return_exceptions=True,
+    )
     props: list[dict[str, Any]] = []
     for result in results:
         if isinstance(result, Exception):

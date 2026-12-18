@@ -19,7 +19,25 @@ DABBLE_BASE_HEADERS = {
     "Accept": "application/json",
 }
 
-CHROME_MAJOR = 152
+CHROME_MAJOR = 159
+
+_GREASE_BRAND_CHARS = (" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_")
+_GREASE_BRAND_VERSIONS = ("8", "99", "24")
+_GREASE_BRAND_ORDERS = ((0, 1, 2), (0, 2, 1), (1, 0, 2), (1, 2, 0), (2, 0, 1), (2, 1, 0))
+
+
+def chrome_sec_ch_ua(major: int) -> str:
+    """Return the ``sec-ch-ua`` header Chrome ``major`` sends (Chromium's user_agent_utils.cc)."""
+    chars = _GREASE_BRAND_CHARS
+    greased = (
+        f"Not{chars[major % len(chars)]}A{chars[(major + 1) % len(chars)]}Brand",
+        _GREASE_BRAND_VERSIONS[major % len(_GREASE_BRAND_VERSIONS)],
+    )
+    brands = (greased, ("Chromium", str(major)), ("Google Chrome", str(major)))
+    order = _GREASE_BRAND_ORDERS[major % len(_GREASE_BRAND_ORDERS)]
+    ordered = [brand for _, brand in sorted(zip(order, brands, strict=True))]
+    return ", ".join(f'"{name}";v="{version}"' for name, version in ordered)
+
 
 DK_USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -39,10 +57,7 @@ DK_BASE_HEADERS = {
     "Accept-Language": "en-US,en;q=0.9",
     "Origin": "https://sportsbook.draftkings.com",
     "Referer": "https://sportsbook.draftkings.com/",
-    "sec-ch-ua": (
-        f'"Not_A Brand";v="8", "Chromium";v="{CHROME_MAJOR}", '
-        f'"Google Chrome";v="{CHROME_MAJOR}"'
-    ),
+    "sec-ch-ua": chrome_sec_ch_ua(CHROME_MAJOR),
     "sec-ch-ua-mobile": "?0",
     "sec-ch-ua-platform": '"Windows"',
     "sec-fetch-dest": "empty",

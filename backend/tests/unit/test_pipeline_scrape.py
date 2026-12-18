@@ -6,8 +6,13 @@ import httpx
 import pytest
 from loguru import logger
 
-from config.api_headers import DK_LEAGUE_EVENTS_URL, ESPN_ORIGIN
-from config.dk_subcategories import DK_NBA_PREGAME_STAT_CATEGORIES
+from config.api_headers import ESPN_ORIGIN
+from config.dk_subcategories import (
+    DK_LEAGUE_SLATES,
+    DK_NBA_PREGAME_STAT_CATEGORIES,
+    build_league_events_url,
+    subcategories_for_league,
+)
 from config.espn_queries import ESPN_APP_VERSION
 from core import pipeline_scrape
 from core.pipeline_runner import main
@@ -150,6 +155,14 @@ async def test_betr_graphql_error_beside_props_stays_ok(monkeypatch):
 _DK_NBA_SLATE = json.loads(
     Path("tests/fixtures/dk_league_nba_events.json").read_text(encoding="utf-8")
 )
+_DK_NBA_SLATE_URL = str(
+    httpx.URL(
+        build_league_events_url(
+            DK_LEAGUE_SLATES["nba"]["league_id"],
+            DK_LEAGUE_SLATES["nba"]["slate_subcategory_id"],
+        )
+    )
+)
 _DK_POINTS_PAYLOAD = json.loads(
     Path("tests/fixtures/dk_markets_points_34183767.json").read_text(encoding="utf-8")
 )
@@ -163,7 +176,7 @@ def _dk_transport(
 
     def handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
-        if url.startswith(DK_LEAGUE_EVENTS_URL) and not slate_blocked:
+        if url == _DK_NBA_SLATE_URL and not slate_blocked:
             return httpx.Response(200, json=_DK_NBA_SLATE, request=request)
         if ok_subcategory is not None and ok_subcategory in url:
             return httpx.Response(200, json=_DK_POINTS_PAYLOAD, request=request)
@@ -207,6 +220,29 @@ async def test_dk_partly_blocked_stays_ok_and_counts_blocks(monkeypatch):
     assert result.status == "ok"
     assert result.prop_count > 0
     assert 0 < result.blocked_requests == len(blocked_urls) < result.requests
+
+
+def _tab_count(tabs) -> int:
+    return len(tabs.configured_ou) + sum(
+        1 for market in tabs.configured_milestone if market in tabs.configured_ou
+    )
+
+
+@pytest.mark.asyncio
+async def test_dk_requests_are_slate_plus_pregame_tabs_plus_live_game_tabs(monkeypatch):
+    _dk_transport(
+        monkeypatch,
+        slate_blocked=False,
+        ok_subcategory=DK_NBA_PREGAME_STAT_CATEGORIES["points"],
+    )
+    nba = subcategories_for_league("nba")
+    live_games_in_slate_fixture = 1
+
+    result = await pipeline_scrape.scrape_dk_league("nba")
+
+    assert result.requests == (
+        1 + _tab_count(nba.pregame) + live_games_in_slate_fixture * _tab_count(nba.live)
+    )
 
 
 def _espn_lines_without_games() -> dict:

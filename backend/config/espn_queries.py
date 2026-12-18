@@ -35,6 +35,7 @@ ESPN_PERSISTED_QUERIES: dict[str, str] = {
     "EventPage": "ea73e76bd4a828b507a14359bc702885cf473358f8a519315f9ad9569f641aa1",
     # Per-event section → drawer stubs (one *(O/U) drawer per stat).
     "EventSection": "8ac31d28c8fd43e02a73beebd64e888bb0390db701907ecbd7b633a1bf00a750",
+    "CompetitionDrawerContent": "aec271380820632ed8aa6ef040dc9c32322fe72e7a79bd4d573e572788e0b804",
     # Per-drawer content → the actual OVER/UNDER markets + selections (the O/U leaf).
     "EventDrawerContent": "0f351a688287fbcb437b57d8b6ec26ded758eb18fc889ca04b2595f7aa6960f1",
 }

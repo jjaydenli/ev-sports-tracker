@@ -43,6 +43,7 @@ pinned `ESPN_APP_VERSION` is used only when discovery fails. Log lines:
 | `theScore Bet app version <live> live, pinned <pin>: bump ESPN_APP_VERSION` | Discovery works; the pin is stale. Bump it and check the hashes |
 | `theScore Bet version discovery failed (<step>): using pinned <pin>` | The bundle layout changed or the homepage is blocked |
 | `espn Startup challenged by Cloudflare: app version <v> ...` | The version sent is below the minimum |
+| `thescore bet NBA: no pregame odds for <markets>, though <n> games have props ...` | A league-wide `groupId` answers with no market for any game while 2+ pregame games have props. Compare the ids in `config/espn_markets.py` with the drawers an `EventSection` lists. The scheduled run's summary names the markets too |
 
 **Rotation recipe.** Hashes are not discovered; a stale hash past Cloudflare returns GraphQL
 errors. Both come from the public web bundle, no DevTools needed:
@@ -64,8 +65,11 @@ flow is fully programmatic with **zero stored secrets** (a static `ESPN_ANON_TOK
 The token is an **encrypted** JWE (`alg:RSA-OAEP`) with no readable `exp`, so it cannot be
 introspected like Betr's JWT. `ensure_espn_token()` ([`espn_auth.py`](../../backend/scrapers/sportsbooks/espn_auth.py))
 caches `(install_id, anonymous_token)` in `data/processed/.espn_token_cache.json` (gitignored),
-reuses it across runs with a **stable** install id, and re-mints reactively on a **401/403** (the
-GraphQL client retries once). Cloudflare (`__cf_bm` / `_cfuvid`) is passed by plain `httpx` with the
+reuses it across runs with a **stable** install id, and re-mints on the run's first **401/403**,
+then retries. The token cannot be checked locally, so the reply after that fresh mint decides:
+**401** (`UNAUTHENTICATED`, what a corrupted token gets) means the token is the problem; **403** or
+any **429** means theScore is blocking us. Either way the client sends nothing more that run and
+keeps the rows it has. Cloudflare (`__cf_bm` / `_cfuvid`) is passed by plain `httpx` with the
 client-parity headers; escalate only if it actually blocks (decision 6).
 
 ## Read chain (per league)
@@ -75,6 +79,16 @@ client-parity headers; escalate only if it actually blocks (decision 6).
 2026-12-07 hash refresh, `data.node` before) → `EventPage` (`canonicalUrl` → prop sections,
 slugs per league in `ESPN_PROP_SECTION_SLUGS_BY_LEAGUE`) → `EventSection` (→ drawer stubs) → `EventDrawerContent`
 (→ the O/U leaf). **Player props are two hops below the event.**
+
+**One request per drawer for the whole league, pregame and live:** `CompetitionDrawerContent` takes sport,
+organization and competition slugs plus a `groupId` (`sectionSlug` is required but ignored) and
+returns that drawer for every posted game, so `EventPage`, `EventSection` and `EventDrawerContent`
+are skipped. An O/U card names its game in `fallbackEvent.id`, a milestone table in the first part
+of each `rowId`; a `groupId` with no market returns `competitionDrawer: null` plus an error. It
+needs the league's milestone `groupId`s in `ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE` (NBA only so far).
+Leagues without those ids (MLB) still walk the per-game chain. Live odds matched the per-game
+chain on 2026-12-17 (288 of 290 rows; 2 odds moved between fetches). GraphQL batching is
+off (`400 BATCHING_NOT_ENABLED`).
 
 O/U drawers carry **literal** `groupId`s (`Hits(O/U)`, `Points(O/U)`, …: `ESPN_OU_GROUP_TO_MARKET`);
 UUID-`groupId` drawers are the N+ milestone boards, routed by label (`ESPN_MILESTONE_LABEL_TO_MARKET`).
@@ -102,6 +116,13 @@ group-id → canonical: [`config/espn_markets.py`](../../backend/config/espn_mar
 | **MLB** (shipped) | `ESPN_LEAGUE_SLATES["mlb"]` (canonicalUrl + Lines section id) | pitching_strikeouts, hits, total_bases, rbi, home_runs (O/U) |
 | **WNBA** (registered) | `ESPN_LEAGUE_SLATES["wnba"]` — canonicalUrl/section ids TBD after its own capture | TBD |
 | **NBA** (shipped) | `ESPN_LEAGUE_SLATES["nba"]` | points, rebounds, assists, threes, pra, pts+reb, pts+ast, reb+ast (O/U + milestones); steals, blocks, stl+blk (milestones). Live O/U drawers vary by game |
+
+**Adding a league:** a slate entry, its markets, and its milestone `groupId`s in
+`ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE` (read from one game's `EventSection` drawer stubs). Without
+the ids the league falls back to the per-game chain, about 3x slower on a full NBA slate
+(2026-12-17: 15 s and 259 requests against 4.5 s and 20). Before shipping, compare league-wide
+rows to per-game rows on one live slate. `test_every_league_with_markets_is_fetched_league_wide`
+fails until the ids are in, or the league is allowlisted with a reason.
 
 ## Probe (live)
 

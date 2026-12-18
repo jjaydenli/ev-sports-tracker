@@ -14,7 +14,14 @@ from core.pipeline_runner import main
 from core.pipeline_scrape import scrape_betr_league
 from scrapers.sportsbooks import espn_auth
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from tests.unit.test_espn_engine import _nba_transport, _pinned_version, nba_handler
+from tests.unit.test_espn_engine import (
+    ASSISTS_OU_GROUP_ID,
+    NBA_LEAGUE_DRAWERS,
+    _league_drawer_transport,
+    _refusing_transport,
+    _use_transport,
+    nba_handler,
+)
 
 LIVE_PROP = {"player": "A", "is_live": True}
 MIXED_PROPS = [
@@ -41,6 +48,7 @@ class _FlagReportingEngine:
     def __init__(self, league, live_only=False):
         self.live_only = live_only
         self.block_ledger = BlockLedger()
+        self.missing_markets: list[str] = []
 
     async def scrape(self):
         return [LIVE_PROP] if self.live_only else list(MIXED_PROPS)
@@ -210,33 +218,23 @@ def _espn_lines_without_games() -> dict:
     return payload
 
 
-def _espn_transport(monkeypatch, *, blocked: bool) -> set[str]:
+def _espn_transport(monkeypatch, *, blocked_status: int | None = None) -> set[str]:
     blocked_urls: set[str] = set()
     empty_lines = _espn_lines_without_games()
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if blocked:
+        if blocked_status:
             blocked_urls.add(str(request.url))
-            return httpx.Response(403, request=request, text="blocked")
+            return httpx.Response(blocked_status, request=request, text="blocked")
         return httpx.Response(200, json=empty_lines, request=request)
 
-    async def fake_ensure(**_kwargs):
-        return "install-1", "token-1"
-
-    real_client = httpx.AsyncClient
-    monkeypatch.setattr(
-        "scrapers.sportsbooks.espn_engine.httpx.AsyncClient",
-        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
-    )
-    monkeypatch.setattr("scrapers.sportsbooks.espn_engine.resolve_app_version", _pinned_version)
-    monkeypatch.setattr("scrapers.sportsbooks.espn_engine.ensure_espn_token", fake_ensure)
-    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", fake_ensure)
+    _use_transport(monkeypatch, handler)
     return blocked_urls
 
 
 @pytest.mark.asyncio
 async def test_espn_blocked_reports_failed_not_no_events(monkeypatch):
-    blocked_urls = _espn_transport(monkeypatch, blocked=True)
+    blocked_urls = _espn_transport(monkeypatch, blocked_status=403)
 
     result = await pipeline_scrape.scrape_espn_league("nba")
 
@@ -245,13 +243,30 @@ async def test_espn_blocked_reports_failed_not_no_events(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_espn_empty_slate_reports_no_events(monkeypatch):
-    _espn_transport(monkeypatch, blocked=False)
+@pytest.mark.parametrize("refused_read", ["slate", "drawer"])
+async def test_espn_rejecting_a_fresh_token_reports_failed_not_no_events(monkeypatch, refused_read):
+    if refused_read == "slate":
+        _espn_transport(monkeypatch, blocked_status=401)
+    else:
+        capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+        _refusing_transport(monkeypatch, capture, lambda token, group_id: 401)
 
     result = await pipeline_scrape.scrape_espn_league("nba")
 
-    assert (result.status, result.blocked_requests) == ("no_events", 0)
-    assert result.requests > 0
+    assert result.status == "failed"
+    assert "token" in result.error
+
+
+@pytest.mark.asyncio
+async def test_espn_coverage_entry_names_the_missing_market(monkeypatch):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    _league_drawer_transport(monkeypatch, capture)
+
+    entry = (await pipeline_scrape.scrape_espn_league("nba")).to_dict()
+
+    assert entry["status"] == "ok"
+    assert "Assists milestones" in entry["missing_markets"]
+    assert ASSISTS_OU_GROUP_ID not in entry["missing_markets"]
 
 
 def _dk_capture_edited_to_no_events() -> dict:
@@ -280,7 +295,7 @@ def _empty_slate_transport(monkeypatch, source: str) -> None:
         )
         return
     if source == "espn":
-        _espn_transport(monkeypatch, blocked=False)
+        _espn_transport(monkeypatch)
         return
     module, payload = {
         "dk": ("scrapers.sportsbooks.dk_engine", _dk_capture_edited_to_no_events()),
@@ -315,7 +330,12 @@ async def test_empty_slate_is_no_events_and_not_a_warning(monkeypatch, source):
 
 @pytest.mark.asyncio
 async def test_espn_partly_blocked_scrape_is_ok_and_counts_blocked_requests(monkeypatch):
-    _nba_transport(monkeypatch, other_drawer_status=403)
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    _refusing_transport(
+        monkeypatch,
+        capture,
+        lambda token, group_id: None if group_id == ASSISTS_OU_GROUP_ID else 403,
+    )
 
     result = await pipeline_scrape.scrape_espn_league("nba")
 

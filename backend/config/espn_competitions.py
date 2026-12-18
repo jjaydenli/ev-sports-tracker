@@ -53,6 +53,22 @@ def competition_canonical_url(league: str) -> str:
     return ESPN_LEAGUE_SLATES[league.lower()]["canonical_url"]
 
 
+def competition_drawer_input(league: str, group_id: str) -> dict[str, str]:
+    """Return the ``CompetitionDrawerInput`` for one drawer across a league.
+
+    The server requires ``sectionSlug`` but ignores its value.
+    """
+    parts = competition_canonical_url(league).strip("/").split("/")
+    slugs = dict(zip(parts[::2], parts[1::2], strict=True))
+    return {
+        "sportSlug": slugs["sport"],
+        "organizationSlug": slugs["organization"],
+        "competitionSlug": slugs["competition"],
+        "sectionSlug": "",
+        "groupId": group_id,
+    }
+
+
 def lines_section_id(league: str) -> str:
     """Return the captured default Lines section id for a league (may be empty)."""
     return ESPN_LEAGUE_SLATES[league.lower()]["lines_section_id"]

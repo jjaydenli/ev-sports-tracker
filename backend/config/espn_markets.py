@@ -11,6 +11,8 @@ Canonical names come from ``config/market_maps.py``.
 
 from __future__ import annotations
 
+from collections.abc import Collection
+
 # Per-event section slugs that carry player-prop drawers, per league.
 ESPN_PROP_SECTION_SLUGS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
     "mlb": ("pitcher-props", "batter-props"),
@@ -88,6 +90,22 @@ ESPN_MILESTONE_LABEL_TO_MARKET: dict[str, str] = {
     "Steals + Blocks": "stl+blk",
 }
 
+ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE: dict[str, dict[str, str]] = {
+    "nba": {
+        "Points": "545bd27d-b585-4e77-8d3b-cf02ba32f4f6",
+        "Rebounds": "1c14f0f2-c041-43e7-9b23-57c17528fc59",
+        "Assists": "0cc6fc04-dae2-4020-b827-4f42eab33028",
+        "3-Pointers Made": "4e8538d9-2065-4122-a033-3f88fa14af7d",
+        "Pts + Reb + Ast": "0842f449-8355-4c04-af51-29b577f0970c",
+        "Pts + Reb": "10bf7bfc-118f-4db0-b8a7-9e79e6001194",
+        "Pts + Ast": "0d43417d-4bbe-4a0e-b2b6-dcdea86fda41",
+        "Reb + Ast": "e983c1eb-f6a3-440e-baaa-3657201646ee",
+        "Steals": "cfc7a1c1-96f4-4941-8ee7-f048d90dbe9a",
+        "Blocks": "e4e2f665-9ce0-44de-923a-c893c34b5cda",
+        "Steals + Blocks": "bffa1d59-bb91-4b27-ba42-eb31a3abc89c",
+    },
+}
+
 ESPN_MLB_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
     *ESPN_MLB_PITCHER_OU_MARKETS,
     *ESPN_MLB_BATTER_OU_MARKETS,
@@ -159,3 +177,29 @@ def canonical_market_for_milestone_label(label_text: str | None) -> str | None:
     if not label_text:
         return None
     return ESPN_MILESTONE_LABEL_TO_MARKET.get(label_text)
+
+
+def canonical_market_for_drawer(drawer: dict[str, str]) -> str | None:
+    """Map a drawer stub (``kind``, ``group_id``, ``label_text``) to a canonical market, else None."""
+    if drawer["kind"] == "ou":
+        return canonical_market_for_group_id(drawer["group_id"])
+    return canonical_market_for_milestone_label(drawer["label_text"])
+
+
+def league_drawers(league: str, markets: Collection[str]) -> list[dict[str, str]]:
+    """Return ``{group_id, label_text, kind}`` per drawer that carries ``markets`` league-wide.
+
+    Empty for a league whose milestone groupIds are not captured: it is scraped game by game.
+    """
+    milestone_ids = ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE.get(_league_key(league))
+    if not milestone_ids:
+        return []
+    return [
+        {"group_id": group_id, "label_text": "", "kind": "ou"}
+        for group_id, market in ESPN_OU_GROUP_TO_MARKET.items()
+        if market in markets
+    ] + [
+        {"group_id": group_id, "label_text": label, "kind": "milestone"}
+        for label, group_id in milestone_ids.items()
+        if ESPN_MILESTONE_LABEL_TO_MARKET[label] in markets
+    ]

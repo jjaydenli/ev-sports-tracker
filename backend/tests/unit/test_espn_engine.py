@@ -118,47 +118,6 @@ async def test_scrape_skips_final_games(monkeypatch):
     assert {p["event_id"] for p in props} == {EVENT_ID, LIVE_EVENT_ID}
 
 
-@pytest.mark.asyncio
-async def test_scrape_stamps_is_live_for_in_play(monkeypatch):
-    _patch_chain(monkeypatch, games=[PRE_GAME, IN_PLAY_GAME])
-
-    engine = ESPNEngine(markets=["pitching_strikeouts"], league="mlb")
-    props = await engine.scrape()
-
-    pre_game_props = [p for p in props if p.get("event_id") == EVENT_ID]
-    live_props = [p for p in props if p.get("event_id") == LIVE_EVENT_ID]
-
-    assert pre_game_props, "expected PRE_GAME props"
-    assert all("is_live" not in p for p in pre_game_props)
-    assert live_props, "expected IN_PLAY props"
-    assert all(p.get("is_live") is True for p in live_props)
-
-
-@pytest.mark.asyncio
-async def test_scrape_live_only_keeps_only_in_play_events(monkeypatch):
-    _patch_chain(monkeypatch, games=[PRE_GAME, IN_PLAY_GAME])
-
-    engine = ESPNEngine(markets=["pitching_strikeouts"], league="mlb", live_only=True)
-    props = await engine.scrape()
-
-    assert {p["event_id"] for p in props} == {LIVE_EVENT_ID}
-
-
-@pytest.mark.asyncio
-async def test_explicit_game_urls_bypass_slate_status_filter(monkeypatch):
-    _patch_chain(monkeypatch, games=[FINAL_GAME])
-
-    engine = ESPNEngine(
-        markets=["pitching_strikeouts"],
-        league="mlb",
-        game_urls=[PRE_GAME["canonical_url"], FINAL_GAME["canonical_url"]],
-    )
-    props = await engine.scrape()
-
-    players_per_drawer = 2
-    assert len(props) == players_per_drawer * len(engine.explicit_game_urls)
-
-
 NBA_LINES = FIX / "espn_lines_games.json"
 NBA_EVENT_PAGES = FIX / "espn_nba_event_pages.json"
 NBA_EVENT_SECTIONS = FIX / "espn_nba_event_sections.json"
@@ -402,6 +361,18 @@ async def test_live_game_rows_come_from_the_league_drawer_marked_live(monkeypatc
     assert {p["event_id"] for p in props if p.get("is_live")} == {live_id}
     assert pregame_id in {p["event_id"] for p in props}
     assert [op for op, _ in sent if op.startswith("Event")] == []
+
+
+@pytest.mark.asyncio
+async def test_live_only_league_drawer_keeps_only_the_live_game(monkeypatch):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    live_id, _ = capture["event_pages"]
+    _mark_live(capture, live_id)
+    _league_drawer_transport(monkeypatch, capture)
+
+    props = await ESPNEngine(markets=["assists", "blocks"], league="nba", live_only=True).scrape()
+
+    assert {p["event_id"] for p in props} == {live_id}
 
 
 @pytest.mark.asyncio

@@ -6,9 +6,7 @@ import httpx
 import pytest
 
 from config.dk_subcategories import (
-    DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES,
     DK_NBA_PREGAME_STAT_CATEGORIES,
-    build_markets_url,
     subcategories_for_league,
 )
 from scrapers.sportsbooks import dk_api
@@ -17,9 +15,8 @@ from scrapers.sportsbooks.dk_api import (
     LIVE_EVENT_STATUSES,
     SCRAPABLE_EVENT_STATUSES,
     extract_event_ids,
-    fetch_and_flatten_all_for_market,
     fetch_event_subcategory_markets,
-    fetch_league_event_ids,
+    fetch_league_events,
     flatten_markets_response,
     flatten_milestone_markets_response,
     infer_canonical_market_from_dk_label,
@@ -27,14 +24,12 @@ from scrapers.sportsbooks.dk_api import (
 )
 
 FIXTURE_PATH = Path("tests/fixtures/dk_markets_points_34183767.json")
-STEALS_OU_FIXTURE_PATH = Path("tests/fixtures/dk_markets_steals_ou_34183767.json")
 STEALS_MILESTONE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_markets_steals_milestone_34183767.json"
 )
 NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_markets_nba_pregame_points_milestone_35151198.json"
 )
-LEAGUE_FIXTURE_PATH = Path("tests/fixtures/dk_league_nba_events.json")
 MLB_LEAGUE_WITH_LIVE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_league_mlb_events_with_live.json"
 )
@@ -44,16 +39,6 @@ EVENT_ID = "34183767"
 @pytest.fixture
 def points_payload() -> dict:
     return json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-
-
-@pytest.fixture
-def league_payload() -> dict:
-    return json.loads(LEAGUE_FIXTURE_PATH.read_text(encoding="utf-8"))
-
-
-@pytest.fixture
-def steals_ou_payload() -> dict:
-    return json.loads(STEALS_OU_FIXTURE_PATH.read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -175,67 +160,6 @@ async def test_fetch_event_subcategory_markets_does_not_retry_non_transient_erro
     assert attempts == 1
 
 
-@pytest.mark.asyncio
-async def test_fetch_event_subcategory_markets_retries_transient_403(points_payload):
-    attempts = 0
-
-    async def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal attempts
-        attempts += 1
-        if attempts == 1:
-            return httpx.Response(403, request=request, text="blocked")
-        return httpx.Response(200, json=points_payload, request=request)
-
-    transport = httpx.MockTransport(handler)
-    ledger = BlockLedger()
-    async with httpx.AsyncClient(
-        transport=transport, event_hooks={"response": [ledger.record]}
-    ) as client:
-        result = await fetch_event_subcategory_markets(
-            client, EVENT_ID, DK_NBA_PREGAME_STAT_CATEGORIES["points"]
-        )
-
-    assert result == points_payload
-    assert attempts == 2
-    # Served on retry: one request, not a block.
-    assert (ledger.requests, ledger.blocked) == (1, 0)
-
-
-@pytest.mark.asyncio
-async def test_fetch_league_event_ids(league_payload):
-    async def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=league_payload, request=request)
-
-    transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(transport=transport) as client:
-        event_ids = await fetch_league_event_ids(client, league="nba")
-
-    assert event_ids == ["34183767"]
-
-
-@pytest.mark.asyncio
-async def test_fetch_and_flatten_all_for_market_merges_ou_and_milestone(
-    steals_ou_payload, steals_milestone_payload
-):
-    ou_url = build_markets_url(EVENT_ID, DK_NBA_PREGAME_STAT_CATEGORIES["steals"])
-    ms_url = build_markets_url(EVENT_ID, DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["steals"])
-
-    async def handler(request: httpx.Request) -> httpx.Response:
-        if str(request.url) == ou_url:
-            return httpx.Response(200, json=steals_ou_payload, request=request)
-        if str(request.url) == ms_url:
-            return httpx.Response(200, json=steals_milestone_payload, request=request)
-        return httpx.Response(404, request=request)
-
-    transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(transport=transport) as client:
-        props = await fetch_and_flatten_all_for_market(client, EVENT_ID, "steals")
-
-    assert len(props) == 5
-    kinds = {p["line_kind"] for p in props}
-    assert kinds == {"ou", "milestone"}
-
-
 def test_extract_event_ids_mlb_live_fixture():
     payload = json.loads(MLB_LEAGUE_WITH_LIVE_FIXTURE_PATH.read_text(encoding="utf-8"))
     pregame = extract_event_ids(payload)
@@ -246,17 +170,6 @@ def test_extract_event_ids_mlb_live_fixture():
     assert pregame == ["34267452"]
     assert live == ["34267999"]
     assert set(combined) == {"34267452", "34267999"}
-
-
-def test_extract_event_ids_started_status():
-    payload = {
-        "events": [
-            {"id": "100", "status": "NOT_STARTED"},
-            {"id": "400", "status": "STARTED"},
-        ]
-    }
-    result = extract_event_ids(payload, statuses=LIVE_EVENT_STATUSES)
-    assert result == ["400"]
 
 
 def test_fetch_event_subcategory_markets_survives_separate_asyncio_runs(
@@ -286,3 +199,28 @@ def test_fetch_event_subcategory_markets_survives_separate_asyncio_runs(
     second = asyncio.run(fetch_two_at_once())
     assert first == [points_payload, points_payload]
     assert second == [points_payload, points_payload]
+
+
+@pytest.mark.asyncio
+async def test_rate_limited_slate_served_on_retry_is_not_a_block(monkeypatch):
+    slate = json.loads(Path("tests/fixtures/dk_league_nba_events.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(dk_api, "DK_MARKETS_RETRY_DELAYS_SEC", (0, 0, 0, 0))
+    attempts = 0
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return httpx.Response(429, request=request, text="rate limited")
+        return httpx.Response(200, json=slate, request=request)
+
+    ledger = BlockLedger()
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), event_hooks={"response": [ledger.record]}
+    ) as client:
+        result = await fetch_league_events(client, "nba")
+
+    assert attempts == 2
+    assert (ledger.requests, ledger.blocked) == (1, 0)
+    assert result is not None
+    assert [e["id"] for e in result["events"]] == [e["id"] for e in slate["events"]]

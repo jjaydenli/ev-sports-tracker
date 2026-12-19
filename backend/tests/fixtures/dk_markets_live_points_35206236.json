@@ -1,0 +1,1 @@
+{"markets":[],"selections":[],"subscriptionPartials":{"markets-1772212991":{"entity":"markets","query":"$filter=((eventId eq '35206236' AND clientMetadata/subCategoryId eq '16413' AND tags/all(t: t ne 'SportcastBetBuilder')) and tags/any(t: t eq 'OSB')) and tags/all(t: t ne 'SportcastBetBuilder' and t ne 'Protected')","locale":"en"}}}

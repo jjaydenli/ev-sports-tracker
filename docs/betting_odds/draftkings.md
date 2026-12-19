@@ -5,7 +5,7 @@
 DK reuses ``subCategoryId`` at two scopes (see module docstring in `dk_subcategories.py`):
 
 - **Slate** (`slate_subcategory_id` in `DK_LEAGUE_SLATES`): league page gateway — lists scheduled games.
-- **Prop** (values in `DK_NBA_PREGAME_STAT_CATEGORIES` / `DK_MLB_PREGAME_STAT_CATEGORIES`): stat tab — player O/U lines, fetched league-wide (pregame) or per event (live).
+- **Prop** (values in `DK_NBA_PREGAME_STAT_CATEGORIES` / `DK_MLB_PREGAME_STAT_CATEGORIES`): stat tab — player O/U lines, fetched league-wide, one request per tab.
 
 Event player props are fetched per prop `subCategoryId` in [`backend/config/dk_subcategories.py`](../../backend/config/dk_subcategories.py).
 
@@ -208,11 +208,11 @@ Betr-only markets awaiting IDs are listed in `DK_NBA_PENDING_STAT_CATEGORIES` (s
 
 The scraper fetches O/U for every market in `DK_NBA_PREGAME_STAT_CATEGORIES` and milestone tabs when `DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES` has an ID. All tab calls run in parallel (capped by `DK_MARKETS_MAX_CONCURRENT`, default `6`); transient 403/429 responses are retried with backoff.
 
-## Pregame league tab requests
+## League tab requests
 
-Pregame props come from the league endpoint, one request per prop tab, sent together with the slate request: `league/leagueSubcategory/v1/markets?isBatchable=false&templateVars=<league_id>&eventsQuery=…&marketsQuery=…&include=Events&entity=events` (`build_league_events_url(league_id, <prop tab id>)`). The response holds that tab's `events`, `markets` and `selections` for every game DK lists; each market carries its game's `eventId`, so `split_markets_by_event` splits it and the per-tab flatten functions read each game as before. No cap or paging seen (13 NBA games, 15 NFL games, 2026-12).
+Props come from the league endpoint, one request per prop tab. Pregame tabs go out together with the slate request; live tabs wait for the slate and go out only when it lists a live game: `league/leagueSubcategory/v1/markets?isBatchable=false&templateVars=<league_id>&eventsQuery=…&marketsQuery=…&include=Events&entity=events` (`build_league_events_url(league_id, <prop tab id>)`). The response holds that tab's `events`, `markets` and `selections` for every game DK lists; each market carries its game's `eventId`, so `split_markets_by_event` splits it and the per-tab flatten functions read each game as before. No cap or paging seen (13 NBA games, 15 NFL games, 2026-12).
 
-The slate decides each game: `NOT_STARTED` takes league rows, `STARTED`/`IN_PROGRESS` takes per-game rows from the live tabs. Live stays per game because the league endpoint served stale live odds (2026-12-16: 1283 odds differed league vs per-game, 11 per-game vs per-game). Explicit `event_ids`/`game_urls` (CLI, tests) use the per-game path.
+The slate decides each game: `NOT_STARTED` takes pregame-tab rows, `STARTED`/`IN_PROGRESS` takes live-tab rows (`is_live`). A game that tips off between the slate and a tab call loses that run's rows only. Live league tabs hold the same odds as per-game calls sent in the same burst (2026-12-18, 12 live NBA games, two runs: 30 and 0 odds differed in ~5400 rows, against 0 and 9 for per-game vs per-game). An earlier probe that called them "stale" (2026-12-16) timed the two paths ~9 s apart; live odds move that fast.
 
 `isBatchable=false` and the single-id `templateVars` copy DK's web client; `true` and the two-id form returned identical rows (2026-12-18).
 
@@ -226,12 +226,11 @@ A response hook (`BlockLedger`, shared in `block_ledger.py`) records each URL's 
 
 | Step | Calls | Notes |
 |------|------:|-------|
-| League slate (event discovery) | 1 | Sent together with the league tab requests |
-| Warm-up league (explicit event IDs only) | +1 | Skipped when IDs come from league discovery |
+| League slate (event discovery) | 1 | Sent together with the pregame league tabs |
 | Pregame league tabs | 22 | 11 O/U + 11 milestone, whatever the number of games |
-| Live per-game tabs | 21 per live game | Live O/U + milestone tabs |
+| Live league tabs | 21 | Live O/U + milestone; sent only when the slate lists a live game |
 
-A pregame slate takes **23** requests whatever its size (12-game NBA slate: 23, was 265 per game). Each live game adds **21**.
+An NBA run takes **23** requests pregame-only and **44** mid-slate, whatever the number of games (was 265 per pregame slate, then 21 more per live game). Mid-slate DK scrape: 11.5 s with live tabs per game, ~2 s with live league tabs (12 live games, 2026-12-18).
 
 ### Tuning `DK_MARKETS_MAX_CONCURRENT`
 
@@ -270,9 +269,9 @@ Real `./ev` runs **Betr, DK, and FanDuel scrapers in parallel**, so DK wall-cloc
 
 1. **Original** — `DraftKingsEngine` concurrency **12**; each market task fetched O/U **then** milestone **sequentially**, but up to 12 markets at once → bursts of ~11 simultaneous GETs to the same host. No retries, minimal browser headers. **Fast when it worked; intermittent 403 Access Denied** (Akamai).
 2. **Post-403 hardening** — Global semaphore **2**, engine concurrency **2**, always-on league warm-up, browser-like headers, retries with long backoff (1s–6s). **Reliable but ~2–3× slower** on market fetches.
-3. **Current (speed + safety)** — One **`fetch_event_all_markets`** fan-out per event: all 21 subcategory GETs share a pipeline limited by **`DK_MARKETS_MAX_CONCURRENT` (6)**. O/U and milestone for the same stat run in **parallel**. League called **once** on auto-discover (no duplicate warm-up). Keepalive pool on `httpx.AsyncClient`. Retries shortened for faster recovery.
+3. **Speed + safety** — One fan-out per event (`fetch_event_all_markets`, since removed): all 21 subcategory GETs share a pipeline limited by **`DK_MARKETS_MAX_CONCURRENT` (6)**. O/U and milestone for the same stat run in **parallel**. League called **once** on auto-discover (no duplicate warm-up). Keepalive pool on `httpx.AsyncClient`. Retries shortened for faster recovery.
 
-4. **League tabs (pregame):** one request per prop tab for the whole league instead of per game × tab; live games stay per game.
+4. **League tabs (current):** one request per prop tab for the whole league instead of per game × tab; pregame first (#51), then live, which deleted the per-game path.
 
 **Compared to original:** similar theoretical parallelism but **controlled** (6 in flight, not 11), plus retries and headers so fewer hard failures.
 

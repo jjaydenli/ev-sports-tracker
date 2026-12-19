@@ -155,29 +155,35 @@ async def test_betr_graphql_error_beside_props_stays_ok(monkeypatch):
 _DK_NBA_SLATE = json.loads(
     Path("tests/fixtures/dk_league_nba_events.json").read_text(encoding="utf-8")
 )
-_DK_NBA_SLATE_URL = str(
-    httpx.URL(
-        build_league_events_url(
-            DK_LEAGUE_SLATES["nba"]["league_id"],
-            DK_LEAGUE_SLATES["nba"]["slate_subcategory_id"],
-        )
-    )
-)
 _DK_POINTS_PAYLOAD = json.loads(
     Path("tests/fixtures/dk_markets_points_34183767.json").read_text(encoding="utf-8")
 )
 
 
+def _dk_league_url(league: str, subcategory_id: str) -> str:
+    return str(httpx.URL(build_league_events_url(DK_LEAGUE_SLATES[league]["league_id"], subcategory_id)))
+
+
+def _dk_slate_url(league: str) -> str:
+    return _dk_league_url(league, DK_LEAGUE_SLATES[league]["slate_subcategory_id"])
+
+
 def _dk_transport(
-    monkeypatch, *, slate_blocked: bool, ok_subcategory: str | None
+    monkeypatch,
+    *,
+    slate_blocked: bool,
+    ok_subcategory: str | None,
+    league: str = "nba",
+    slate: dict = _DK_NBA_SLATE,
 ) -> set[str]:
     """Route DK traffic through MockTransport; returns the URLs it answered 403 to."""
     blocked_urls: set[str] = set()
+    slate_url = _dk_slate_url(league)
 
     def handler(request: httpx.Request) -> httpx.Response:
         url = str(request.url)
-        if url == _DK_NBA_SLATE_URL and not slate_blocked:
-            return httpx.Response(200, json=_DK_NBA_SLATE, request=request)
+        if url == slate_url and not slate_blocked:
+            return httpx.Response(200, json=slate, request=request)
         if ok_subcategory is not None and ok_subcategory in url:
             return httpx.Response(200, json=_DK_POINTS_PAYLOAD, request=request)
         blocked_urls.add(url)
@@ -222,27 +228,33 @@ async def test_dk_partly_blocked_stays_ok_and_counts_blocks(monkeypatch):
     assert 0 < result.blocked_requests == len(blocked_urls) < result.requests
 
 
-def _tab_count(tabs) -> int:
-    return len(tabs.configured_ou) + sum(
-        1 for market in tabs.configured_milestone if market in tabs.configured_ou
-    )
+def _requested_tab_ids(tabs) -> set[str]:
+    return set(tabs.configured_ou.values()) | {
+        sid for market, sid in tabs.configured_milestone.items() if market in tabs.configured_ou
+    }
 
 
 @pytest.mark.asyncio
-async def test_dk_requests_are_slate_plus_pregame_tabs_plus_live_game_tabs(monkeypatch):
-    _dk_transport(
-        monkeypatch,
-        slate_blocked=False,
-        ok_subcategory=DK_NBA_PREGAME_STAT_CATEGORIES["points"],
+@pytest.mark.parametrize(
+    ("league", "slate_fixture", "slate_has_live_game"),
+    [("nba", "dk_league_nba_live_events.json", True), ("mlb", "dk_league_mlb_events.json", False)],
+)
+async def test_dk_requests_are_slate_plus_pregame_tabs_plus_live_tabs(
+    monkeypatch, league, slate_fixture, slate_has_live_game
+):
+    slate = json.loads(Path(f"tests/fixtures/{slate_fixture}").read_text(encoding="utf-8"))
+    tab_urls = _dk_transport(
+        monkeypatch, slate_blocked=False, ok_subcategory=None, league=league, slate=slate
     )
-    nba = subcategories_for_league("nba")
-    live_games_in_slate_fixture = 1
-
-    result = await pipeline_scrape.scrape_dk_league("nba")
-
-    assert result.requests == (
-        1 + _tab_count(nba.pregame) + live_games_in_slate_fixture * _tab_count(nba.live)
+    subs = subcategories_for_league(league)
+    expected_tabs = _requested_tab_ids(subs.pregame) | (
+        _requested_tab_ids(subs.live) if slate_has_live_game else set()
     )
+
+    result = await pipeline_scrape.scrape_dk_league(league)
+
+    assert tab_urls == {_dk_league_url(league, tab) for tab in expected_tabs}
+    assert result.requests == 1 + len(expected_tabs)
 
 
 def _espn_lines_without_games() -> dict:

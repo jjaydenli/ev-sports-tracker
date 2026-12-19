@@ -212,6 +212,12 @@ fi
 START=$(date +%s)
 RUN=0
 
+stop_on_interrupt() {
+  printf 'loop: stopped on run #%d\n' "$RUN" >&2
+  exit 130
+}
+trap stop_on_interrupt INT TERM
+
 while true; do
   NOW=$(date +%s)
   ELAPSED=$(( NOW - START ))

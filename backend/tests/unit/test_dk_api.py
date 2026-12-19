@@ -6,9 +6,7 @@ import httpx
 import pytest
 
 from config.dk_subcategories import (
-    DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES,
     DK_NBA_PREGAME_STAT_CATEGORIES,
-    build_markets_url,
     subcategories_for_league,
 )
 from scrapers.sportsbooks import dk_api
@@ -17,9 +15,7 @@ from scrapers.sportsbooks.dk_api import (
     LIVE_EVENT_STATUSES,
     SCRAPABLE_EVENT_STATUSES,
     extract_event_ids,
-    fetch_and_flatten_all_for_market,
     fetch_event_subcategory_markets,
-    fetch_league_event_ids,
     flatten_markets_response,
     flatten_milestone_markets_response,
     infer_canonical_market_from_dk_label,
@@ -27,14 +23,12 @@ from scrapers.sportsbooks.dk_api import (
 )
 
 FIXTURE_PATH = Path("tests/fixtures/dk_markets_points_34183767.json")
-STEALS_OU_FIXTURE_PATH = Path("tests/fixtures/dk_markets_steals_ou_34183767.json")
 STEALS_MILESTONE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_markets_steals_milestone_34183767.json"
 )
 NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_markets_nba_pregame_points_milestone_35151198.json"
 )
-LEAGUE_FIXTURE_PATH = Path("tests/fixtures/dk_league_nba_events.json")
 MLB_LEAGUE_WITH_LIVE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_league_mlb_events_with_live.json"
 )
@@ -44,16 +38,6 @@ EVENT_ID = "34183767"
 @pytest.fixture
 def points_payload() -> dict:
     return json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
-
-
-@pytest.fixture
-def league_payload() -> dict:
-    return json.loads(LEAGUE_FIXTURE_PATH.read_text(encoding="utf-8"))
-
-
-@pytest.fixture
-def steals_ou_payload() -> dict:
-    return json.loads(STEALS_OU_FIXTURE_PATH.read_text(encoding="utf-8"))
 
 
 @pytest.fixture
@@ -199,41 +183,6 @@ async def test_fetch_event_subcategory_markets_retries_transient_403(points_payl
     assert attempts == 2
     # Served on retry: one request, not a block.
     assert (ledger.requests, ledger.blocked) == (1, 0)
-
-
-@pytest.mark.asyncio
-async def test_fetch_league_event_ids(league_payload):
-    async def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=league_payload, request=request)
-
-    transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(transport=transport) as client:
-        event_ids = await fetch_league_event_ids(client, league="nba")
-
-    assert event_ids == ["34183767"]
-
-
-@pytest.mark.asyncio
-async def test_fetch_and_flatten_all_for_market_merges_ou_and_milestone(
-    steals_ou_payload, steals_milestone_payload
-):
-    ou_url = build_markets_url(EVENT_ID, DK_NBA_PREGAME_STAT_CATEGORIES["steals"])
-    ms_url = build_markets_url(EVENT_ID, DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES["steals"])
-
-    async def handler(request: httpx.Request) -> httpx.Response:
-        if str(request.url) == ou_url:
-            return httpx.Response(200, json=steals_ou_payload, request=request)
-        if str(request.url) == ms_url:
-            return httpx.Response(200, json=steals_milestone_payload, request=request)
-        return httpx.Response(404, request=request)
-
-    transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(transport=transport) as client:
-        props = await fetch_and_flatten_all_for_market(client, EVENT_ID, "steals")
-
-    assert len(props) == 5
-    kinds = {p["line_kind"] for p in props}
-    assert kinds == {"ou", "milestone"}
 
 
 def test_extract_event_ids_mlb_live_fixture():

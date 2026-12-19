@@ -262,7 +262,6 @@ def run_ev_scan(
     include_flat_lines: bool = False,
     expected_run_id: str | None = None,
     active_sources: tuple[str, ...] | None = None,
-    previous_run_id: str | None = None,
 ) -> EvScan:
     """Run the Betr vs sharp-book EV scan and optionally persist results."""
     data_path = Path(data_dir)
@@ -294,20 +293,13 @@ def run_ev_scan(
         top_n=top_n,
         include_flat_lines=include_flat_lines,
     )
-    previous_rows, prior_run_id = rotate_ev_opportunities_file(data_path)
+    previous_rows, _ = rotate_ev_opportunities_file(data_path)
     output_path = data_path / EV_OUTPUT_FILENAME
-    effective_previous_run_id = previous_run_id or prior_run_id
     save_wrapped_board(
         output_path,
         run_id=expected_run_id or "unknown",
         props=opportunities,
     )
-    if effective_previous_run_id and expected_run_id:
-        with output_path.open(encoding="utf-8") as file:
-            payload = json.load(file)
-        payload["previous_run_id"] = effective_previous_run_id
-        with output_path.open("w", encoding="utf-8") as file:
-            json.dump(payload, file, indent=4)
 
     run_diff = None
     if previous_rows:

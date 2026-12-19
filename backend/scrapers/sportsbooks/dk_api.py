@@ -12,8 +12,6 @@ from loguru import logger
 from config.api_headers import DK_BASE_HEADERS
 from config.dk_subcategories import (
     DK_LEAGUE_SLATES,
-    DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES,
-    DK_NBA_PREGAME_STAT_CATEGORIES,
     build_league_events_url,
     build_markets_url,
     subcategory_market_labels,
@@ -466,14 +464,6 @@ async def fetch_event_subcategory_markets(
     )
 
 
-async def warm_up_dk_session(
-    client: httpx.AsyncClient,
-    league: str = "nba",
-) -> None:
-    """Hit the league slate once so Akamai/session state matches browser flow."""
-    await fetch_league_events(client, league)
-
-
 SCRAPABLE_EVENT_STATUSES = frozenset({"NOT_STARTED"})
 LIVE_EVENT_STATUSES = frozenset({"IN_PROGRESS", "STARTED"})
 
@@ -656,51 +646,4 @@ async def fetch_league_all_markets(
             logger.error(f"draftkings league tab fetch failed for {league}: {result}")
             continue
         props.extend(result)
-    return props
-
-
-async def _fetch_event_tab_rows(
-    client: httpx.AsyncClient,
-    event_id: str,
-    market: str,
-    prop_subcategory_id: str,
-    flatten: Flattener,
-) -> list[dict[str, Any]]:
-    payload = await fetch_event_subcategory_markets(client, event_id, prop_subcategory_id)
-    if not payload:
-        return []
-    return flatten(
-        payload,
-        event_id=event_id,
-        market=market,
-        prop_subcategory_id=prop_subcategory_id,
-    )
-
-
-async def fetch_event_all_markets(
-    client: httpx.AsyncClient,
-    event_id: str,
-    markets: list[str] | None = None,
-    *,
-    stat_categories: dict[str, str] | None = None,
-    milestone_categories: dict[str, str] | None = None,
-) -> list[dict[str, Any]]:
-    """Fetch and flatten all configured O/U and milestone tabs for one event in parallel."""
-    categories = stat_categories or DK_NBA_PREGAME_STAT_CATEGORIES
-    milestones = milestone_categories or DK_NBA_PREGAME_MILESTONE_STAT_CATEGORIES
-    market_list = markets or list(categories.keys())
-    results = await asyncio.gather(
-        *(
-            _fetch_event_tab_rows(client, event_id, market, sid, flatten)
-            for market, sid, flatten in _market_tabs(market_list, categories, milestones)
-        ),
-        return_exceptions=True,
-    )
-    props: list[dict[str, Any]] = []
-    for result in results:
-        if isinstance(result, Exception):
-            logger.error(f"draftkings market fetch failed for {event_id}: {result}")
-            continue
-        if isinstance(result, list):
-            props.extend(result)
     return props

@@ -658,10 +658,11 @@ def build_parser() -> argparse.ArgumentParser:
         add_help=False,
         epilog=(
             "Examples:\n"
-            "  ./ev                          all leagues, full scrape + EV\n"
-            "  ./ev --skip-scrape --wnba       reuse boards, WNBA only\n"
-            "  ./ev --mlb --min-ev 0.02        MLB with EV >= 2%\n"
+            "  ./ev                        all leagues, full scrape + EV\n"
+            "  ./ev --skip-scrape --wnba   reuse boards, WNBA only\n"
+            "  ./ev --mlb --min-ev 0.02    MLB with EV >= 2%\n"
             "\n"
+            "Ctrl-C stops a run cleanly (exit 130).\n"
             "See also: ./loop --help  (timed re-runs with desktop toasts)"
         ),
     )

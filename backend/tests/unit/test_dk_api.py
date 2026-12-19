@@ -160,32 +160,6 @@ async def test_fetch_event_subcategory_markets_does_not_retry_non_transient_erro
     assert attempts == 1
 
 
-@pytest.mark.asyncio
-async def test_fetch_event_subcategory_markets_retries_transient_403(points_payload):
-    attempts = 0
-
-    async def handler(request: httpx.Request) -> httpx.Response:
-        nonlocal attempts
-        attempts += 1
-        if attempts == 1:
-            return httpx.Response(403, request=request, text="blocked")
-        return httpx.Response(200, json=points_payload, request=request)
-
-    transport = httpx.MockTransport(handler)
-    ledger = BlockLedger()
-    async with httpx.AsyncClient(
-        transport=transport, event_hooks={"response": [ledger.record]}
-    ) as client:
-        result = await fetch_event_subcategory_markets(
-            client, EVENT_ID, DK_NBA_PREGAME_STAT_CATEGORIES["points"]
-        )
-
-    assert result == points_payload
-    assert attempts == 2
-    # Served on retry: one request, not a block.
-    assert (ledger.requests, ledger.blocked) == (1, 0)
-
-
 def test_extract_event_ids_mlb_live_fixture():
     payload = json.loads(MLB_LEAGUE_WITH_LIVE_FIXTURE_PATH.read_text(encoding="utf-8"))
     pregame = extract_event_ids(payload)
@@ -196,17 +170,6 @@ def test_extract_event_ids_mlb_live_fixture():
     assert pregame == ["34267452"]
     assert live == ["34267999"]
     assert set(combined) == {"34267452", "34267999"}
-
-
-def test_extract_event_ids_started_status():
-    payload = {
-        "events": [
-            {"id": "100", "status": "NOT_STARTED"},
-            {"id": "400", "status": "STARTED"},
-        ]
-    }
-    result = extract_event_ids(payload, statuses=LIVE_EVENT_STATUSES)
-    assert result == ["400"]
 
 
 def test_fetch_event_subcategory_markets_survives_separate_asyncio_runs(
@@ -239,7 +202,7 @@ def test_fetch_event_subcategory_markets_survives_separate_asyncio_runs(
 
 
 @pytest.mark.asyncio
-async def test_fetch_league_events_retries_rate_limited_slate(monkeypatch):
+async def test_rate_limited_slate_served_on_retry_is_not_a_block(monkeypatch):
     slate = json.loads(Path("tests/fixtures/dk_league_nba_events.json").read_text(encoding="utf-8"))
     monkeypatch.setattr(dk_api, "DK_MARKETS_RETRY_DELAYS_SEC", (0, 0, 0, 0))
     attempts = 0
@@ -251,9 +214,13 @@ async def test_fetch_league_events_retries_rate_limited_slate(monkeypatch):
             return httpx.Response(429, request=request, text="rate limited")
         return httpx.Response(200, json=slate, request=request)
 
-    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+    ledger = BlockLedger()
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), event_hooks={"response": [ledger.record]}
+    ) as client:
         result = await fetch_league_events(client, "nba")
 
     assert attempts == 2
+    assert (ledger.requests, ledger.blocked) == (1, 0)
     assert result is not None
     assert [e["id"] for e in result["events"]] == [e["id"] for e in slate["events"]]

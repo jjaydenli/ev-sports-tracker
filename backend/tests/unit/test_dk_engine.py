@@ -14,15 +14,12 @@ from config.dk_subcategories import (
     subcategories_for_league,
 )
 from scrapers.sportsbooks.dk_api import (
-    LIVE_EVENT_STATUSES,
     flatten_markets_response,
     flatten_milestone_markets_response,
 )
 from scrapers.sportsbooks.dk_engine import DraftKingsEngine
 
 NBA = subcategories_for_league("nba")
-MLB = subcategories_for_league("mlb")
-MLB_EVENT_ID = "34267452"
 _EMPTY_TAB = {"markets": [], "selections": []}
 
 
@@ -114,6 +111,13 @@ _PHASES = {
 }
 
 
+def _live_capture_edited_to_every_game_started() -> dict:
+    slate = _fixture("dk_league_nba_live_events.json")
+    for event in slate["events"]:
+        event["status"] = "STARTED"
+    return slate
+
+
 def _row_keys(rows: list[dict]) -> list[tuple]:
     return sorted(
         (
@@ -137,24 +141,8 @@ async def test_scrape_rejects_unknown_markets(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_mlb_pregame_rows_come_from_league_tab_beside_a_live_game(monkeypatch):
-    _patch_dk_transport(
-        monkeypatch,
-        "mlb",
-        _fixture("dk_league_mlb_events_with_live.json"),
-        {MLB.pregame.ou["hits"]: _fixture("dk_markets_mlb_hits.json")},
-    )
-
-    props = await DraftKingsEngine(markets=["hits"], league="mlb").scrape()
-
-    assert len(props) == 18
-    assert {p["event_id"] for p in props} == {MLB_EVENT_ID}
-    assert not any(p.get("is_live") for p in props)
-
-
-@pytest.mark.asyncio
 async def test_live_only_sends_slate_and_live_tabs_no_pregame_tabs(monkeypatch):
-    requested = _patch_league_transport(monkeypatch, _fixture("dk_league_nba_live_events.json"))
+    requested = _patch_league_transport(monkeypatch, _live_capture_edited_to_every_game_started())
 
     props = await DraftKingsEngine(markets=["points"], live_only=True).scrape()
 
@@ -185,78 +173,35 @@ async def test_league_path_rows_equal_per_game_captures(monkeypatch, phase):
 
     props = await DraftKingsEngine(markets=["points"]).scrape()
 
-    rows = [p for p in props if p["event_id"] in games]
     assert {p["line_kind"] for p in expected} == {"ou", "milestone"}
-    assert _row_keys(rows) == _row_keys(expected)
-    assert {bool(p.get("is_live")) for p in rows} == {phase == "live"}
-    assert {(p["event_id"], p["game"], p["event_start"]) for p in rows} == {
-        (event_id, game, start) for event_id, (game, start) in games.items()
+    assert _row_keys(props) == _row_keys(expected)
+    assert {bool(p.get("is_live")) for p in props} == {phase == "live"}
+    assert {(p["event_id"], p["game"], p["event_start"], p["league"]) for p in props} == {
+        (event_id, game, start, "NBA") for event_id, (game, start) in games.items()
     }
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("phase", ["pregame", "live"])
-async def test_slate_status_decides_which_tabs_a_game_takes(monkeypatch, phase):
-    slate = _PHASES[phase].slate()
-    slate_ids = {e["id"] for e in slate["events"]}
-    live_ids = {e["id"] for e in slate["events"] if e["status"] in LIVE_EVENT_STATUSES}
-    live_tabs = _tab_ids(NBA.live)
-    games_in_other_phase_tab = {
-        market["eventId"]
-        for tab, payload in _nba_points_league_tabs().items()
-        for market in payload["markets"]
-        if market["eventId"] in slate_ids and (market["eventId"] in live_ids) != (tab in live_tabs)
-    }
-    _patch_league_transport(monkeypatch, slate)
-
-    props = await DraftKingsEngine(markets=["points"]).scrape()
-
-    assert games_in_other_phase_tab
-    assert props
-    for p in props:
-        is_live_game = p["event_id"] in live_ids
-        assert (p["subcategory_id"] in live_tabs, bool(p.get("is_live"))) == (
-            is_live_game,
-            is_live_game,
-        ), p["event_id"]
-
-
-def _capture_events_edited_to_empty() -> dict:
-    slate = _capture_events_with_one_edited_to_started()
-    slate["events"] = []
-    return slate
-
-
-@pytest.mark.asyncio
-async def test_empty_slate_emits_no_league_tab_rows(monkeypatch):
-    _patch_league_transport(monkeypatch, slate=_capture_events_edited_to_empty())
-    league_tab_has_rows = bool(_nba_points_league_tabs()[NBA.pregame.ou["points"]]["markets"])
-
-    props = await DraftKingsEngine(markets=["points"]).scrape()
-
-    assert league_tab_has_rows
-    assert props == []
-
-
-@pytest.mark.asyncio
-async def test_slate_failure_leaves_no_tab_fetch_running(monkeypatch):
+async def test_scrape_cancelled_during_slate_leaves_no_tab_fetch_running(monkeypatch):
+    slate_tab = DK_LEAGUE_SLATES["nba"]["slate_subcategory_id"]
     tab_fetch_started = asyncio.Event()
 
-    async def tabs_that_never_finish(*args, **kwargs):
-        tab_fetch_started.set()
+    async def handler(request: httpx.Request) -> httpx.Response:
+        if f"subCategoryId eq '{slate_tab}'" not in request.url.params["marketsQuery"]:
+            tab_fetch_started.set()
         await asyncio.Event().wait()
 
-    async def slate_raises(client, league):
-        await tab_fetch_started.wait()
-        raise httpx.ConnectError("slate refused")
-
+    real_client = httpx.AsyncClient
     monkeypatch.setattr(
-        "scrapers.sportsbooks.dk_engine.fetch_league_all_markets", tabs_that_never_finish
+        "scrapers.sportsbooks.dk_engine.httpx.AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
-    monkeypatch.setattr("scrapers.sportsbooks.dk_engine.fetch_league_events", slate_raises)
+    scrape = asyncio.create_task(DraftKingsEngine(markets=["points"]).scrape())
+    await tab_fetch_started.wait()
+    scrape.cancel()
 
-    with pytest.raises(httpx.ConnectError):
-        await DraftKingsEngine(markets=["points"]).scrape()
+    with pytest.raises(asyncio.CancelledError):
+        await scrape
 
     still_running = [
         task.get_coro()

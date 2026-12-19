@@ -1,5 +1,4 @@
 import json
-import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -161,9 +160,12 @@ _DK_POINTS_PAYLOAD = json.loads(
 )
 
 
+def _dk_league_url(league: str, subcategory_id: str) -> str:
+    return str(httpx.URL(build_league_events_url(DK_LEAGUE_SLATES[league]["league_id"], subcategory_id)))
+
+
 def _dk_slate_url(league: str) -> str:
-    slate = DK_LEAGUE_SLATES[league]
-    return str(httpx.URL(build_league_events_url(slate["league_id"], slate["slate_subcategory_id"])))
+    return _dk_league_url(league, DK_LEAGUE_SLATES[league]["slate_subcategory_id"])
 
 
 def _dk_transport(
@@ -251,11 +253,7 @@ async def test_dk_requests_are_slate_plus_pregame_tabs_plus_live_tabs(
 
     result = await pipeline_scrape.scrape_dk_league(league)
 
-    requested_tabs = {
-        re.search(r"subCategoryId eq '(\d+)'", httpx.URL(url).params["marketsQuery"]).group(1)
-        for url in tab_urls
-    }
-    assert requested_tabs == expected_tabs
+    assert tab_urls == {_dk_league_url(league, tab) for tab in expected_tabs}
     assert result.requests == 1 + len(expected_tabs)
 
 

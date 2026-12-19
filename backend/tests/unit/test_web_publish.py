@@ -22,7 +22,13 @@ from core.pipeline_artifacts import (
     write_scrape_coverage,
 )
 from web.models import RunPayload
-from web.publish import MAX_PUBLISHED_ROWS, RETRY_DELAY_S, build_run_payload, main
+from web.publish import (
+    MAX_PUBLISHED_ROWS,
+    POST_TIMEOUT_S,
+    RETRY_DELAY_S,
+    build_run_payload,
+    main,
+)
 
 API_URL = "https://board.test"
 PUSH_TOKEN = "push-token"
@@ -124,12 +130,25 @@ def test_missing_coverage_is_a_failed_run_with_empty_health(
     RunPayload.model_validate(payload)
 
 
+class _FakeClock:
+    def __init__(self) -> None:
+        self.now = 0.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+_CLOCK = _FakeClock()
+
+
 @pytest.fixture
 def push_env(monkeypatch: pytest.MonkeyPatch) -> list[float]:
     monkeypatch.setenv("BOARD_API_URL", API_URL)
     monkeypatch.setenv("BOARD_PUSH_TOKEN", PUSH_TOKEN)
     sleeps: list[float] = []
     monkeypatch.setattr("web.publish.time.sleep", sleeps.append)
+    _CLOCK.now = 0.0
+    monkeypatch.setattr("web.publish.time.monotonic", _CLOCK)
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     return sleeps
 
@@ -162,6 +181,28 @@ def _status(code: int) -> Callable[[httpx.Request], httpx.Response]:
 
 def _connect_error(request: httpx.Request) -> httpx.Response:
     raise httpx.ConnectError("connection refused", request=request)
+
+
+def _after(
+    seconds: float, reply: Callable[[httpx.Request], httpx.Response]
+) -> Callable[[httpx.Request], httpx.Response]:
+    def handler(request: httpx.Request) -> httpx.Response:
+        _CLOCK.now += seconds
+        return reply(request)
+
+    return handler
+
+
+def _render_edge_503(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(503, text="Service Unavailable")
+
+
+def _starlette_500(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(500, text="Internal Server Error")
+
+
+def _bad_token(request: httpx.Request) -> httpx.Response:
+    return httpx.Response(401, json={"detail": "invalid push token"})
 
 
 def test_main_posts_the_run_and_logs_no_prop(
@@ -226,10 +267,8 @@ def test_main_caps_the_published_board_at_max_rows(
     [
         ([_status(503), _status(200)], 0, 2),
         ([_connect_error, _status(200)], 0, 2),
-        ([_status(503), _status(503)], 1, 2),
-        ([_status(401)], 1, 1),
     ],
-    ids=["5xx-then-ok", "connect-error-then-ok", "5xx-twice", "4xx-not-retried"],
+    ids=["5xx-then-ok", "connect-error-then-ok"],
 )
 def test_main_retries_once_on_cold_start(
     tmp_path: Path,
@@ -244,6 +283,70 @@ def test_main_retries_once_on_cold_start(
     assert main(_argv(_healthy_dir(tmp_path, s1_ev_rows)), transport=transport) == expected_exit
     assert len(seen) == expected_requests
     assert push_env == [RETRY_DELAY_S] * (expected_requests - 1)
+
+
+@pytest.mark.parametrize(
+    ("responses", "expected"),
+    [
+        (
+            [_after(0.4, _render_edge_503), _after(0.3, _render_edge_503)],
+            "board not published: HTTP 503 from Render, API not reached (0.4 s, 0.3 s), "
+            "previous rows kept",
+        ),
+        (
+            [_after(1.2, _starlette_500), _after(1.1, _starlette_500)],
+            "board not published: HTTP 500 from the API: unhandled error, see Render logs "
+            "(1.2 s, 1.1 s), previous rows kept",
+        ),
+        (
+            [_after(0.8, _bad_token)],
+            "board not published: HTTP 401 from the API: invalid push token (0.8 s), "
+            "previous rows kept",
+        ),
+        (
+            [_after(0.2, _connect_error), _after(0.3, _render_edge_503)],
+            "board not published: HTTP 503 from Render, API not reached (0.2 s, 0.3 s), "
+            "previous rows kept",
+        ),
+    ],
+    ids=["render-edge-503", "api-unhandled-500", "api-string-detail", "connect-error-then-503"],
+)
+def test_failed_publish_names_who_refused_and_how_fast(
+    tmp_path: Path,
+    s1_ev_rows: list[dict],
+    push_env: list[float],
+    capsys: pytest.CaptureFixture[str],
+    responses: list[Callable[[httpx.Request], httpx.Response]],
+    expected: str,
+) -> None:
+    transport, _ = _transport(responses)
+
+    assert main(_argv(_healthy_dir(tmp_path, s1_ev_rows)), transport=transport) == 1
+
+    assert capsys.readouterr().out.startswith(expected + " · ")
+
+
+def test_failed_publish_counts_validation_issues_and_never_echoes_their_input(
+    tmp_path: Path,
+    s1_ev_rows: list[dict],
+    push_env: list[float],
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    player = s1_ev_rows[0]["player"]
+    issue = {"type": "missing", "loc": ["body", "board", "props", 0], "msg": "Field required"}
+    detail = [{**issue, "input": {"player": player}}, {**issue, "input": player}]
+    transport, _ = _transport(
+        [_after(0.9, lambda request: httpx.Response(422, json={"detail": detail}))]
+    )
+
+    assert main(_argv(_healthy_dir(tmp_path, s1_ev_rows)), transport=transport) == 1
+
+    out = capsys.readouterr().out
+    assert out.startswith(
+        "board not published: HTTP 422 from the API: validation error (2 issues) (0.9 s), "
+        "previous rows kept · "
+    )
+    assert player not in out
 
 
 @pytest.mark.parametrize("missing", ["BOARD_API_URL", "BOARD_PUSH_TOKEN"])
@@ -338,6 +441,7 @@ _NO_DFS_PROPS = {
 
 
 def _read_timeout(request: httpx.Request) -> httpx.Response:
+    _CLOCK.now += POST_TIMEOUT_S
     raise httpx.ReadTimeout("no answer", request=request)
 
 
@@ -375,7 +479,8 @@ _VERDICT_CASES = [
         _THREE_ROWS,
         [_read_timeout, _read_timeout],
         1,
-        "### board not published: ReadTimeout, previous rows kept\n",
+        f"### board not published: ReadTimeout ({POST_TIMEOUT_S:.1f} s, {POST_TIMEOUT_S:.1f} s), "
+        "previous rows kept\n",
     ),
     ("no-coverage", None, None, [_status(200)], 0, "### board stale: previous rows kept\n"),
 ]

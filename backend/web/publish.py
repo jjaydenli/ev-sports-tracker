@@ -42,6 +42,8 @@ RETRY_DELAY_S = 10.0
 # 5x the largest board seen (~1.2 KB a row). Capped here, not rejected by the API, so an
 # oversized board never costs the run its health record.
 MAX_PUBLISHED_ROWS = 2000
+# external: https://github.com/encode/starlette/blob/master/starlette/middleware/errors.py
+STARLETTE_UNHANDLED_500_BODY = "Internal Server Error"
 
 
 def build_run_payload(data_dir: Path, exit_code: int) -> dict[str, Any]:
@@ -109,26 +111,49 @@ def post_run(
 ) -> str | None:
     """POST the run, retrying once on a connection error or 5xx.
 
-    Returns ``None`` on a 2xx, else a short failure description (no payload content).
+    Returns ``None`` on a 2xx, else the last attempt's cause (who refused the POST, and
+    the API's reason when it sent one) and every attempt's seconds. No payload content.
     """
     url = f"{api_url.rstrip('/')}/api/runs"
     headers = {"Authorization": f"Bearer {token}"}
-    failure = "not attempted"
+    cause = ""
+    seconds: list[float] = []
     with httpx.Client(transport=transport, timeout=POST_TIMEOUT_S) as client:
         for attempt in range(2):
             if attempt:
                 time.sleep(RETRY_DELAY_S)
+            started = time.monotonic()
             try:
                 response = client.post(url, json=payload, headers=headers)
             except httpx.TransportError as exc:
-                failure = type(exc).__name__
+                seconds.append(time.monotonic() - started)
+                cause = type(exc).__name__
                 continue
+            seconds.append(time.monotonic() - started)
             if response.is_success:
                 return None
-            failure = f"HTTP {response.status_code}"
+            cause = _describe_refusal(response)
             if not response.is_server_error:
                 break
-    return failure
+    timings = ", ".join(f"{s:.1f} s" for s in seconds)
+    return f"{cause} ({timings})"
+
+
+def _describe_refusal(response: httpx.Response) -> str:
+    status = f"HTTP {response.status_code}"
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    if isinstance(body, dict) and "detail" in body:
+        detail = body["detail"]
+        if isinstance(detail, str):
+            return f"{status} from the API: {detail}"
+        issues = len(detail) if isinstance(detail, list) else 1
+        return f"{status} from the API: validation error ({_count(issues, 'issue')})"
+    if response.status_code == 500 and response.text == STARLETTE_UNHANDLED_500_BODY:
+        return f"{status} from the API: unhandled error, see Render logs"
+    return f"{status} from Render, API not reached"
 
 
 def _count(n: int, unit: str) -> str:

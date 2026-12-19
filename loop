@@ -23,11 +23,13 @@ Options forwarded to ./ev:
   --leagues LIST        comma-separated leagues (union with shorthand)
 
 Other ./ev flags pass through unchanged (see ./ev --help).
+Ctrl-C stops the loop (exit 130).
 
 Examples:
-  ./loop --timeout 600
-  ./loop --wnba --skip-scrape
-  ./loop --min-ev 0.03 --mlb
+  ./loop                        all leagues and books for 5 minutes
+  ./loop --timeout 600          same, for 10 minutes
+  ./loop --wnba --skip-scrape   reuse boards on disk, WNBA only
+  ./loop --min-ev 0.03 --mlb    MLB, toast only at EV >= 3%
 EOF
 }
 
@@ -212,6 +214,12 @@ fi
 START=$(date +%s)
 RUN=0
 
+stop_on_interrupt() {
+  printf 'loop: stopped on run #%d\n' "$RUN" >&2
+  exit 130
+}
+trap stop_on_interrupt INT TERM
+
 while true; do
   NOW=$(date +%s)
   ELAPSED=$(( NOW - START ))
@@ -222,7 +230,7 @@ while true; do
   # Suppress loguru (stderr) from the table view but keep it for diagnostics: a
   # non-zero ./ev exit is fatal (bad args won't fix themselves on retry) — abort
   # with the tail of the captured log instead of busy-spinning.
-  if ! "$ROOT/ev" "${EV_ARGS[@]}" 2>"$EV_LOG"; then
+  if ! "$ROOT/ev" ${EV_ARGS[@]+"${EV_ARGS[@]}"} 2>"$EV_LOG"; then
     printf 'loop: ./ev exited non-zero on run #%d — aborting.\n' "$RUN" >&2
     tail -n 15 "$EV_LOG" >&2 || true
     exit 1

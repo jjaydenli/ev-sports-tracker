@@ -7,6 +7,7 @@ import asyncio
 import itertools
 import os
 import shutil
+import signal
 import sys
 import threading
 import time
@@ -657,10 +658,11 @@ def build_parser() -> argparse.ArgumentParser:
         add_help=False,
         epilog=(
             "Examples:\n"
-            "  ./ev                          all leagues, full scrape + EV\n"
-            "  ./ev --skip-scrape --wnba       reuse boards, WNBA only\n"
-            "  ./ev --mlb --min-ev 0.02        MLB with EV >= 2%\n"
+            "  ./ev                        all leagues, full scrape + EV\n"
+            "  ./ev --skip-scrape --wnba   reuse boards, WNBA only\n"
+            "  ./ev --mlb --min-ev 0.02    MLB with EV >= 2%\n"
             "\n"
+            "Ctrl-C stops a run cleanly (exit 130).\n"
             "See also: ./loop --help  (timed re-runs with desktop toasts)"
         ),
     )
@@ -861,21 +863,26 @@ def main(argv: list[str] | None = None) -> None:
         logger.error(str(exc))
         raise SystemExit(1) from exc
 
-    code = run_refresh(
-        cli_sink=cli_sink,
-        data_dir=args.data_dir,
-        skip_scrape=args.skip_scrape,
-        scrape_only=args.scrape_only,
-        dfs=dfs,
-        books=books,
-        leagues=leagues,
-        min_ev=args.min_ev,
-        top_n=args.top_n,
-        skip_expiry_check=args.skip_expiry_check,
-        include_flat_lines=args.include_flat_lines,
-        timing=args.timing,
-        live_only=args.live_only,
-    )
+    signal.signal(signal.SIGTERM, lambda *_: signal.raise_signal(signal.SIGINT))
+    try:
+        code = run_refresh(
+            cli_sink=cli_sink,
+            data_dir=args.data_dir,
+            skip_scrape=args.skip_scrape,
+            scrape_only=args.scrape_only,
+            dfs=dfs,
+            books=books,
+            leagues=leagues,
+            min_ev=args.min_ev,
+            top_n=args.top_n,
+            skip_expiry_check=args.skip_expiry_check,
+            include_flat_lines=args.include_flat_lines,
+            timing=args.timing,
+            live_only=args.live_only,
+        )
+    except KeyboardInterrupt:
+        logger.warning("run stopped by interrupt")
+        raise SystemExit(130) from None
     raise SystemExit(code)
 
 

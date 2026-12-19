@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import signal
 import sys
 import threading
 import time
@@ -207,6 +208,46 @@ def test_cli_flags_reach_the_board(
     assert len(rows) == expected_rows
     coverage = json.loads((tmp_path / SCRAPE_COVERAGE_FILENAME).read_text(encoding="utf-8"))
     assert (coverage["leagues"], coverage["books"]) == (expected_leagues, expected_books)
+
+
+@pytest.mark.parametrize("sig", [signal.SIGINT, signal.SIGTERM], ids=["ctrl-c", "stop"])
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_interrupted_main_exits_130_with_one_line(mock_preflight, mock_scrape, tmp_path, sig):
+    signalled = False
+
+    async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        nonlocal signalled
+        if not signalled:
+            signalled = True
+            signal.raise_signal(sig)
+        await asyncio.sleep(5)
+        return _ok_result(source, league, 1)
+
+    def sigterm_not_routed(*_args):
+        raise AssertionError("SIGTERM not routed")
+
+    mock_scrape.side_effect = fake_scrape
+    output = io.StringIO()
+    saved_sigterm = signal.signal(signal.SIGTERM, sigterm_not_routed)
+    try:
+        with (
+            patch(
+                "core.pipeline_runner.configure_logging",
+                lambda: configure_logging(output),
+            ),
+            pytest.raises(SystemExit) as exc,
+        ):
+            main(["--books", "dk", "--nba", "--data-dir", str(tmp_path)])
+    finally:
+        signal.signal(signal.SIGTERM, saved_sigterm)
+
+    assert exc.value.code == 130
+    text = output.getvalue()
+    assert [line for line in text.splitlines() if "run stopped by interrupt" in line] == [
+        "WARNING  run stopped by interrupt"
+    ], text
+    assert "Traceback" not in text
 
 
 @patch("core.pipeline_runner._preflight_betr_auth")

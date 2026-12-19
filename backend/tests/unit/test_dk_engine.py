@@ -1,3 +1,4 @@
+import asyncio
 import json
 import re
 from dataclasses import replace
@@ -262,8 +263,9 @@ def _row_keys(rows: list[dict]) -> list[tuple]:
     )
 
 
-def _patch_league_transport(monkeypatch) -> None:
+def _patch_league_transport(monkeypatch, slate: dict | None = None) -> None:
     league_tabs = _league_tab_fixtures()
+    slate = slate or _capture_events_with_one_edited_to_started()
     slate_tab = DK_LEAGUE_SLATES["nba"]["slate_subcategory_id"]
     live_points_tab = NBA.live.ou["points"]
 
@@ -272,7 +274,7 @@ def _patch_league_transport(monkeypatch) -> None:
         tab = re.search(r"subCategoryId eq '(\d+)'", query).group(1)
         if str(request.url).startswith(DK_LEAGUE_EVENTS_URL):
             if tab == slate_tab:
-                return httpx.Response(200, json=_capture_events_with_one_edited_to_started())
+                return httpx.Response(200, json=slate)
             return httpx.Response(200, json=league_tabs.get(tab, _EMPTY_TAB))
         event_id = re.search(r"eventId eq '(\d+)'", query).group(1)
         if event_id == LEAGUE_LIVE_GAME and tab == live_points_tab:
@@ -339,3 +341,48 @@ async def test_slate_live_game_takes_per_game_rows_not_league_rows(monkeypatch):
     assert expected
     assert all(p.get("is_live") for p in live)
     assert _row_keys(live) == _row_keys(expected)
+
+
+def _capture_events_edited_to_empty() -> dict:
+    slate = _capture_events_with_one_edited_to_started()
+    slate["events"] = []
+    return slate
+
+
+@pytest.mark.asyncio
+async def test_empty_slate_emits_no_league_tab_rows(monkeypatch):
+    _patch_league_transport(monkeypatch, slate=_capture_events_edited_to_empty())
+    league_tab_has_rows = bool(_league_tab_fixtures()[NBA.pregame.ou["points"]]["markets"])
+
+    props = await DraftKingsEngine(markets=["points"]).scrape()
+
+    assert league_tab_has_rows
+    assert props == []
+
+
+@pytest.mark.asyncio
+async def test_slate_failure_leaves_no_tab_fetch_running(monkeypatch):
+    tab_fetch_started = asyncio.Event()
+
+    async def tabs_that_never_finish(*args, **kwargs):
+        tab_fetch_started.set()
+        await asyncio.Event().wait()
+
+    async def slate_raises(client, league):
+        await tab_fetch_started.wait()
+        raise httpx.ConnectError("slate refused")
+
+    monkeypatch.setattr(
+        "scrapers.sportsbooks.dk_engine.fetch_league_all_markets", tabs_that_never_finish
+    )
+    monkeypatch.setattr("scrapers.sportsbooks.dk_engine.fetch_league_events", slate_raises)
+
+    with pytest.raises(httpx.ConnectError):
+        await DraftKingsEngine(markets=["points"]).scrape()
+
+    still_running = [
+        task.get_coro()
+        for task in asyncio.all_tasks()
+        if task is not asyncio.current_task() and not task.done()
+    ]
+    assert still_running == []

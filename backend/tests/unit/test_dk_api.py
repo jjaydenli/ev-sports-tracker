@@ -16,6 +16,7 @@ from scrapers.sportsbooks.dk_api import (
     SCRAPABLE_EVENT_STATUSES,
     extract_event_ids,
     fetch_event_subcategory_markets,
+    fetch_league_events,
     flatten_markets_response,
     flatten_milestone_markets_response,
     infer_canonical_market_from_dk_label,
@@ -235,3 +236,24 @@ def test_fetch_event_subcategory_markets_survives_separate_asyncio_runs(
     second = asyncio.run(fetch_two_at_once())
     assert first == [points_payload, points_payload]
     assert second == [points_payload, points_payload]
+
+
+@pytest.mark.asyncio
+async def test_fetch_league_events_retries_rate_limited_slate(monkeypatch):
+    slate = json.loads(Path("tests/fixtures/dk_league_nba_events.json").read_text(encoding="utf-8"))
+    monkeypatch.setattr(dk_api, "DK_MARKETS_RETRY_DELAYS_SEC", (0, 0, 0, 0))
+    attempts = 0
+
+    async def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        if attempts == 1:
+            return httpx.Response(429, request=request, text="rate limited")
+        return httpx.Response(200, json=slate, request=request)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        result = await fetch_league_events(client, "nba")
+
+    assert attempts == 2
+    assert result is not None
+    assert [e["id"] for e in result["events"]] == [e["id"] for e in slate["events"]]

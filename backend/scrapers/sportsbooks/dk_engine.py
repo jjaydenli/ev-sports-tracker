@@ -153,11 +153,17 @@ class DraftKingsEngine(BaseScraper):
                     )
                 )
             )
-            if self.explicit_event_ids:
-                await warm_up_dk_session(client, self.league)
-                slate = None
-            else:
-                slate = await fetch_league_events(client, self.league)
+            try:
+                if self.explicit_event_ids:
+                    await warm_up_dk_session(client, self.league)
+                    slate = None
+                else:
+                    slate = await fetch_league_events(client, self.league)
+            except BaseException:
+                if league_task:
+                    league_task.cancel()
+                    await asyncio.gather(league_task, return_exceptions=True)
+                raise
             event_ids, live_event_ids, event_game_map, event_start_map = (
                 self._resolve_event_ids(slate)
             )

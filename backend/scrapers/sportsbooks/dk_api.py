@@ -562,19 +562,7 @@ async def fetch_league_events(
     url = build_league_events_url(
         slate["league_id"], slate["slate_subcategory_id"]
     )
-    try:
-        response = await client.get(url, headers=DK_BASE_HEADERS, timeout=10.0)
-        response.raise_for_status()
-        return response.json()
-    except httpx.HTTPStatusError as exc:
-        body = exc.response.text[:500]
-        logger.error(
-            f"draftkings league api blocked request: {exc.response.status_code} — {body}"
-        )
-        return None
-    except httpx.RequestError as exc:
-        logger.error(f"draftkings league api request failed: {exc}")
-        return None
+    return await _fetch_json_with_retries(client, url, f"{league.upper()} slate")
 
 
 def split_markets_by_event(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:

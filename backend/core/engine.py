@@ -38,6 +38,7 @@ from utils.math_utils import (
     calculate_ev,
     calculate_ev_percent,
     implied_prob_to_pct,
+    implied_to_american,
     multiplicative_devig,
 )
 
@@ -212,13 +213,27 @@ def _devig_milestone_props(
 
 
 def _log_milestone_cuts(cuts: dict[_CutKey, MilestoneCut]) -> None:
+    from config import settings
+
+    measured_rows: list[tuple[str, int, int]] = []
     for (book, is_live), cut in sorted(cuts.items()):
-        state = "live" if is_live else "pregame"
-        count = f"{cut.shared_lines} shared lines"
-        logger.info(
-            f"milestone cut {book} {state}: a={cut.a:.3f} b={cut.b:.2f} "
-            f"({count if cut.measured else 'default, ' + count})"
-        )
+        label = f"{book} {'live' if is_live else 'pregame'}"
+        even_price = implied_to_american(cut.even_price_probability)
+        if cut.measured:
+            measured_rows.append((label, even_price, cut.shared_lines))
+        else:
+            logger.warning(
+                f"milestone de-vig {label}: only {cut.shared_lines} lines "
+                f"(need {settings.MILESTONE_CUT_MIN_SHARED_LINES}), "
+                f"using default: posted {even_price:+d} = fair 50%"
+            )
+    if measured_rows:
+        width = max(len(label) for label, _, _ in measured_rows)
+        rows = [
+            f"{label:<{width}}  {price:+d}  ({lines} lines)"
+            for label, price, lines in measured_rows
+        ]
+        logger.debug("\n".join(["milestone de-vig, posted price that is a fair 50%:", *rows]))
 
 
 def _index_books(

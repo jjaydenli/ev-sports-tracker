@@ -599,18 +599,25 @@ def test_milestone_cut_uses_configured_default_below_min_shared_lines(shared_lin
     ]
 
     records: list = []
-    sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
+    sink_id = logger.add(lambda message: records.append(message.record), level="DEBUG")
     try:
         find_ev_opportunities([], trimmed)
         rows = _milestone_rows_after_indexing(trimmed)
     finally:
         logger.remove(sink_id)
 
-    cut_lines = [r["message"] for r in records if r["message"].startswith("milestone cut")]
-    assert len(cut_lines) == 1, cut_lines
-    assert cut_lines[0].startswith("milestone cut DraftKings live: ")
-    assert f"{shared_lines} shared lines" in cut_lines[0]
-    assert ("default" in cut_lines[0]) is not measured
+    cut_records = [r for r in records if r["message"].startswith("milestone de-vig")]
+    assert len(cut_records) == 1, cut_records
+    cut_line = cut_records[0]["message"]
+    assert f"{shared_lines} lines" in cut_line
+    assert "DraftKings live" in cut_line
+    if measured:
+        assert cut_records[0]["level"].name == "DEBUG"
+        assert cut_line.startswith("milestone de-vig, posted price that is a fair 50%:\n")
+    else:
+        assert cut_records[0]["level"].name == "WARNING"
+        assert cut_line.startswith("milestone de-vig DraftKings live: only ")
+        assert "posted -121 = fair 50%" in cut_line
     expected_method = "affine_measured" if measured else "affine_default"
     assert {row["milestone_devig_method"] for row in rows} == {expected_method}
     if not measured:

@@ -1,6 +1,6 @@
 # Master Project Context: Multi-Platform EV Betting Engine
 
-**Last verified:** 2026-12-07
+**Last verified:** 2026-12-20
 
 ## 1. Project Overview
 
@@ -69,7 +69,7 @@ Default: all leagues (NBA, MLB, WNBA). Filter with `--mlb` / `--nba` / `--wnba` 
 - **Match keys:** `core/ladder_index.py` — `build_match_context_key` → `player|market|league|[event_hour]|[live]`; `build_player_market_key` → `player|market|[event_hour]|[live]`. Pregame: `event_hour` = UTC hour-floor when `event_start` present. Live: omit `event_hour` (`|live` suffix only). Pregame without `event_start` fails closed. Ambiguous same-key+line odds collision drops the `pm_key`. `engine.index_by_match_context` indexes each book's rows by match-context key once per scan; each Betr prop looks up its bucket, for the board and match stats alike.
 - **Market mapping:** `PLATFORM_MARKET_MAPPINGS` → `MARKETS` in `config/market_maps.py`; a stat on both sides of the ball gets explicit `batting_`/`pitching_` prefixes on both names, never one bare shared name.
 - **De-vig (O/U):** American odds → implied probs; multiplicative removal in `utils/math_utils.py`.
-- **De-vig (milestone):** affine logit cut per book and game state (`measure_milestone_cut` / `apply_milestone_cut`, `core/resolution_math.py`); `engine._index_books` re-measures the offset each run from rungs at the same book's O/U lines (config default below `MILESTONE_CUT_MIN_SHARED_LINES`), logs it, and writes `fair_over` on every rung. Every exact rung is admitted, both sides.
+- **De-vig (milestone):** affine logit cut per book and game state (`measure_milestone_cut` / `apply_milestone_cut`, `core/resolution_math.py`); `engine._index_books` re-measures the offset each run from rungs at the same book's O/U lines (config default below `MILESTONE_CUT_MIN_SHARED_LINES`), logs it (DEBUG; WARNING on the default), and writes `fair_over` on every rung. Every exact rung is admitted, both sides.
 - **o0.5 equivalence:** `_filter_sharp_props_by_match_context` may borrow `hits`↔`total_bases` at line 0.5 per book (`O05_EQUIVALENT_MARKETS`) by looking up the other market's bucket, including one-sided milestone props.
 - **Display vs EV eligibility:** `_is_displayable_quote` (`multi_book_resolver.py`) gates per-book display — O/U lines are always shown once resolved (exact, alt, or interpolated), milestone lines only when exact. `is_ev_eligible_quote` is a separate, single-purpose predicate that gates EV-source selection, admitting milestone lines only when exact.
 - **No line extrapolation:** a Betr line with no bracketing pair of real prices on a sharp book simply does not resolve against that book, rather than projecting an unvalidated price from a single anchor. Interpolation between two real, bracketing prices is supported and has been spot-checked against live odds to within a few percentage points.

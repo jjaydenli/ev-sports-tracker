@@ -35,6 +35,10 @@ class MilestoneCut:
     measured: bool
 
     @property
+    def even_price_probability(self) -> float:
+        return _inv_logit(self.a)
+
+    @property
     def devig_method(self) -> str:
         return "affine_measured" if self.measured else "affine_default"
 

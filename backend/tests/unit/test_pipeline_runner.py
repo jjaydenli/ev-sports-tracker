@@ -622,6 +622,32 @@ def test_cli_prints_progress_bare_and_the_live_board_echoes_every_problem_line(m
     assert [line for line in lines if pattern.search(line)] == problems
 
 
+def test_cli_tags_debug_lines_so_the_default_run_shows_what_it_hides(monkeypatch):
+    monkeypatch.setenv("LOGURU_LEVEL", "DEBUG")
+    out = io.StringIO()
+    configure_logging(out)
+    try:
+        logger.debug("normalize dk: 1,315 rows")
+        logger.debug("block header:\nrow one\nrow two")
+        logger.info("[1/4] scrape NBA")
+    finally:
+        logger.remove()
+        logger.add(sys.__stderr__)
+    lines = out.getvalue().splitlines()
+    assert lines == [
+        "DEBUG    normalize dk: 1,315 rows",
+        "",
+        "DEBUG    block header:",
+        "         row one",
+        "         row two",
+        "[1/4] scrape NBA",
+    ]
+
+    workflow = Path(__file__).resolve().parents[3] / ".github/workflows/live-board.yml"
+    grep_line = next(line for line in workflow.read_text().splitlines() if "grep -E" in line)
+    assert not re.compile(grep_line.split("'")[1]).search(lines[0])
+
+
 def _write_priced_boards(tmp_path, players: list[str], *, dk_over: int = -140) -> None:
     def prop(book: str, player: str, over: int, under: int) -> dict:
         return {"sportsbook": book, "player": player, "market": "points", "line": 20.5,

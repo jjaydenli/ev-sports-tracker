@@ -8,14 +8,17 @@ from __future__ import annotations
 from hypothesis import assume, given, settings
 from hypothesis import strategies as st
 
+from config.settings import MILESTONE_CUT_MIN_SHARED_LINES, MILESTONE_CUT_SLOPE_LIVE
 from core.flat_line import adjusted_breakeven_probability
 from core.line_adjustment import BookQuote, ResolvedSharpQuote
 from core.multi_book_resolver import _consensus_sharp_quote
 from core.resolution_math import (
+    MilestoneCut,
     _interp_logit,
     _inv_logit,
     _logit,
-    devig_milestone_fair_over,
+    apply_milestone_cut,
+    measure_milestone_cut,
 )
 from utils.math_utils import (
     american_to_implied,
@@ -168,62 +171,42 @@ def test_adjusted_breakeven_monotonic_in_push_prob(base: float) -> None:
     assert result_low <= result_high
 
 
-# ---------------------------------------------------------------------------
-# devig_milestone_fair_over
-# ---------------------------------------------------------------------------
+_cut_offset = st.floats(min_value=-0.5, max_value=0.5, allow_nan=False)
+_cut_slope = st.floats(min_value=0.8, max_value=1.3, allow_nan=False)
+
+
+@given(_american_odds, _cut_offset, _cut_slope)
+@settings(max_examples=300)
+def test_milestone_cut_fair_over_in_unit_interval(odds: int, a: float, b: float) -> None:
+    fair_over = apply_milestone_cut(american_to_implied(odds), MilestoneCut(a, b, 0, True))
+    assert 0.0 <= fair_over <= 1.0
+
+
+@given(_american_odds, _american_odds, _cut_offset, _cut_slope)
+@settings(max_examples=300)
+def test_milestone_cut_monotone_in_raw(odds1: int, odds2: int, a: float, b: float) -> None:
+    raw1, raw2 = sorted((american_to_implied(odds1), american_to_implied(odds2)))
+    cut = MilestoneCut(a, b, 0, True)
+    assert apply_milestone_cut(raw1, cut) <= apply_milestone_cut(raw2, cut)
 
 
 @given(
-    st.integers(min_value=-1000, max_value=-110),
-    st.integers(min_value=-500, max_value=-110),
+    st.lists(
+        st.floats(min_value=0.05, max_value=0.95, allow_nan=False),
+        min_size=MILESTONE_CUT_MIN_SHARED_LINES,
+        max_size=60,
+    ),
+    _cut_offset,
 )
-@settings(max_examples=300)
-def test_devig_milestone_fair_over_unit_interval_two_rung_ladder(
-    over_rung1: int, over_rung2: int
-) -> None:
-    """Two-rung contiguous ladder (0.5, 1.5) → fair_over in [0, 1]."""
-    lines: dict[float, dict] = {
-        0.5: {"over_odds": over_rung1, "milestone_threshold": 1, "is_main_line": True},
-        1.5: {"over_odds": over_rung2, "milestone_threshold": 2, "is_main_line": False},
-    }
-    fair_over, method = devig_milestone_fair_over(
-        lines, 0.5, market="hits", ou_hold=None
-    )
-    assert 0.0 <= fair_over <= 1.0
-    assert method == "ladder_normalized"
-
-
-@given(
-    st.integers(min_value=-1000, max_value=-110),
-    st.floats(min_value=0.0, max_value=0.25, allow_nan=False),
-)
-@settings(max_examples=300)
-def test_devig_milestone_fair_over_hold_shrink_unit_interval(
-    over_odds: int, ou_hold: float
-) -> None:
-    """Single-entry ladder triggers hold_shrink path → fair_over in [0, 1]."""
-    lines: dict[float, dict] = {
-        1.5: {"over_odds": over_odds, "milestone_threshold": 2, "is_main_line": True},
-    }
-    fair_over, method = devig_milestone_fair_over(
-        lines, 1.5, market="hits", ou_hold=ou_hold
-    )
-    assert 0.0 <= fair_over <= 1.0
-    assert method == "hold_shrink"
-
-
-@given(st.integers(min_value=-1000, max_value=-110))
 @settings(max_examples=200)
-def test_devig_milestone_fair_over_two_rung_result_in_unit_interval(
-    over_rung1: int,
-) -> None:
-    """Two-rung ladder → fair_over stays in [0, 1] for any rung-1 odds."""
-    lines: dict[float, dict] = {
-        0.5: {"over_odds": over_rung1, "milestone_threshold": 1, "is_main_line": True},
-        1.5: {"over_odds": -110, "milestone_threshold": 2, "is_main_line": False},
-    }
-    fair_over, _ = devig_milestone_fair_over(lines, 0.5, market="hits", ou_hold=None)
-    assert 0.0 <= fair_over <= 1.0
+def test_measure_milestone_cut_recovers_the_offset_rungs_were_built_with(fairs: list[float], a: float) -> None:
+    b = MILESTONE_CUT_SLOPE_LIVE
+    pairs = [(_inv_logit(a + b * _logit(fair)), fair) for fair in fairs]
+    cut = measure_milestone_cut(pairs, is_live=True)
+    assert cut.measured
+    assert abs(cut.a - a) < 1e-9
+    for raw, fair in pairs:
+        assert abs(apply_milestone_cut(raw, cut) - fair) < 1e-9
 
 
 # ---------------------------------------------------------------------------

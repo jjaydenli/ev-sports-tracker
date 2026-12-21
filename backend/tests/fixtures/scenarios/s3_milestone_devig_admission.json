@@ -1,5 +1,5 @@
 {
-  "description": "DK milestone ladder (two rungs at 0.5 and 1.5) — ladder-normalized devig, milestone_admitted=True.",
+  "description": "DK milestone ladder (two rungs at 0.5 and 1.5) — affine-cut de-vig.",
   "betr_props": [
     {
       "sportsbook": "Betr",

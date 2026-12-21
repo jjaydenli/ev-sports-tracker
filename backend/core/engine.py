@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from loguru import logger
+
 from config.market_maps import O05_EQUIVALENT_MARKETS
 from core.flat_line import (
     adjusted_breakeven_probability,
@@ -25,12 +27,18 @@ from core.line_adjustment import (
     resolve_sharp_quote,
 )
 from core.multi_book_resolver import resolve_multi_book_sharp_quote
+from core.resolution_math import (
+    MilestoneCut,
+    apply_milestone_cut,
+    measure_milestone_cut,
+)
 from utils.math_utils import (
     BETR_STANDARD_BREAKEVEN_ODDS,
     american_to_implied,
     calculate_ev,
     calculate_ev_percent,
     implied_prob_to_pct,
+    implied_to_american,
     multiplicative_devig,
 )
 
@@ -147,16 +155,105 @@ def _filter_sharp_props_by_match_context(
     return native + borrowed
 
 
+_CutKey = tuple[str, bool]
+
+
+def _measure_milestone_cuts(props: list[dict]) -> dict[_CutKey, MilestoneCut]:
+    def line_key(prop: dict) -> tuple[str, str, float]:
+        return (
+            prop.get("sportsbook", DEFAULT_SHARP_SPORTSBOOK),
+            build_match_context_key(prop, normalize_player_name=normalize_player_name),
+            float(prop["line"]),
+        )
+
+    ou_no_vig: dict[tuple[str, str, float], float] = {}
+    rungs: dict[tuple[str, str, float], tuple[float, bool]] = {}
+    for prop in props:
+        over_odds = prop.get("over_odds")
+        if over_odds is None:
+            continue
+        if prop.get("line_kind") == "milestone":
+            rungs[line_key(prop)] = (american_to_implied(int(over_odds)), bool(prop.get("is_live")))
+        elif prop.get("under_odds") is not None:
+            ou_no_vig[line_key(prop)] = multiplicative_devig(
+                int(over_odds), int(prop["under_odds"])
+            )[0]
+
+    shared: dict[_CutKey, list[tuple[float, float]]] = {}
+    for key, (raw, is_live) in rungs.items():
+        pairs = shared.setdefault((key[0], is_live), [])
+        if key in ou_no_vig:
+            pairs.append((raw, ou_no_vig[key]))
+    return {
+        (book, is_live): measure_milestone_cut(pairs, is_live=is_live)
+        for (book, is_live), pairs in shared.items()
+    }
+
+
+def _devig_milestone_props(
+    props: list[dict],
+) -> tuple[list[dict], dict[_CutKey, MilestoneCut]]:
+    cuts = _measure_milestone_cuts(props)
+    out: list[dict] = []
+    for prop in props:
+        if prop.get("line_kind") != "milestone" or prop.get("over_odds") is None:
+            out.append(prop)
+            continue
+        cut = cuts[(prop.get("sportsbook", DEFAULT_SHARP_SPORTSBOOK), bool(prop.get("is_live")))]
+        out.append(
+            {
+                **prop,
+                "fair_over": apply_milestone_cut(
+                    american_to_implied(int(prop["over_odds"])), cut
+                ),
+                "milestone_devig_method": cut.devig_method,
+            }
+        )
+    return out, cuts
+
+
+def _log_milestone_cuts(cuts: dict[_CutKey, MilestoneCut]) -> None:
+    from config import settings
+
+    measured_rows: list[tuple[str, int, int]] = []
+    for (book, is_live), cut in sorted(cuts.items()):
+        label = f"{book} {'live' if is_live else 'pregame'}"
+        even_price = implied_to_american(cut.even_price_probability)
+        if cut.measured:
+            measured_rows.append((label, even_price, cut.shared_lines))
+        else:
+            logger.warning(
+                f"milestone de-vig {label}: only {cut.shared_lines} lines "
+                f"(need {settings.MILESTONE_CUT_MIN_SHARED_LINES}), "
+                f"using default: posted {even_price:+d} = fair 50%"
+            )
+    if measured_rows:
+        width = max(len(label) for label, _, _ in measured_rows)
+        rows = [
+            f"{label:<{width}}  {price:+d}  ({lines} lines)"
+            for label, price, lines in measured_rows
+        ]
+        logger.debug("\n".join(["milestone de-vig, posted price that is a fair 50%:", *rows]))
+
+
 def _index_books(
     dk_props: list[dict],
     fd_props: list[dict] | None,
     espn_props: list[dict] | None,
-) -> tuple[dict[str, list[dict]], dict[str, list[dict]], dict[str, list[dict]]]:
-    return (
-        index_by_match_context(dk_props),
-        index_by_match_context(fd_props or []),
-        index_by_match_context(espn_props or []),
-    )
+) -> tuple[
+    dict[str, list[dict]],
+    dict[str, list[dict]],
+    dict[str, list[dict]],
+    dict[_CutKey, MilestoneCut],
+]:
+    indexes: list[dict[str, list[dict]]] = []
+    cuts: dict[_CutKey, MilestoneCut] = {}
+    for props in (dk_props, fd_props or [], espn_props or []):
+        devigged, book_cuts = _devig_milestone_props(props)
+        indexes.append(index_by_match_context(devigged))
+        cuts |= book_cuts
+    dk_index, fd_index, espn_index = indexes
+    return dk_index, fd_index, espn_index, cuts
 
 
 _Ladder = dict[str, dict[float, dict]]
@@ -217,7 +314,6 @@ def _match_sharp_quote(
             dk_ou,
             normalize_player_name=normalize_player_name,
             milestone_ladder=milestone,
-            ou_ladders={"DraftKings": dk_ou},
         )
     return _SharpMatch(resolved, reason, dk_ou, fd_ou, espn_ou, milestone)
 
@@ -249,11 +345,9 @@ def _breakeven_probability(
 
 
 def _fair_probs_from_resolved(resolved: ResolvedSharpQuote) -> tuple[float, float]:
-    """De-vig O/U quotes; milestone uses over implied only for under estimate."""
-    if resolved.adjustment_method == "multi_book_consensus":
-        assert resolved.fair_over is not None and resolved.fair_under is not None
+    if resolved.fair_over is not None and resolved.fair_under is not None:
         return resolved.fair_over, resolved.fair_under
-    if resolved.ev_line_kind == "milestone" or resolved.under_odds is None:
+    if resolved.under_odds is None:
         fair_over = american_to_implied(resolved.over_odds)
         return fair_over, 1.0 - fair_over
     return multiplicative_devig(resolved.over_odds, resolved.under_odds)
@@ -359,7 +453,6 @@ def _append_side_opportunity(
             "undisclosed_vig_caveat": undisclosed_vig_caveat,
             "plus_ev_milestone_caveat": undisclosed_vig_caveat and plus_ev,
             "milestone_devig_method": resolved.milestone_devig_method,
-            "milestone_admitted": resolved.milestone_admitted,
             "not_true_devig": ev_from_milestone,
             "dfs_sportsbook": dfs_sportsbook,
             "sharp_sportsbook": DEFAULT_SHARP_SPORTSBOOK,
@@ -390,7 +483,10 @@ def find_ev_opportunities(
     books have exact O/U at the Betr line.
     """
     opportunities: list[dict] = []
-    dk_index, fd_index, espn_index = _index_books(sportsbook_props, fanduel_props, espn_props)
+    dk_index, fd_index, espn_index, cuts = _index_books(
+        sportsbook_props, fanduel_props, espn_props
+    )
+    _log_milestone_cuts(cuts)
     effective_breakeven_odds = (
         dfs_breakeven_odds
         if dfs_breakeven_odds is not None
@@ -495,7 +591,9 @@ def compute_match_stats(
     include_flat_lines: bool = False,
 ) -> dict[str, int | float]:
     """Count cross-book matches, unmatched props, and Betr match rate."""
-    dk_index, fd_index, espn_index = _index_books(draftkings_props, fanduel_props, espn_props)
+    dk_index, fd_index, espn_index, _ = _index_books(
+        draftkings_props, fanduel_props, espn_props
+    )
     books = {
         "betr": betr_props,
         "dk": draftkings_props,
@@ -557,7 +655,9 @@ def list_unmatched_betr_props(
     include_flat_lines: bool = False,
 ) -> list[dict]:
     """Betr props that cannot be compared to sharp books, with reason and available lines."""
-    dk_index, fd_index, espn_index = _index_books(draftkings_props, fanduel_props, espn_props)
+    dk_index, fd_index, espn_index, _ = _index_books(
+        draftkings_props, fanduel_props, espn_props
+    )
     unmatched: list[dict] = []
 
     for betr_prop in betr_props:

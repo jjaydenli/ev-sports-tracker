@@ -180,8 +180,7 @@ def test_persist_match_diagnostics_writes_report_files(tmp_path):
     assert (tmp_path / "unmatched_betr.json").exists()
 
 
-def test_compute_match_stats_espn_milestone_under_admitted_counts_as_matched():
-    """ESPN milestone over at +110 (under-admitted) lets Betr under be evaluated as matched."""
+def test_compute_match_stats_espn_milestone_rung_counts_as_matched():
     betr = [
         {
             "player": "Jazz Chisholm Jr.",
@@ -193,7 +192,6 @@ def test_compute_match_stats_espn_milestone_under_admitted_counts_as_matched():
             "league": "MLB",
         }
     ]
-    # ESPN prices the over as a moderate underdog — fair_over < 0.5 → admitted_under=True
     espn_light_over = [
         {
             "sportsbook": "ESPN",
@@ -212,8 +210,8 @@ def test_compute_match_stats_espn_milestone_under_admitted_counts_as_matched():
     stats = compute_match_stats(betr, [], espn_props=espn_light_over)
 
     assert stats["matched_keys"] == 1, (
-        "ESPN milestone over at +110 (fair_over < 0.5) should admit the under side "
-        "and allow the Betr under to be evaluated as matched"
+        "an ESPN milestone rung at the Betr line is admitted at any price, "
+        "so the Betr prop counts as matched"
     )
     assert stats["unmatched_betr"] == 0
 

@@ -111,7 +111,7 @@ Live double-double (19084) and triple-double (19083) resolve on both NBA games a
 
 DraftKings quotes both as a single Yes selection per market, with `label` and `outcomeType` of `Yes` and no numeric `points` field. `_parse_milestone_threshold` reads an `N+` label or a numeric points value, so it returns `None` for every selection and `_milestone_selections_by_market_threshold` drops them all. The tab fetches cleanly and yields zero rows. Verified 2026-08-04 on event 34473297: id `13762` returns 11 double-double markets carrying real prices, every one discarded.
 
-Wiring them needs two changes, not one. The parser needs an implicit threshold (a binary market is `1+`, giving line 0.5), and the pricing path needs a decision for single-rung ladders: `devig_milestone_fair_over` normalizes across a contiguous ladder segment of at least two rungs, and a binary market has exactly one, so it falls through to the assumed-hold shrink. Those markets also have no over/under rows to estimate a hold from, and they admit on the heavy no side, where an overstated fair probability produces the largest error.
+Wiring them needs an implicit threshold in the parser (a binary market is `1+`, giving line 0.5). A single rung prices on the book's run-wide milestone cut, but that cut is measured on points-scale ladders near 50%, and these markets sit on the heavy no side, where a mis-measured margin produces the largest error.
 
 **MLB** (pregame O/U — full slate) — `DK_MLB_PREGAME_STAT_CATEGORIES`; slate `DK_LEAGUE_SLATES["mlb"]` uses `league_id` 84240 and `slate_subcategory_id` 4519:
 

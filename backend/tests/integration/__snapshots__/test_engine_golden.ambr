@@ -14,7 +14,6 @@
       'line': 7.5,
       'line_source': 'exact',
       'market': 'assists',
-      'milestone_admitted': False,
       'player': 'Stephon Castle',
       'plus_ev': True,
       'sharp_books': list([
@@ -36,7 +35,6 @@
       'line': 0.5,
       'line_source': 'exact',
       'market': 'hits',
-      'milestone_admitted': False,
       'player': 'Ian Happ',
       'plus_ev': True,
       'sharp_books': list([
@@ -58,7 +56,6 @@
       'line': 7.5,
       'line_source': 'exact',
       'market': 'assists',
-      'milestone_admitted': False,
       'player': 'Stephon Castle',
       'plus_ev': False,
       'sharp_books': list([
@@ -80,7 +77,6 @@
       'line': 35.5,
       'line_source': 'fd_exact',
       'market': 'pts+ast',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -102,7 +98,6 @@
       'line': 11.5,
       'line_source': 'multi_book_consensus',
       'market': 'points',
-      'milestone_admitted': False,
       'player': 'Cameron Johnson',
       'plus_ev': False,
       'sharp_books': list([
@@ -125,7 +120,6 @@
       'line': 0.5,
       'line_source': 'exact',
       'market': 'hits',
-      'milestone_admitted': False,
       'player': 'MJ Melendez',
       'plus_ev': False,
       'sharp_books': list([
@@ -147,7 +141,6 @@
       'line': 7.5,
       'line_source': 'multi_book_consensus',
       'market': 'rebounds',
-      'milestone_admitted': False,
       'player': 'Deni Avdija',
       'plus_ev': False,
       'sharp_books': list([
@@ -171,7 +164,6 @@
       'line': 4.5,
       'line_source': 'exact',
       'market': 'assists',
-      'milestone_admitted': False,
       'player': '  DONOVAN   mitchell',
       'plus_ev': False,
       'sharp_books': list([
@@ -193,7 +185,6 @@
       'line': 40.5,
       'line_source': 'multi_book_consensus',
       'market': 'pra',
-      'milestone_admitted': False,
       'player': 'Deni Avdija',
       'plus_ev': False,
       'sharp_books': list([
@@ -216,7 +207,6 @@
       'line': 32.5,
       'line_source': 'multi_book_consensus',
       'market': 'points',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -240,7 +230,6 @@
       'line': 3.5,
       'line_source': 'multi_book_consensus',
       'market': 'rebounds',
-      'milestone_admitted': False,
       'player': 'Tobias Harris',
       'plus_ev': False,
       'sharp_books': list([
@@ -264,7 +253,6 @@
       'line': 49.5,
       'line_source': 'multi_book_consensus',
       'market': 'pra',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -288,7 +276,6 @@
       'line': 45.5,
       'line_source': 'multi_book_consensus',
       'market': 'pts+reb',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -311,7 +298,6 @@
       'line': 25.5,
       'line_source': 'multi_book_consensus',
       'market': 'points',
-      'milestone_admitted': False,
       'player': 'Deni Avdija',
       'plus_ev': False,
       'sharp_books': list([
@@ -334,7 +320,6 @@
       'line': 16.5,
       'line_source': 'multi_book_consensus',
       'market': 'reb+ast',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -358,7 +343,6 @@
       'line': 17.5,
       'line_source': 'dk_alt',
       'market': 'points',
-      'milestone_admitted': False,
       'player': 'James Harden',
       'plus_ev': False,
       'sharp_books': list([
@@ -380,7 +364,6 @@
       'line': 14.5,
       'line_source': 'multi_book_consensus',
       'market': 'reb+ast',
-      'milestone_admitted': False,
       'player': 'Deni Avdija',
       'plus_ev': False,
       'sharp_books': list([
@@ -404,7 +387,6 @@
       'line': 13.5,
       'line_source': 'multi_book_consensus',
       'market': 'pts+ast',
-      'milestone_admitted': False,
       'player': 'Cameron Johnson',
       'plus_ev': False,
       'sharp_books': list([
@@ -427,7 +409,6 @@
       'line': 6.5,
       'line_source': 'exact',
       'market': 'assists',
-      'milestone_admitted': False,
       'player': 'Ja Morant',
       'plus_ev': False,
       'sharp_books': list([
@@ -449,7 +430,6 @@
       'line': 14.5,
       'line_source': 'multi_book_consensus',
       'market': 'pts+reb',
-      'milestone_admitted': False,
       'player': 'Cameron Johnson',
       'plus_ev': False,
       'sharp_books': list([
@@ -472,7 +452,6 @@
       'line': 32.5,
       'line_source': 'multi_book_consensus',
       'market': 'pts+ast',
-      'milestone_admitted': False,
       'player': 'Deni Avdija',
       'plus_ev': False,
       'sharp_books': list([
@@ -495,7 +474,6 @@
       'line': 8.5,
       'line_source': 'multi_book_consensus',
       'market': 'points',
-      'milestone_admitted': False,
       'player': 'Tobias Harris',
       'plus_ev': False,
       'sharp_books': list([
@@ -519,7 +497,6 @@
       'line': 4.5,
       'line_source': 'exact',
       'market': 'stl+blk',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -542,7 +519,6 @@
       'line': 4.5,
       'line_source': 'exact',
       'market': 'assists',
-      'milestone_admitted': False,
       'player': 'Jamal Murray',
       'plus_ev': False,
       'sharp_books': list([
@@ -564,7 +540,6 @@
       'line': 3.5,
       'line_source': 'multi_book_consensus',
       'market': 'assists',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -588,7 +563,6 @@
       'line': 7.5,
       'line_source': 'exact',
       'market': 'assists',
-      'milestone_admitted': False,
       'player': 'Deni Avdija',
       'plus_ev': False,
       'sharp_books': list([
@@ -611,7 +585,6 @@
       'line': 2.5,
       'line_source': 'multi_book_consensus',
       'market': 'threes',
-      'milestone_admitted': False,
       'player': 'Victor Wembanyama',
       'plus_ev': False,
       'sharp_books': list([
@@ -635,7 +608,6 @@
       'line': 2.5,
       'line_source': 'multi_book_consensus',
       'market': 'threes',
-      'milestone_admitted': False,
       'player': 'Deni Avdija',
       'plus_ev': False,
       'sharp_books': list([

@@ -772,11 +772,18 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 _WARNING_LEVEL_NO = logger.level("WARNING").no
+_INFO_LEVEL_NO = logger.level("INFO").no
+_LEVEL_COLUMN = " " * len(f"{'':<8} ")
 
 
 def _cli_format(record: Record) -> str:
     if record["level"].no >= _WARNING_LEVEL_NO:
         return "<level>{level: <8}</level> {message}\n{exception}"
+    if record["level"].no < _INFO_LEVEL_NO:
+        if "\n" in record["message"]:
+            record["extra"]["aligned"] = record["message"].replace("\n", "\n" + _LEVEL_COLUMN)
+            return "\n{level: <8} {extra[aligned]}\n{exception}"
+        return "{level: <8} {message}\n{exception}"
     if "\n" in record["message"]:
         return "\n{message}\n{exception}"
     return "{message}\n{exception}"
@@ -830,8 +837,8 @@ class _CliSink:
 
 
 def configure_logging(stream: TextIO = sys.stderr) -> _CliSink:
-    """At ``LOGURU_LEVEL`` (default INFO): ``LEVEL    message`` from WARNING up, else the
-    message alone, a multi-line block after one blank line."""
+    """At ``LOGURU_LEVEL`` (default INFO): ``LEVEL    message`` from WARNING up and below INFO,
+    else the message alone, a multi-line block after one blank line."""
     level = os.getenv("LOGURU_LEVEL", "INFO")
     shows_info = logger.level(level).no <= logger.level("INFO").no
     sink = _CliSink(stream, live_enabled=stream.isatty() and shows_info)

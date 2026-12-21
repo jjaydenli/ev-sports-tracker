@@ -1,4 +1,13 @@
-from core.engine import find_ev_opportunities, normalize_player_name
+import math
+
+import pytest
+
+from config.settings import MILESTONE_CUT_DEFAULT_PREGAME, MILESTONE_CUT_SLOPE_PREGAME
+from core.engine import (
+    _devig_milestone_props,
+    find_ev_opportunities,
+    normalize_player_name,
+)
 from core.ladder_index import build_milestone_ladder, build_player_market_ladder
 from core.line_adjustment import (
     BookQuote,
@@ -7,6 +16,8 @@ from core.line_adjustment import (
     resolve_sharp_quote,
 )
 from core.multi_book_resolver import _assemble_multi_book_quote
+
+_REMOVED_ADMISSION_GATE_MIN_FAIR_OVER = 0.6154
 
 
 def test_resolve_exact_line_on_alternate():
@@ -82,93 +93,6 @@ def test_resolve_no_bracket_returns_none():
     assert reason == "no_dk_bracket_for_interp"
 
 
-def test_resolve_milestone_exact_at_betr_line():
-    ou_ladder = build_player_market_ladder([], normalize_player_name=normalize_player_name)
-    milestone_ladder = build_milestone_ladder(
-        [
-            {
-                "player": "Alex Caruso",
-                "market": "steals",
-                "line": 1.5,
-                "line_kind": "milestone",
-                "milestone_threshold": 2,
-                "over_odds": 110,
-                "is_main_line": True,
-            },
-        ],
-        normalize_player_name=normalize_player_name,
-    )
-    betr = {
-        "player": "Alex Caruso",
-        "market": "steals",
-        "line": 1.5,
-        "over_odds": -120,
-        "under_odds": -120,
-    }
-
-    quote, reason = resolve_sharp_quote(
-        betr,
-        ou_ladder,
-        normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
-    )
-
-    assert reason is None
-    assert quote is not None
-    assert quote.adjustment_method == "milestone_exact"
-    assert quote.ev_line_kind == "milestone"
-    assert quote.under_odds is not None  # under-admitted: fair_over < 0.5 → devigged_under populated
-    assert quote.book_quote("DraftKings").over_odds == 110
-    assert quote.over_odds != 110
-    assert quote.milestone_admitted is True  # under-admitted path: Betr under can be +EV
-
-
-def test_ou_preferred_over_milestone_when_exact_ou_exists():
-    ou_ladder = build_player_market_ladder(
-        [
-            {
-                "player": "Alex Caruso",
-                "market": "steals",
-                "line": 1.5,
-                "over_odds": -120,
-                "under_odds": -110,
-                "is_main_line": True,
-            },
-        ],
-        normalize_player_name=normalize_player_name,
-    )
-    milestone_ladder = build_milestone_ladder(
-        [
-            {
-                "player": "Alex Caruso",
-                "market": "steals",
-                "line": 1.5,
-                "line_kind": "milestone",
-                "milestone_threshold": 2,
-                "over_odds": 110,
-            },
-        ],
-        normalize_player_name=normalize_player_name,
-    )
-    betr = {
-        "player": "Alex Caruso",
-        "market": "steals",
-        "line": 1.5,
-        "over_odds": -120,
-        "under_odds": -120,
-    }
-
-    quote, _ = resolve_sharp_quote(
-        betr,
-        ou_ladder,
-        normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
-    )
-
-    assert quote is not None
-    assert quote.adjustment_method == "exact"
-    assert quote.ev_line_kind == "ou"
-
 
 def test_milestone_fallback_when_no_ou_bracket():
     """A single-sided OU anchor resolves to None, so milestone fallback still fires."""
@@ -186,7 +110,7 @@ def test_milestone_fallback_when_no_ou_bracket():
         normalize_player_name=normalize_player_name,
     )
     milestone_ladder = build_milestone_ladder(
-        [
+        _devig_milestone_props([
             {
                 "player": "Alex Caruso",
                 "market": "steals",
@@ -196,7 +120,7 @@ def test_milestone_fallback_when_no_ou_bracket():
                 "over_odds": 110,
                 "is_main_line": True,
             },
-        ],
+        ])[0],
         normalize_player_name=normalize_player_name,
     )
     betr = {
@@ -292,9 +216,7 @@ def test_fox_points_no_bracket_resolves_to_none():
         [{"sportsbook": "Betr", **betr}], dk_rows    ) == []
 
 
-def test_find_ev_opportunities_skips_non_admitted_milestone_quote():
-    # over_odds=-140 → raw=0.583, fair_over≈0.566 (hold_shrink, factor=0.97)
-    # 0.5 ≤ 0.566 < MILESTONE_MIN_FAIR_OVER(0.6154): neither over- nor under-admitted
+def test_find_ev_opportunities_prices_a_near_even_milestone_rung():
     betr = [
         {
             "sportsbook": "Betr",
@@ -318,10 +240,19 @@ def test_find_ev_opportunities_skips_non_admitted_milestone_quote():
             "event_start": "2026-06-19T23:00:00.000Z",
         }
     ]
+    raw = 140 / 240
+    logit_fair = (
+        math.log(raw / (1 - raw)) - MILESTONE_CUT_DEFAULT_PREGAME
+    ) / MILESTONE_CUT_SLOPE_PREGAME
+    fair_over = 1 / (1 + math.exp(-logit_fair))
 
     results = find_ev_opportunities(betr, dk)
 
-    assert results == []
+    assert 0.5 < fair_over < _REMOVED_ADMISSION_GATE_MIN_FAIR_OVER
+    assert [(row["side"], row["line_source"]) for row in results] == [
+        ("over", "milestone_exact")
+    ]
+    assert results[0]["side_hit_pct"] == pytest.approx(100 * fair_over, abs=0.005)
 
 
 def test_ladder_row_carries_event_start():
@@ -503,7 +434,6 @@ def test_ou_ms_combo_eliminated_dk_ou_fd_milestone_still_eligible():
             ),
         ),
         sharp_books=("FanDuel",),
-        milestone_admitted=True,
     )
     assembled = _assemble_multi_book_quote(
         betr_line=0.5,

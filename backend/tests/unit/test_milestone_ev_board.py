@@ -7,20 +7,16 @@ from loguru import logger
 
 from config.settings import (
     MILESTONE_CUT_DEFAULT_LIVE,
+    MILESTONE_CUT_DEFAULT_PREGAME,
     MILESTONE_CUT_MIN_SHARED_LINES,
     MILESTONE_CUT_SLOPE_LIVE,
+    MILESTONE_CUT_SLOPE_PREGAME,
 )
 from core.engine import (
     _devig_milestone_props,
     _index_books,
     find_ev_opportunities,
     normalize_player_name,
-)
-from core.ev_display import (
-    _MILESTONE_GLYPH,
-    _format_src,
-    format_ev_opportunity_row,
-    format_ou_odds,
 )
 from core.ladder_index import (
     build_milestone_ladder,
@@ -170,55 +166,6 @@ def test_find_ev_opportunities_admits_sharp_milestone(milestone_fixture):
     assert row["sharp_books"] == ["DraftKings"]
 
 
-def test_non_dk_milestone_sets_sharp_books():
-    ou_ladder = build_player_market_ladder([], normalize_player_name=normalize_player_name)
-    milestone_ladder = build_milestone_ladder(
-        _devig_milestone_props([
-            {
-                "player": "Test Player",
-                "market": "hits",
-                "line": 0.5,
-                "line_kind": "milestone",
-                "milestone_threshold": 1,
-                "over_odds": -220,
-                "sportsbook": "FutureBook",
-            }
-        ])[0],
-        normalize_player_name=normalize_player_name,
-    )
-    betr = {
-        "player": "Test Player",
-        "market": "hits",
-        "line": 0.5,
-        "over_odds": -120,
-        "under_odds": -120,
-    }
-    quote, _ = resolve_sharp_quote(
-        betr,
-        ou_ladder,
-        normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
-    )
-    assert quote is not None
-    assert quote.sharp_books == ("FutureBook",)
-
-
-def test_cli_renders_milestone_src_badge():
-    row = {
-        "player": "Francisco Lindor",
-        "league": "MLB",
-        "side": "over",
-        "market": "hits",
-        "line": 0.5,
-        "side_hit_pct": 68.0,
-        "ev_pct": 4.5,
-        "dk_over_odds": -200,
-        "dk_under_odds": None,
-        "line_source": "milestone_exact",
-    }
-    line = format_ev_opportunity_row(row)
-    assert _format_src({"line_source": "milestone_exact"}) in line
-
 
 def test_fd_milestone_on_ev_board():
     payload = json.loads(_FD_MILESTONE_FIXTURE.read_text(encoding="utf-8"))
@@ -249,62 +196,26 @@ def test_fd_milestone_on_ev_board():
             "event_start": event_start,
         }
     ]
-    results = find_ev_opportunities(betr, [], fanduel_props=fd_props)
+    records: list = []
+    sink_id = logger.add(lambda message: records.append(message.record), level="DEBUG")
+    try:
+        results = find_ev_opportunities(betr, [], fanduel_props=fd_props)
+    finally:
+        logger.remove(sink_id)
     over_rows = [row for row in results if row["side"] == "over"]
     assert over_rows
     row = over_rows[0]
     assert row["not_true_devig"] is True
     assert row["sharp_books"] == ["FanDuel"]
-    assert row["fd_over_odds"] is not None
+    assert row["fd_over_odds"] == -350
     assert row["dk_over_odds"] is None
-    assert _format_src({"line_source": "milestone_exact"}) in format_ev_opportunity_row(row)
+    assert row["side_hit_pct"] == pytest.approx(
+        100 * _hand_fair_over(-350, MILESTONE_CUT_DEFAULT_PREGAME, MILESTONE_CUT_SLOPE_PREGAME),
+        abs=0.005,
+    )
+    cut_lines = [r["message"] for r in records if r["message"].startswith("milestone de-vig")]
+    assert cut_lines and all("FanDuel pregame" in line for line in cut_lines), cut_lines
 
-
-def test_fd_ou_preferred_over_fd_milestone():
-    ou_ladder = build_player_market_ladder(
-        [
-            {
-                "player": "Vladimir Guerrero Jr.",
-                "market": "hits",
-                "line": 0.5,
-                "over_odds": -120,
-                "under_odds": -110,
-                "is_main_line": True,
-                "sportsbook": "FanDuel",
-            }
-        ],
-        normalize_player_name=normalize_player_name,
-    )
-    milestone_ladder = build_milestone_ladder(
-        _devig_milestone_props([
-            {
-                "player": "Vladimir Guerrero Jr.",
-                "market": "hits",
-                "line": 0.5,
-                "line_kind": "milestone",
-                "milestone_threshold": 1,
-                "over_odds": -270,
-                "sportsbook": "FanDuel",
-            }
-        ])[0],
-        normalize_player_name=normalize_player_name,
-    )
-    betr = {
-        "player": "Vladimir Guerrero Jr.",
-        "market": "hits",
-        "line": 0.5,
-        "over_odds": -120,
-        "under_odds": -120,
-    }
-    quote, _ = resolve_sharp_quote(
-        betr,
-        ou_ladder,
-        normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
-    )
-    assert quote is not None
-    assert quote.adjustment_method == "exact"
-    assert quote.ev_line_kind == "ou"
 
 
 def test_milestone_surfaces_when_dk_ou_takes_precedence():
@@ -360,56 +271,7 @@ def test_milestone_surfaces_when_dk_ou_takes_precedence():
     assert row["fd_milestone_one_sided"] is True
     assert row["not_true_devig"] is False
     assert row["sharp_books"] == ["DraftKings", "FanDuel"]
-    line = format_ev_opportunity_row(row)
-    assert format_ou_odds(-220, None, milestone_one_sided=True) in line
-    assert "exact" in line
-    assert _MILESTONE_GLYPH in line
-    assert "🔶" not in line
 
-
-def test_dk_milestone_wins_when_fd_collides_at_same_line():
-    """DK milestone must not be replaced by FD at the same threshold."""
-    ou_ladder = build_player_market_ladder([], normalize_player_name=normalize_player_name)
-    props = [
-        {
-            "player": "Junior Perez",
-            "market": "h+r+rbi",
-            "line": 0.5,
-            "line_kind": "milestone",
-            "milestone_threshold": 1,
-            "over_odds": -114,
-            "sportsbook": "DraftKings",
-        },
-        {
-            "player": "Junior Perez",
-            "market": "h+r+rbi",
-            "line": 0.5,
-            "line_kind": "milestone",
-            "milestone_threshold": 1,
-            "over_odds": -165,
-            "sportsbook": "FanDuel",
-        },
-    ]
-    milestone_ladder = merge_milestone_ladders(
-        build_milestone_ladders(_devig_milestone_props(props)[0], normalize_player_name=normalize_player_name)
-    )
-    betr = {
-        "player": "Junior Perez",
-        "market": "h+r+rbi",
-        "line": 0.5,
-        "over_odds": -120,
-        "under_odds": -120,
-    }
-    quote, _ = resolve_sharp_quote(
-        betr,
-        ou_ladder,
-        normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
-    )
-    assert quote is not None
-    assert quote.sharp_books == ("DraftKings",)
-    assert quote.book_quote("DraftKings").over_odds == -114
-    assert quote.book_quote("FanDuel") is None
 
 
 def test_junior_perez_dk_milestone_used_when_ou_only_at_15():

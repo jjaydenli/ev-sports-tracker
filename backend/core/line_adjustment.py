@@ -61,7 +61,6 @@ class ResolvedSharpQuote:
     ev_line_kind: LineKind = "ou"
     per_book: tuple[tuple[str, BookQuote], ...] = ()
     sharp_books: tuple[str, ...] = ()
-    milestone_admitted: bool = False
     milestone_devig_method: str | None = None
     sharp_by_book: tuple[tuple[str, str], ...] = ()
     sharp_event_start: str | None = None
@@ -75,10 +74,7 @@ class ResolvedSharpQuote:
 def is_ev_eligible_quote(quote: ResolvedSharpQuote) -> bool:
     """True when the sharp quote is eligible for +EV ranking."""
     if quote.ev_line_kind == "milestone":
-        return (
-            quote.adjustment_method == "milestone_exact"
-            and quote.milestone_admitted
-        )
+        return quote.adjustment_method == "milestone_exact"
     return quote.adjustment_method in EV_ELIGIBLE_ADJUSTMENT_METHODS
 
 
@@ -205,8 +201,6 @@ def _resolve_milestone_ladder(
     normalize_player_name,
 ) -> tuple[ResolvedSharpQuote | None, str | None]:
     """Resolve using milestone (N+) over-only lines."""
-    from config.settings import MILESTONE_MIN_FAIR_OVER
-
     target_line = float(betr_prop["line"])
     pm_key = build_player_market_key(
         betr_prop, normalize_player_name=normalize_player_name
@@ -225,9 +219,6 @@ def _resolve_milestone_ladder(
         source_book = row.get("sportsbook", "DraftKings")
         fair_over = row["fair_over"]
         devigged_over, devigged_under = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
-        admitted_over = fair_over >= MILESTONE_MIN_FAIR_OVER
-        admitted_under = fair_over < 0.5  # under is heavy side; Betr under can be +EV
-        admitted = admitted_over or admitted_under
         raw_over = int(row["over_odds"])
         bq = BookQuote(
             over_odds=raw_over,
@@ -239,7 +230,7 @@ def _resolve_milestone_ladder(
         return (
             ResolvedSharpQuote(
                 over_odds=devigged_over,
-                under_odds=devigged_under if admitted_under else None,
+                under_odds=devigged_under,
                 dk_line=target_line,
                 betr_line=target_line,
                 adjustment_method="milestone_exact",
@@ -248,7 +239,6 @@ def _resolve_milestone_ladder(
                 ev_line_kind="milestone",
                 per_book=((source_book, bq),),
                 sharp_books=(source_book,),
-                milestone_admitted=admitted,
                 milestone_devig_method=row["milestone_devig_method"],
                 sharp_event_start=_event_start_from_row(row),
                 fair_over=fair_over,

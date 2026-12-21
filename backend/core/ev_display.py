@@ -33,10 +33,6 @@ _ANSI_ESCAPE = re.compile(r"\033\[[0-9;]*m")
 _SRC_EXACT_METHODS: frozenset[str] = frozenset(
     {"exact", "dk_alt", "fd_exact", "fd_alt", "espn_exact", "espn_alt"}
 )
-# Adjusted lines keep their full adjustment_method in JSON; the terminal shows one quiet
-# umbrella, never the verbose interp string. Only dk_interpolated can actually reach
-# the board (is_ev_eligible_quote, line_adjustment.py:78); milestone_interpolated is defensive
-# (display-only, never EV-eligible).
 _SRC_ADJ_METHODS: frozenset[str] = frozenset(
     {
         "dk_interpolated",

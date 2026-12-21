@@ -71,10 +71,10 @@ def _lindor_milestone_ladder(fixture: dict) -> dict:
     return build_milestone_ladder(_devig_milestone_props(props)[0], normalize_player_name=normalize_player_name)
 
 
-def test_is_ev_eligible_milestone_exact_admitted():
+def test_is_ev_eligible_milestone_exact():
     from core.line_adjustment import ResolvedSharpQuote
 
-    admitted = ResolvedSharpQuote(
+    exact = ResolvedSharpQuote(
         over_odds=-200,
         under_odds=None,
         dk_line=0.5,
@@ -83,23 +83,9 @@ def test_is_ev_eligible_milestone_exact_admitted():
         corroborated=False,
         dk_main_line=0.5,
         ev_line_kind="milestone",
-        milestone_admitted=True,
         milestone_devig_method="affine_default",
     )
-    assert is_ev_eligible_quote(admitted)
-
-    rejected = ResolvedSharpQuote(
-        over_odds=110,
-        under_odds=None,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="milestone_exact",
-        corroborated=False,
-        dk_main_line=0.5,
-        ev_line_kind="milestone",
-        milestone_admitted=False,
-    )
-    assert not is_ev_eligible_quote(rejected)
+    assert is_ev_eligible_quote(exact)
 
     interpolated = ResolvedSharpQuote(
         over_odds=-200,
@@ -110,7 +96,6 @@ def test_is_ev_eligible_milestone_exact_admitted():
         corroborated=False,
         dk_main_line=0.5,
         ev_line_kind="milestone",
-        milestone_admitted=True,
     )
     assert not is_ev_eligible_quote(interpolated)
 
@@ -179,36 +164,10 @@ def test_find_ev_opportunities_admits_sharp_milestone(milestone_fixture):
     over_rows = [row for row in results if row["side"] == "over"]
     assert over_rows
     row = over_rows[0]
-    assert row["milestone_admitted"] is True
     assert row["milestone_devig_method"] == "affine_default"
     assert row["not_true_devig"] is True
     assert row["undisclosed_vig_caveat"] is True
     assert row["sharp_books"] == ["DraftKings"]
-
-
-def test_find_ev_opportunities_skips_non_admitted_milestone():
-    betr = [
-        {
-            "sportsbook": "Betr",
-            "player": "Alex Caruso",
-            "market": "steals",
-            "line": 1.5,
-            "over_odds": -120,
-            "under_odds": -120,
-        }
-    ]
-    dk = [
-        {
-            "sportsbook": "DraftKings",
-            "player": "Alex Caruso",
-            "market": "steals",
-            "line": 1.5,
-            "line_kind": "milestone",
-            "milestone_threshold": 2,
-            "over_odds": 110,
-        }
-    ]
-    assert find_ev_opportunities(betr, dk) == []
 
 
 def test_non_dk_milestone_sets_sharp_books():
@@ -242,7 +201,6 @@ def test_non_dk_milestone_sets_sharp_books():
     )
     assert quote is not None
     assert quote.sharp_books == ("FutureBook",)
-    assert quote.milestone_admitted is True
 
 
 def test_cli_renders_milestone_src_badge():
@@ -262,7 +220,7 @@ def test_cli_renders_milestone_src_badge():
     assert _format_src({"line_source": "milestone_exact"}) in line
 
 
-def test_fd_milestone_admitted_on_ev_board():
+def test_fd_milestone_on_ev_board():
     payload = json.loads(_FD_MILESTONE_FIXTURE.read_text(encoding="utf-8"))
     grouped = flatten_event_page_response(
         payload,
@@ -295,7 +253,6 @@ def test_fd_milestone_admitted_on_ev_board():
     over_rows = [row for row in results if row["side"] == "over"]
     assert over_rows
     row = over_rows[0]
-    assert row["milestone_admitted"] is True
     assert row["not_true_devig"] is True
     assert row["sharp_books"] == ["FanDuel"]
     assert row["fd_over_odds"] is not None
@@ -350,7 +307,7 @@ def test_fd_ou_preferred_over_fd_milestone():
     assert quote.ev_line_kind == "ou"
 
 
-def test_admitted_milestone_surfaces_when_dk_ou_takes_precedence():
+def test_milestone_surfaces_when_dk_ou_takes_precedence():
     """DK O/U + FD milestone at same line → one combo row, EV from DK O/U."""
     event_start = "2026-06-19T23:00:00.000Z"
     betr = [

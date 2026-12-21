@@ -35,15 +35,6 @@ def load_sharp_book_weights() -> dict[str, float]:
         "ESPN": SHARP_BOOK_WEIGHTS_ESPN,
     }
 def _is_displayable_quote(quote: ResolvedSharpQuote) -> bool:
-    """True when a per-book quote is real enough to show, even if not EV-source eligible.
-
-    O/U quotes are always shown once resolved: exact/alt is a real posted price, and
-    dk_interpolated is anchored to two real posted prices, so both are legitimate to
-    display even when interpolation makes them ineligible for EV ranking. Milestone
-    quotes are only shown when exact — milestone_interpolated is a ladder-derived
-    synthetic price the book never actually posted, and admission status doesn't
-    change that: even an unadmitted exact price is real, unlike an interpolated one.
-    """
     if quote.ev_line_kind == "milestone":
         return quote.adjustment_method == "milestone_exact"
     return True
@@ -175,7 +166,6 @@ def _assemble_multi_book_quote(
         ev_line_kind=ev_quote.ev_line_kind,
         per_book=per_book,
         sharp_books=tuple(ev_sharp_books),
-        milestone_admitted=ev_quote.milestone_admitted,
         milestone_devig_method=ev_quote.milestone_devig_method,
         sharp_by_book=tuple(ev_sharp_by_book),
         sharp_event_start=ev_quote.sharp_event_start,
@@ -261,7 +251,7 @@ def resolve_multi_book_sharp_quote(
     Each book prefers O/U (exact/alt/interpolated for DK; exact/alt for FD/ESPN), else
     milestone when O/U is missing. EV from consensus when
     two or more books have exact O/U, else best eligible O/U (DK preferred), else
-    admitted milestone. Cross-book milestone is display-only when another book supplies EV O/U.
+    exact milestone. Cross-book milestone is display-only when another book supplies EV O/U.
     """
     dk_ms = dk_milestone_ladder if dk_milestone_ladder is not None else milestone_ladder
     fd_ms = fd_milestone_ladder if fd_milestone_ladder is not None else {}

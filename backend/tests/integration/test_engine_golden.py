@@ -50,7 +50,6 @@ def _clean_row(row: dict) -> dict:
         "espn_over_odds": row.get("espn_over_odds"),
         "espn_under_odds": row.get("espn_under_odds"),
         "corroborated": row.get("corroborated"),
-        "milestone_admitted": row.get("milestone_admitted"),
     }
 
 

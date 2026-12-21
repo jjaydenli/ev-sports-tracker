@@ -1,3 +1,8 @@
+import math
+
+import pytest
+
+from config.settings import MILESTONE_CUT_DEFAULT_PREGAME, MILESTONE_CUT_SLOPE_PREGAME
 from core.engine import (
     _devig_milestone_props,
     find_ev_opportunities,
@@ -121,10 +126,9 @@ def test_resolve_milestone_exact_at_betr_line():
     assert quote is not None
     assert quote.adjustment_method == "milestone_exact"
     assert quote.ev_line_kind == "milestone"
-    assert quote.under_odds is not None  # under-admitted: fair_over < 0.5 → devigged_under populated
+    assert quote.under_odds is not None
     assert quote.book_quote("DraftKings").over_odds == 110
     assert quote.over_odds != 110
-    assert quote.milestone_admitted is True  # under-admitted path: Betr under can be +EV
 
 
 def test_ou_preferred_over_milestone_when_exact_ou_exists():
@@ -296,9 +300,7 @@ def test_fox_points_no_bracket_resolves_to_none():
         [{"sportsbook": "Betr", **betr}], dk_rows    ) == []
 
 
-def test_find_ev_opportunities_skips_non_admitted_milestone_quote():
-    # over_odds=-140 → raw=0.583, fair_over≈0.566 (hold_shrink, factor=0.97)
-    # 0.5 ≤ 0.566 < MILESTONE_MIN_FAIR_OVER(0.6154): neither over- nor under-admitted
+def test_find_ev_opportunities_prices_a_near_even_milestone_rung():
     betr = [
         {
             "sportsbook": "Betr",
@@ -322,10 +324,19 @@ def test_find_ev_opportunities_skips_non_admitted_milestone_quote():
             "event_start": "2026-06-19T23:00:00.000Z",
         }
     ]
+    raw = 140 / 240
+    logit_fair = (
+        math.log(raw / (1 - raw)) - MILESTONE_CUT_DEFAULT_PREGAME
+    ) / MILESTONE_CUT_SLOPE_PREGAME
+    fair_over = 1 / (1 + math.exp(-logit_fair))
 
     results = find_ev_opportunities(betr, dk)
 
-    assert results == []
+    assert 0.5 < fair_over < 0.6154
+    assert [(row["side"], row["line_source"]) for row in results] == [
+        ("over", "milestone_exact")
+    ]
+    assert results[0]["side_hit_pct"] == pytest.approx(100 * fair_over, abs=0.005)
 
 
 def test_ladder_row_carries_event_start():
@@ -507,7 +518,6 @@ def test_ou_ms_combo_eliminated_dk_ou_fd_milestone_still_eligible():
             ),
         ),
         sharp_books=("FanDuel",),
-        milestone_admitted=True,
     )
     assembled = _assemble_multi_book_quote(
         betr_line=0.5,

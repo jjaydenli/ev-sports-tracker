@@ -486,15 +486,11 @@ def test_display_for_book_suppresses_synthetic_milestones():
             ),
         ),
         sharp_books=("FanDuel",),
-        # Real quotes never reach milestone_admitted=True except via the
-        # milestone_exact branch (_resolve_milestone_ladder) — False here matches
-        # what production actually produces for interpolated quotes.
-        milestone_admitted=False,
     )
     assert _display_for_book(quote, "FanDuel") is None
 
 
-def test_display_for_book_allows_exact_milestone_without_admission():
+def test_display_for_book_allows_exact_milestone():
     quote = ResolvedSharpQuote(
         over_odds=110,
         under_odds=None,
@@ -517,7 +513,6 @@ def test_display_for_book_allows_exact_milestone_without_admission():
             ),
         ),
         sharp_books=("FanDuel",),
-        milestone_admitted=False,
     )
     displayed = _display_for_book(quote, "FanDuel")
     assert displayed is not None

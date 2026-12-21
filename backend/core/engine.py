@@ -438,7 +438,6 @@ def _append_side_opportunity(
             "undisclosed_vig_caveat": undisclosed_vig_caveat,
             "plus_ev_milestone_caveat": undisclosed_vig_caveat and plus_ev,
             "milestone_devig_method": resolved.milestone_devig_method,
-            "milestone_admitted": resolved.milestone_admitted,
             "not_true_devig": ev_from_milestone,
             "dfs_sportsbook": dfs_sportsbook,
             "sharp_sportsbook": DEFAULT_SHARP_SPORTSBOOK,

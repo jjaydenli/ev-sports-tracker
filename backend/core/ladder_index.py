@@ -129,6 +129,18 @@ def build_player_market_ladder(
     return ladder
 
 
+def _milestone_row(prop: dict, over_odds: int, source_book: str) -> dict[str, Any]:
+    return {
+        "over_odds": over_odds,
+        "milestone_threshold": prop.get("milestone_threshold"),
+        "is_main_line": bool(prop.get("is_main_line", True)),
+        "sportsbook": source_book,
+        "event_start": prop.get("event_start", ""),
+        "fair_over": prop.get("fair_over"),
+        "milestone_devig_method": prop.get("milestone_devig_method"),
+    }
+
+
 def build_milestone_ladder(
     sharp_props: list[dict],
     *,
@@ -163,13 +175,7 @@ def build_milestone_ladder(
                 event_start=prop.get("event_start", ""),
             )
             ambiguous.add(pm_key)
-        bucket[line] = {
-            "over_odds": int(over_odds),
-            "milestone_threshold": prop.get("milestone_threshold"),
-            "is_main_line": bool(prop.get("is_main_line", True)),
-            "sportsbook": source_book,
-            "event_start": prop.get("event_start", ""),
-        }
+        bucket[line] = _milestone_row(prop, int(over_odds), source_book)
     for pm_key in ambiguous:
         ladder.pop(pm_key, None)
     return ladder
@@ -211,13 +217,7 @@ def build_milestone_ladders(
                 event_start=prop.get("event_start", ""),
             )
             ambiguous.add((source_book, pm_key))
-        bucket[line] = {
-            "over_odds": int(over_odds),
-            "milestone_threshold": prop.get("milestone_threshold"),
-            "is_main_line": bool(prop.get("is_main_line", True)),
-            "sportsbook": source_book,
-            "event_start": prop.get("event_start", ""),
-        }
+        bucket[line] = _milestone_row(prop, int(over_odds), source_book)
     for source_book, pm_key in ambiguous:
         ladders.get(source_book, {}).pop(pm_key, None)
     return ladders

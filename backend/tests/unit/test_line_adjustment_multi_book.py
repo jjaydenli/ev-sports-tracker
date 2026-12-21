@@ -3,6 +3,7 @@ import pytest
 from core.engine import (
     DFSSide,
     _book_odds_from_resolved,
+    _devig_milestone_props,
     find_ev_opportunities,
     normalize_player_name,
 )
@@ -330,7 +331,7 @@ def test_dk_ou_plus_fd_milestone_assembles_one_combo_quote():
     )
     fd_ladder = build_player_market_ladder([], normalize_player_name=normalize_player_name)
     fd_ms = build_milestone_ladders(
-        [
+        _devig_milestone_props([
             {
                 "player": "Junior Perez",
                 "market": "h+r+rbi",
@@ -341,7 +342,7 @@ def test_dk_ou_plus_fd_milestone_assembles_one_combo_quote():
                 "sportsbook": "FanDuel",
                 "event_start": _EVENT_START,
             }
-        ],
+        ])[0],
         normalize_player_name=normalize_player_name,
     )
 
@@ -376,7 +377,6 @@ def test_fourth_sharp_book_resolves_without_per_book_guard(monkeypatch):
         ev_priority=4,
         ou_resolution="exact_only",
         milestone_fallback=False,
-        hold_own_book_only=True,
     )
     monkeypatch.setattr(
         "core.line_adjustment.SHARP_BOOK_BY_NAME",

@@ -1,7 +1,5 @@
 import pytest
 
-from config.settings import MILESTONE_ASSUMED_HOLD, MILESTONE_MIN_FAIR_OVER
-from core.resolution_math import devig_milestone_fair_over
 from utils.math_utils import (
     BETR_STANDARD_BREAKEVEN_ODDS,
     american_to_implied,
@@ -153,70 +151,3 @@ def test_calculate_ev_positive_just_above_breakeven() -> None:
 def test_calculate_ev_negative_just_below_breakeven() -> None:
     breakeven = american_to_implied(BETR_STANDARD_BREAKEVEN_ODDS)
     assert calculate_ev(breakeven - 0.001, breakeven) < 0
-
-
-# ---------------------------------------------------------------------------
-# Milestone gate boundary (MILESTONE_MIN_FAIR_OVER = 0.6154)
-# ---------------------------------------------------------------------------
-
-# Single-rung ladder → hold_shrink path:
-#   fair_over = raw_implied * (1 - MILESTONE_ASSUMED_HOLD / 2)
-# Admission threshold in terms of raw implied:
-#   raw_threshold = MILESTONE_MIN_FAIR_OVER / (1 - MILESTONE_ASSUMED_HOLD / 2)
-
-
-def _single_rung(over_odds: int) -> dict:
-    return {0.5: {"over_odds": over_odds, "is_main_line": True}}
-
-
-def test_devig_milestone_fair_over_uses_hold_shrink_for_single_rung() -> None:
-    """Single rung → no contiguous segment → hold_shrink method is used."""
-    _, method = devig_milestone_fair_over(_single_rung(-180), 0.5, market="hits", ou_hold=None)
-    assert method == "hold_shrink"
-
-
-def test_devig_milestone_fair_over_hold_shrink_exact_value() -> None:
-    raw = american_to_implied(-180)
-    expected = raw * (1.0 - MILESTONE_ASSUMED_HOLD / 2.0)
-    fair_over, _ = devig_milestone_fair_over(
-        _single_rung(-180), 0.5, market="hits", ou_hold=None
-    )
-    assert fair_over == pytest.approx(expected, rel=1e-9)
-
-
-def test_devig_milestone_fair_over_admitted_when_above_gate() -> None:
-    # Need raw such that raw * (1 - ASSUMED_HOLD/2) >= MILESTONE_MIN_FAIR_OVER
-    # Using -400: raw = 400/500 = 0.8; fair = 0.8 * 0.97 = 0.776 >> 0.6154
-    fair_over, _ = devig_milestone_fair_over(
-        _single_rung(-400), 0.5, market="hits", ou_hold=None
-    )
-    assert fair_over >= MILESTONE_MIN_FAIR_OVER
-
-
-def test_devig_milestone_fair_over_not_admitted_when_below_gate() -> None:
-    # Using -120: raw = 120/220 ≈ 0.5455; fair = 0.5455 * 0.97 ≈ 0.529 << 0.6154
-    fair_over, _ = devig_milestone_fair_over(
-        _single_rung(-120), 0.5, market="hits", ou_hold=None
-    )
-    assert fair_over < MILESTONE_MIN_FAIR_OVER
-
-
-def test_devig_milestone_fair_over_ladder_normalized_for_two_rungs() -> None:
-    """Two-rung contiguous ladder → ladder_normalized (not hold_shrink)."""
-    lines = {
-        0.5: {"over_odds": -400, "is_main_line": False},
-        1.5: {"over_odds": -200, "is_main_line": True},
-    }
-    _, method = devig_milestone_fair_over(lines, 0.5, market="hits", ou_hold=None)
-    assert method == "ladder_normalized"
-
-
-def test_devig_milestone_fair_over_ladder_result_in_unit_interval() -> None:
-    """Ladder-normalized result is a valid probability in (0, 1)."""
-    lines = {
-        0.5: {"over_odds": -400, "is_main_line": False},
-        1.5: {"over_odds": -200, "is_main_line": True},
-    }
-    fair_over, _ = devig_milestone_fair_over(lines, 0.5, market="hits", ou_hold=None)
-    assert 0.0 < fair_over < 1.0
-    assert fair_over >= MILESTONE_MIN_FAIR_OVER

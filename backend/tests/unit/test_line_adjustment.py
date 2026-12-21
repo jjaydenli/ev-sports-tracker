@@ -1,4 +1,8 @@
-from core.engine import find_ev_opportunities, normalize_player_name
+from core.engine import (
+    _devig_milestone_props,
+    find_ev_opportunities,
+    normalize_player_name,
+)
 from core.ladder_index import build_milestone_ladder, build_player_market_ladder
 from core.line_adjustment import (
     BookQuote,
@@ -85,7 +89,7 @@ def test_resolve_no_bracket_returns_none():
 def test_resolve_milestone_exact_at_betr_line():
     ou_ladder = build_player_market_ladder([], normalize_player_name=normalize_player_name)
     milestone_ladder = build_milestone_ladder(
-        [
+        _devig_milestone_props([
             {
                 "player": "Alex Caruso",
                 "market": "steals",
@@ -95,7 +99,7 @@ def test_resolve_milestone_exact_at_betr_line():
                 "over_odds": 110,
                 "is_main_line": True,
             },
-        ],
+        ])[0],
         normalize_player_name=normalize_player_name,
     )
     betr = {
@@ -138,7 +142,7 @@ def test_ou_preferred_over_milestone_when_exact_ou_exists():
         normalize_player_name=normalize_player_name,
     )
     milestone_ladder = build_milestone_ladder(
-        [
+        _devig_milestone_props([
             {
                 "player": "Alex Caruso",
                 "market": "steals",
@@ -147,7 +151,7 @@ def test_ou_preferred_over_milestone_when_exact_ou_exists():
                 "milestone_threshold": 2,
                 "over_odds": 110,
             },
-        ],
+        ])[0],
         normalize_player_name=normalize_player_name,
     )
     betr = {
@@ -186,7 +190,7 @@ def test_milestone_fallback_when_no_ou_bracket():
         normalize_player_name=normalize_player_name,
     )
     milestone_ladder = build_milestone_ladder(
-        [
+        _devig_milestone_props([
             {
                 "player": "Alex Caruso",
                 "market": "steals",
@@ -196,7 +200,7 @@ def test_milestone_fallback_when_no_ou_bracket():
                 "over_odds": 110,
                 "is_main_line": True,
             },
-        ],
+        ])[0],
         normalize_player_name=normalize_player_name,
     )
     betr = {

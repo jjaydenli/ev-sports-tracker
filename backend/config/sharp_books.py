@@ -16,9 +16,6 @@ class SharpBookConfig:
     # "full"       = DK  (exact + interpolate + milestone fallback)
     # "exact_only" = FD/ESPN (exact O/U only + milestone fallback; no interpolation)
     milestone_fallback: bool
-    hold_own_book_only: bool
-    # True  = use only own-book O/U hold for milestone devig (DK, FD)
-    # False = prefer own-book O/U hold; fall back to cross-book when absent (ESPN)
 
 
 SHARP_BOOKS: list[SharpBookConfig] = [
@@ -27,21 +24,18 @@ SHARP_BOOKS: list[SharpBookConfig] = [
         ev_priority=1,
         ou_resolution="full",
         milestone_fallback=True,
-        hold_own_book_only=True,
     ),
     SharpBookConfig(
         "FanDuel",
         ev_priority=2,
         ou_resolution="exact_only",
         milestone_fallback=True,
-        hold_own_book_only=True,
     ),
     SharpBookConfig(
         "ESPN",
         ev_priority=3,
         ou_resolution="exact_only",
         milestone_fallback=True,
-        hold_own_book_only=False,
     ),
 ]
 

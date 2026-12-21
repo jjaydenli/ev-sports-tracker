@@ -179,6 +179,8 @@ def _assemble_multi_book_quote(
         milestone_devig_method=ev_quote.milestone_devig_method,
         sharp_by_book=tuple(ev_sharp_by_book),
         sharp_event_start=ev_quote.sharp_event_start,
+        fair_over=ev_quote.fair_over,
+        fair_under=ev_quote.fair_under,
     )
 def _consensus_sharp_quote(
     *,
@@ -263,20 +265,12 @@ def resolve_multi_book_sharp_quote(
     """
     dk_ms = dk_milestone_ladder if dk_milestone_ladder is not None else milestone_ladder
     fd_ms = fd_milestone_ladder if fd_milestone_ladder is not None else {}
-    ou_ladders = {
-        "DraftKings": dk_ou_ladder,
-        "FanDuel": fd_ou_ladder,
-    }
-    if espn_ou_ladder is not None:
-        ou_ladders["ESPN"] = espn_ou_ladder
-
     dk_quote, dk_reason = resolve_book_sharp_quote(
         "DraftKings",
         betr_prop,
         dk_ou_ladder,
         dk_ms,
         normalize_player_name=normalize_player_name,
-        ou_ladders=ou_ladders,
     )
     fd_quote, fd_reason = resolve_book_sharp_quote(
         "FanDuel",
@@ -284,7 +278,6 @@ def resolve_multi_book_sharp_quote(
         fd_ou_ladder,
         fd_ms or None,
         normalize_player_name=normalize_player_name,
-        ou_ladders=ou_ladders,
     )
     espn_ms = espn_milestone_ladder if espn_milestone_ladder is not None else {}
     espn_quote: ResolvedSharpQuote | None = None
@@ -296,7 +289,6 @@ def resolve_multi_book_sharp_quote(
             espn_ou_ladder or {},
             espn_ms or None,
             normalize_player_name=normalize_player_name,
-            ou_ladders=ou_ladders,
         )
 
     target_line = float(betr_prop["line"])

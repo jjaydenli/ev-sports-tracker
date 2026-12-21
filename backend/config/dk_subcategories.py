@@ -139,8 +139,6 @@ DK_WNBA_PREGAME_STAT_CATEGORIES: dict[str, str] = {
 # instead. DK quotes them Yes-only with no numeric threshold, so
 # _parse_milestone_threshold returns None and every selection is dropped: the tab
 # fetches clean and yields zero rows. Wiring them needs implicit-threshold parsing
-# AND a pricing decision for single-rung ladders, since the survival normalization
-# in devig_milestone_fair_over requires two contiguous rungs and these have one.
 # Same handling as DK's "X or Fewer" pitcher tabs.
 DK_WNBA_PREGAME_MILESTONE_STAT_CATEGORIES: dict[str, str] = {
     "points": "16477",

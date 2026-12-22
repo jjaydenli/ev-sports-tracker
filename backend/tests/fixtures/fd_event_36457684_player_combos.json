@@ -1,0 +1,781 @@
+{
+  "layout": {
+    "defaultTab": 302,
+    "page": {
+      "eventTypeId": 7522,
+      "competitionId": "10547864",
+      "eventId": 36457684
+    },
+    "tabs": {
+      "26": {
+        "id": 26,
+        "title": "1st Quarter",
+        "cards": [
+          {
+            "id": 26
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "27": {
+        "id": 27,
+        "title": "2nd Quarter",
+        "cards": [
+          {
+            "id": 27
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "29": {
+        "id": 29,
+        "title": "4th Quarter",
+        "cards": [
+          {
+            "id": 29
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "56": {
+        "id": 56,
+        "title": "Half",
+        "cards": [
+          {
+            "id": 56
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "168": {
+        "id": 168,
+        "title": "Player Points",
+        "cards": [
+          {
+            "id": 168
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "169": {
+        "id": 169,
+        "title": "Player Assists",
+        "cards": [
+          {
+            "id": 169
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "170": {
+        "id": 170,
+        "title": "Player Rebounds",
+        "cards": [
+          {
+            "id": 170
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "171": {
+        "id": 171,
+        "title": "Player Combos",
+        "cards": [
+          {
+            "id": 171
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "172": {
+        "id": 172,
+        "title": "Player Threes",
+        "cards": [
+          {
+            "id": 172
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "173": {
+        "id": 173,
+        "title": "Player Defense",
+        "cards": [
+          {
+            "id": 173
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "182": {
+        "id": 182,
+        "title": "Team Props",
+        "cards": [
+          {
+            "id": 182
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "202": {
+        "id": 202,
+        "title": "3rd Quarter",
+        "cards": [
+          {
+            "id": 202
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "204": {
+        "id": 204,
+        "title": "Margin",
+        "cards": [
+          {
+            "id": 204
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "292": {
+        "id": 292,
+        "title": "Popular",
+        "cards": [
+          {
+            "id": 292
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "302": {
+        "id": 302,
+        "title": "Same Game Parlay\u2122",
+        "cards": [
+          {
+            "id": 302
+          }
+        ],
+        "isSameGameMulti": true,
+        "description": null
+      },
+      "376": {
+        "id": 376,
+        "title": "Odd/Even",
+        "cards": [
+          {
+            "id": 376
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      }
+    }
+  },
+  "attachments": {
+    "eventTypes": {
+      "7522": {
+        "eventTypeId": 7522,
+        "name": "Basketball"
+      }
+    },
+    "events": {
+      "36457684": {
+        "competitionId": 10547864,
+        "inPlay": false,
+        "eventId": 36457684,
+        "key": "EVENT:36457684",
+        "name": "Detroit Pistons @ Oklahoma City Thunder",
+        "eventTypeId": 7522,
+        "countryCode": "GB",
+        "timezone": "GMT",
+        "openDate": "2026-12-23T01:10:00.000Z",
+        "videoAvailable": false,
+        "primaryMarketId": "734.203538055"
+      }
+    },
+    "competitions": {
+      "10547864": {
+        "key": "COMP:10547864",
+        "name": "NBA",
+        "competitionId": 10547864,
+        "eventId": 28049020,
+        "eventTypeId": 7522,
+        "region": "USA"
+      }
+    },
+    "markets": {
+      "734.203733252": {
+        "marketId": "734.203733252",
+        "eventTypeId": 7522,
+        "competitionId": 10547864,
+        "eventId": 36457684,
+        "marketName": "40+ Pts + Reb + Ast",
+        "marketTime": "2026-12-23T01:10:00.000Z",
+        "marketType": "TO_RECORD_40+_PTS_+_REB_+_AST",
+        "bspMarket": false,
+        "sgmMarket": true,
+        "inPlay": false,
+        "numberOfRunners": 9,
+        "numberOfActiveRunners": 9,
+        "numberOfWinners": 1,
+        "sortPriority": 110,
+        "bettingType": "ODDS",
+        "marketStatus": "OPEN",
+        "runners": [
+          {
+            "selectionId": 18970806,
+            "handicap": 0,
+            "runnerName": "Shai Gilgeous-Alexander",
+            "sortPriority": 1,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/6d3ada8b-cf8b-40e4-a98d-166f9a1b223f/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/oklahoma_city_thunder.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "OKC",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": -156,
+                "americanOddsInt": -156
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 1.641025641025641
+                },
+                "fractionalOdds": {
+                  "numerator": 100,
+                  "denominator": 156
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": -158,
+                  "americanOddsInt": -158
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 1.632911392405063
+                  },
+                  "fractionalOdds": {
+                    "numerator": 100,
+                    "denominator": 158
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 51589520,
+            "handicap": 0,
+            "runnerName": "Ausar Thompson",
+            "sortPriority": 2,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/1b42c08f-a3dc-4216-a8a6-7588c46ca771/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/detroit_pistons.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "DET",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 1400,
+                "americanOddsInt": 1400
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 15
+                },
+                "fractionalOdds": {
+                  "numerator": 140,
+                  "denominator": 10
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 1300,
+                  "americanOddsInt": 1300
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 14
+                  },
+                  "fractionalOdds": {
+                    "numerator": 130,
+                    "denominator": 10
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 38178660,
+            "handicap": 0,
+            "runnerName": "Paul Reed",
+            "sortPriority": 3,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/297ce7e2-5d25-4cd9-a359-c2e892780c97/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/detroit_pistons.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "DET",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 1400,
+                "americanOddsInt": 1400
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 15
+                },
+                "fractionalOdds": {
+                  "numerator": 140,
+                  "denominator": 10
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 1500,
+                  "americanOddsInt": 1500
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 16
+                  },
+                  "fractionalOdds": {
+                    "numerator": 150,
+                    "denominator": 10
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 53570076,
+            "handicap": 0,
+            "runnerName": "Daniss Jenkins",
+            "sortPriority": 4,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/d4319daa-687e-4241-afbf-aebc8d6c7260/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/detroit_pistons.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "DET",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 1500,
+                "americanOddsInt": 1500
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 16
+                },
+                "fractionalOdds": {
+                  "numerator": 150,
+                  "denominator": 10
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 1700,
+                  "americanOddsInt": 1700
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 18
+                  },
+                  "fractionalOdds": {
+                    "numerator": 170,
+                    "denominator": 10
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 94480205,
+            "handicap": 0,
+            "runnerName": "Aday Mara",
+            "sortPriority": 5,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/0fa57c32-8dce-43fd-8535-7c005a76f87c/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/oklahoma_city_thunder.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "OKC",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 1500,
+                "americanOddsInt": 1500
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 16
+                },
+                "fractionalOdds": {
+                  "numerator": 150,
+                  "denominator": 10
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 1700,
+                  "americanOddsInt": 1700
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 18
+                  },
+                  "fractionalOdds": {
+                    "numerator": 170,
+                    "denominator": 10
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 27379291,
+            "handicap": 0,
+            "runnerName": "Isaiah Hartenstein",
+            "sortPriority": 6,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/06b66ef1-c1c6-4647-a5eb-5b0a30ebb5b7/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/oklahoma_city_thunder.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "OKC",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 1700,
+                "americanOddsInt": 1700
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 18
+                },
+                "fractionalOdds": {
+                  "numerator": 170,
+                  "denominator": 10
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 1500,
+                  "americanOddsInt": 1500
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 16
+                  },
+                  "fractionalOdds": {
+                    "numerator": 150,
+                    "denominator": 10
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 14921443,
+            "handicap": 0,
+            "runnerName": "John Collins",
+            "sortPriority": 7,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/3d32f969-567a-46a9-9150-a53365366101/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/detroit_pistons.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "DET",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 3000,
+                "americanOddsInt": 3000
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 31
+                },
+                "fractionalOdds": {
+                  "numerator": 30,
+                  "denominator": 1
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 3500,
+                  "americanOddsInt": 3500
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 36
+                  },
+                  "fractionalOdds": {
+                    "numerator": 35,
+                    "denominator": 1
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 63388072,
+            "handicap": 0,
+            "runnerName": "Jared McCain",
+            "sortPriority": 8,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/83518df8-4d9e-4836-915f-d036adc76e47/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/oklahoma_city_thunder.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "OKC",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 3000,
+                "americanOddsInt": 3000
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 31
+                },
+                "fractionalOdds": {
+                  "numerator": 30,
+                  "denominator": 1
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 3500,
+                  "americanOddsInt": 3500
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 36
+                  },
+                  "fractionalOdds": {
+                    "numerator": 35,
+                    "denominator": 1
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 38178661,
+            "handicap": 0,
+            "runnerName": "Isaiah Joe",
+            "sortPriority": 9,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/5a500186-7b62-4dc7-bf38-d1e1b67e1ff5/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/detroit_pistons.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "DET",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 3500,
+                "americanOddsInt": 3500
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 36
+                },
+                "fractionalOdds": {
+                  "numerator": 35,
+                  "denominator": 1
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 3000,
+                  "americanOddsInt": 3000
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 31
+                  },
+                  "fractionalOdds": {
+                    "numerator": 30,
+                    "denominator": 1
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "canTurnInPlay": true,
+        "associatedMarkets": [
+          {
+            "eventId": 36457684,
+            "eventTypeId": 7522,
+            "externalMarketId": "42.636179103"
+          }
+        ],
+        "isSuperSubEnabled": false,
+        "isBetProtectEligible": true,
+        "shouldDisplayStatsInRunner": true,
+        "eachwayAvailable": false,
+        "legTypes": [
+          "SIMPLE_SELECTION"
+        ]
+      },
+      "734.203735388": {
+        "marketId": "734.203735388",
+        "eventTypeId": 7522,
+        "competitionId": 10547864,
+        "eventId": 36457684,
+        "marketName": "S Gilgeous-Alexander - Pts + Reb + Ast",
+        "marketTime": "2026-12-23T01:10:00.000Z",
+        "marketType": "PLAYER_H_TOTAL_POINTS_+_REB_+_AST",
+        "bspMarket": false,
+        "sgmMarket": true,
+        "inPlay": false,
+        "numberOfRunners": 2,
+        "numberOfActiveRunners": 2,
+        "numberOfWinners": 1,
+        "sortPriority": 8,
+        "bettingType": "MOVING_HANDICAP",
+        "marketStatus": "OPEN",
+        "runners": [
+          {
+            "selectionId": 21662973,
+            "handicap": 41.5,
+            "runnerName": "Shai Gilgeous-Alexander Over",
+            "sortPriority": 1,
+            "result": {
+              "type": "OVER"
+            },
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/6d3ada8b-cf8b-40e4-a98d-166f9a1b223f/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/oklahoma_city_thunder.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "OKC",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": -112,
+                "americanOddsInt": -112
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 1.892857142857143
+                },
+                "fractionalOdds": {
+                  "numerator": 100,
+                  "denominator": 112
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": -110,
+                  "americanOddsInt": -110
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 1.909090909090909
+                  },
+                  "fractionalOdds": {
+                    "numerator": 100,
+                    "denominator": 110
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 21662974,
+            "handicap": 41.5,
+            "runnerName": "Shai Gilgeous-Alexander Under",
+            "sortPriority": 2,
+            "result": {
+              "type": "UNDER"
+            },
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/6d3ada8b-cf8b-40e4-a98d-166f9a1b223f/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/oklahoma_city_thunder.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "OKC",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": -118,
+                "americanOddsInt": -118
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 1.847457627118644
+                },
+                "fractionalOdds": {
+                  "numerator": 100,
+                  "denominator": 118
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": -120,
+                  "americanOddsInt": -120
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 1.833333333333333
+                  },
+                  "fractionalOdds": {
+                    "numerator": 100,
+                    "denominator": 120
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "canTurnInPlay": true,
+        "associatedMarkets": [
+          {
+            "eventId": 36457684,
+            "eventTypeId": 7522,
+            "externalMarketId": "42.636182316"
+          }
+        ],
+        "isSuperSubEnabled": false,
+        "isBetProtectEligible": true,
+        "shouldDisplayStatsInRunner": true,
+        "eachwayAvailable": false,
+        "legTypes": [
+          "SIMPLE_SELECTION"
+        ]
+      }
+    }
+  }
+}

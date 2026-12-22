@@ -423,6 +423,24 @@ def test_flatten_nba_pregame_page_emits_no_milestones(event_page_payload):
     assert [p for p in props if p["line_kind"] == "milestone"] == []
 
 
+PREGAME_COMBOS_FIXTURE_PATH = Path(
+    "tests/fixtures/fd_event_36457684_player_combos.json"
+)
+
+
+def test_shortened_market_name_still_yields_the_full_player_name():
+    props = flatten_event_page_response(
+        json.loads(PREGAME_COMBOS_FIXTURE_PATH.read_text(encoding="utf-8")),
+        event_id="36457684",
+        tab="player-combos",
+    )
+
+    assert [
+        (line["line"], line["over_odds"], line["under_odds"])
+        for line in _line(props, "Shai Gilgeous-Alexander", "pra", "ou")
+    ] == [(41.5, -112, -118)]
+
+
 def _flatten_live_sgp(**overrides) -> list[dict]:
     kwargs = {
         "event_id": LIVE_EVENT_ID,

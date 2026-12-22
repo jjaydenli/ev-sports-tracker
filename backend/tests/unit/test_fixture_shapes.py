@@ -82,6 +82,7 @@ _FD_EVENT_FILES = [
     "fd_event_36257605_live_sgp.json",
     "fd_event_36257605_player_combos.json",
     "fd_event_36257605_live_sgp_unpriced.json",
+    "fd_event_36457684_player_combos.json",
 ]
 
 

@@ -119,12 +119,6 @@ def parse_fd_american_odds(runner: dict[str, Any]) -> int | None:
         return None
 
 
-def _player_from_market_name(market_name: str) -> str | None:
-    if " - " not in market_name:
-        return None
-    return market_name.split(" - ", 1)[0].strip() or None
-
-
 def _parse_runner_side_line(runner_name: str) -> tuple[str, str, float | None]:
     match = RUNNER_SIDE_LINE_RE.match(runner_name.strip())
     if not match:
@@ -136,38 +130,23 @@ def _parse_runner_side_line(runner_name: str) -> tuple[str, str, float | None]:
     return player, side, line
 
 
-def _group_main_line_runners(
+def _group_ou_runners(
     runners: list[dict[str, Any]],
     *,
-    player: str,
-) -> dict[float, dict[str, Any]]:
-    grouped: dict[float, dict[str, Any]] = {}
-    for runner in runners:
-        result_type = str((runner.get("result") or {}).get("type") or "").upper()
-        side = result_type.lower() if result_type in {"OVER", "UNDER"} else None
-        if side is None:
-            _, side, _ = _parse_runner_side_line(str(runner.get("runnerName") or ""))
-        handicap = runner.get("handicap")
-        if handicap is None:
-            continue
-        line = float(handicap)
-        entry = grouped.setdefault(line, {})
-        entry[side] = runner
-    return grouped
-
-
-def _group_alt_line_runners(
-    runners: list[dict[str, Any]],
+    is_alt: bool,
 ) -> dict[tuple[str, float], dict[str, Any]]:
     grouped: dict[tuple[str, float], dict[str, Any]] = {}
     for runner in runners:
         try:
-            player, side, line = _parse_runner_side_line(str(runner.get("runnerName") or ""))
+            player, side, name_line = _parse_runner_side_line(
+                str(runner.get("runnerName") or "")
+            )
         except ValueError:
             continue
+        line = name_line if is_alt else runner.get("handicap")
         if line is None:
             continue
-        entry = grouped.setdefault((player, line), {})
+        entry = grouped.setdefault((player, float(line)), {})
         entry[side] = runner
     return grouped
 
@@ -234,38 +213,11 @@ def flatten_player_ou_market(
         return []
 
     market_id = str(fd_market.get("marketId") or "")
-    market_name = str(fd_market.get("marketName") or "")
     runners = fd_market.get("runners") or []
     props: list[dict[str, Any]] = []
     seen: set[tuple[str, str, float]] = set()
 
-    if is_alt:
-        for (player, line), sides in _group_alt_line_runners(runners).items():
-            over_runner = sides.get("over")
-            under_runner = sides.get("under")
-            if not over_runner or not under_runner:
-                continue
-            _append_ou_row(
-                props,
-                seen,
-                event_id=event_id,
-                tab=tab,
-                market_id=market_id,
-                market_type=market_type,
-                player=player,
-                canonical_market=canonical_market,
-                line=line,
-                over_runner=over_runner,
-                under_runner=under_runner,
-                is_main_line=False,
-            )
-        return props
-
-    parsed_player = _player_from_market_name(market_name)
-    if not parsed_player:
-        return []
-
-    for line, sides in _group_main_line_runners(runners, player=parsed_player).items():
+    for (player, line), sides in _group_ou_runners(runners, is_alt=is_alt).items():
         over_runner = sides.get("over")
         under_runner = sides.get("under")
         if not over_runner or not under_runner:
@@ -277,12 +229,12 @@ def flatten_player_ou_market(
             tab=tab,
             market_id=market_id,
             market_type=market_type,
-            player=parsed_player,
+            player=player,
             canonical_market=canonical_market,
             line=line,
             over_runner=over_runner,
             under_runner=under_runner,
-            is_main_line=True,
+            is_main_line=not is_alt,
         )
     return props
 

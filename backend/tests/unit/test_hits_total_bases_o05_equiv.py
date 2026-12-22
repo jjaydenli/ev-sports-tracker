@@ -158,6 +158,7 @@ def test_total_bases_above_half_line_not_borrowed_as_hits():
     assert full_ladder[0]["ev"] == only_equivalent[0]["ev"], (
         "2+/3+ total bases are not 2+/3+ hits; only 1+ total bases may price hits o0.5"
     )
+    assert full_ladder[0]["ladder_rungs"] == {}, "a 2+ total bases price is not a 2+ hits rung"
 
 
 def test_milestone_borrow_for_o05():

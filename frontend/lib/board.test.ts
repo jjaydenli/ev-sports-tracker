@@ -111,6 +111,10 @@ describe("bookLine", () => {
         { line: 19.5, over_odds: -270, under_odds: null, nearest: false },
         { line: 22.5, over_odds: -114, under_odds: -114, nearest: true },
       ],
+      ESPN: [
+        { line: 19.5, over_odds: -240, under_odds: null, nearest: false },
+        { line: 22.5, over_odds: -110, under_odds: -120, nearest: true },
+      ],
     },
   };
 
@@ -121,15 +125,15 @@ describe("bookLine", () => {
     });
   });
 
-  it("takes the marked rung when the book has no price", () => {
-    expect(bookLine(DOSUNMU_PTS_AST, FD)).toEqual({
+  it("finds theScore Bet's marked rung under its data name", () => {
+    expect(bookLine(DOSUNMU_PTS_AST, SCORE_BET)).toEqual({
       gapLine: 22.5,
-      prices: { over: -114, under: -114 },
+      prices: { over: -110, under: -120 },
     });
   });
 
   it("has nothing for a book with no price and no rung, or a board without the mark", () => {
-    expect(bookLine(DOSUNMU_PTS_AST, SCORE_BET)).toBeNull();
+    expect(bookLine({ [F.line]: 21.5, [F.ladderRungs]: {} }, FD)).toBeNull();
     expect(bookLine({ [F.line]: 21.5 }, FD)).toBeNull();
     const unmarked = { FanDuel: [{ line: 22.5, over_odds: -114, under_odds: -114 }] };
     expect(bookLine({ [F.line]: 21.5, [F.ladderRungs]: unmarked }, FD)).toBeNull();
@@ -148,15 +152,15 @@ describe("bookTip", () => {
 describe("bookChance", () => {
   const row = {
     [F.line]: 4.5,
-    [F.hitPctByBook]: { DraftKings: 74.2, FanDuel: 76.8 },
+    [F.hitPctByBook]: { DraftKings: 74.2, ESPN: 76.8 },
   };
   const atLine = { gapLine: null, prices: { over: -300, under: 240 } };
   const gap = { gapLine: 5.5, prices: { over: -132, under: 100 } };
 
   it("calls only a gap book's chance an estimate, and says when a book has none", () => {
     expect(bookChance(row, DK, atLine)).toBe("74.2% at 4.5");
-    expect(bookChance(row, FD, gap)).toBe("est. 76.8% at 4.5");
-    expect(bookChance(row, SCORE_BET, gap)).toBe("no estimate at 4.5");
+    expect(bookChance(row, SCORE_BET, gap)).toBe("est. 76.8% at 4.5");
+    expect(bookChance(row, FD, gap)).toBe("no estimate at 4.5");
   });
 
   it("stays blank on a board scraped before the field existed", () => {
@@ -183,16 +187,6 @@ describe("formatList", () => {
   ])("%j reads %j", (items, expected) => {
     expect(formatList(items)).toBe(expected);
   });
-
-  it("puts the comma before the last of three consensus books", () => {
-    const row = {
-      [F.lineSource]: "multi_book_consensus",
-      [F.sharpBooks]: ["DraftKings", "FanDuel", "ESPN"],
-    };
-    expect(lineSourceWords(row)).toBe(
-      "Fair price at Betr's number, averaged across DraftKings, FanDuel, and theScore Bet",
-    );
-  });
 });
 
 describe("lineSourceWords", () => {
@@ -200,6 +194,16 @@ describe("lineSourceWords", () => {
     const row = { [F.lineSource]: "milestone_interpolated", [F.sharpBooks]: ["FanDuel"] };
     expect(lineSourceWords(row)).toBe(
       "Fair price at Betr's number, estimated from FanDuel's milestone odds (e.g. 25+) either side of it",
+    );
+  });
+
+  it("names every averaged book by its display name", () => {
+    const row = {
+      [F.lineSource]: "multi_book_consensus",
+      [F.sharpBooks]: ["DraftKings", "FanDuel", "ESPN"],
+    };
+    expect(lineSourceWords(row)).toBe(
+      "Fair price at Betr's number, averaged across DraftKings, FanDuel, and theScore Bet",
     );
   });
 });

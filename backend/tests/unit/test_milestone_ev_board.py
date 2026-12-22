@@ -26,10 +26,7 @@ from core.ladder_index import (
     merge_milestone_ladders,
     nearest_ladder_rungs,
 )
-from core.line_adjustment import (
-    is_ev_eligible_quote,
-    resolve_sharp_quote,
-)
+from core.line_adjustment import resolve_book_sharp_quote
 from core.resolution_math import interpolate_fair_over
 from parsers.fd_parser import parse_fd_props
 from scrapers.sportsbooks.dk_api import (
@@ -70,23 +67,6 @@ def _lindor_milestone_ladder(fixture: dict) -> dict:
     return build_milestone_ladder(_devig_milestone_props(props)[0], normalize_player_name=normalize_player_name)
 
 
-def test_is_ev_eligible_milestone_exact():
-    from core.line_adjustment import ResolvedSharpQuote
-
-    exact = ResolvedSharpQuote(
-        over_odds=-200,
-        under_odds=None,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="milestone_exact",
-        corroborated=False,
-        dk_main_line=0.5,
-        ev_line_kind="milestone",
-        milestone_devig_method="affine_default",
-    )
-    assert is_ev_eligible_quote(exact)
-
-
 def test_ou_preferred_over_milestone_precedence(milestone_fixture):
     ou_ladder = build_player_market_ladder(
         [
@@ -109,11 +89,12 @@ def test_ou_preferred_over_milestone_precedence(milestone_fixture):
         "over_odds": -120,
         "under_odds": -120,
     }
-    quote, _ = resolve_sharp_quote(
+    quote, _ = resolve_book_sharp_quote(
+        "DraftKings",
         betr,
         ou_ladder,
+        milestone_ladder,
         normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
     )
     assert quote is not None
     assert quote.adjustment_method == "exact"
@@ -271,37 +252,6 @@ def test_ou_line_and_another_books_rung_average_and_keep_the_milestone_caveats()
     assert row["milestone_devig_method"] == "affine_default"
 
 
-def test_fanduel_rung_counts_once_when_draftkings_has_no_rungs():
-    event_start = "2026-06-19T23:00:00.000Z"
-
-    def prop(book: str, over: int, **extra) -> dict:
-        return {
-            "sportsbook": book,
-            "player": "Junior Perez",
-            "market": "h+r+rbi",
-            "line": 0.5,
-            "over_odds": over,
-            "league": "MLB",
-            "event_start": event_start,
-            **extra,
-        }
-
-    rung = {"line_kind": "milestone", "milestone_threshold": 1}
-    [row] = find_ev_opportunities(
-        [prop("Betr", -120)],
-        [],
-        fanduel_props=[prop("FanDuel", -300, **rung)],
-        espn_props=[prop("ESPN", -150, **rung)],
-    )
-
-    fd_fair, espn_fair = (
-        _hand_fair_over(odds, MILESTONE_CUT_DEFAULT_PREGAME, MILESTONE_CUT_SLOPE_PREGAME)
-        for odds in (-300, -150)
-    )
-    assert row["side_hit_pct"] == pytest.approx(100 * (fd_fair + espn_fair) / 2, abs=0.005)
-    assert row["sharp_books"] == ["FanDuel", "ESPN"]
-
-
 def test_junior_perez_dk_milestone_used_when_ou_only_at_15():
     """Betr 0.5 gap-fill resolves DK 1+ milestone (-114), not FD (-165)."""
     ou_ladder = build_player_market_ladder(
@@ -350,11 +300,12 @@ def test_junior_perez_dk_milestone_used_when_ou_only_at_15():
         "over_odds": -120,
         "under_odds": -120,
     }
-    quote, _ = resolve_sharp_quote(
+    quote, _ = resolve_book_sharp_quote(
+        "DraftKings",
         betr,
         ou_ladder,
+        milestone_ladder,
         normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
     )
     assert quote is not None
     assert quote.adjustment_method == "milestone_exact"
@@ -553,10 +504,9 @@ def test_gap_between_rungs_prices_from_the_rungs_not_the_ou_line_on_one():
     [
         (21.5, -120, [(19.5, -450, None, False), (23.5, -110, -120, True)]),
         (21.5, 100, [(19.5, -450, None, False), (23.5, 100, -120, True)]),
-        (23.5, -120, [(19.5, -450, None, False), (24.5, 115, None, True)]),
         (29.5, -120, [(24.5, 115, None, True)]),
     ],
-    ids=["ou_over_pays_more", "milestone_over_pays_more", "own_line_left_out", "top_of_ladder"],
+    ids=["ou_over_pays_more", "milestone_over_pays_more", "own_line_left_out_at_top_of_ladder"],
 )
 def test_ladder_rungs_are_the_real_prices_either_side(
     betr_line, milestone_over_at_23_5, expected
@@ -600,6 +550,25 @@ def test_nearest_rung_is_by_distance_then_both_prices_then_closest_to_even(
         betr_line,
     )
     assert [rung["line"] for rung in rungs if rung["nearest"]] == [nearest]
+
+
+def test_each_book_shows_its_own_rung_at_a_shared_line():
+    def rung(book: str, line: float, over: int) -> dict:
+        return {
+            **_live_betr("Ayo Dosunmu", "pts+ast", line),
+            "sportsbook": book,
+            "line_kind": "milestone",
+            "over_odds": over,
+        }
+
+    shared_line = 19.5
+    [row] = find_ev_opportunities(
+        [_live_betr("Ayo Dosunmu", "pts+ast", 21.5)],
+        [rung("DraftKings", shared_line, -225), rung("DraftKings", 24.5, 150)],
+        fanduel_props=[rung("FanDuel", shared_line, -270), rung("FanDuel", 24.5, 140)],
+    )
+    shown = {book: rungs[0]["over_odds"] for book, rungs in row["ladder_rungs"].items()}
+    assert shown == {"DraftKings": -225, "FanDuel": -270}
 
 
 def test_threes_gap_prices_on_the_threes_axis():

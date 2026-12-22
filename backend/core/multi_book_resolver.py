@@ -118,7 +118,6 @@ def resolve_multi_book_sharp_quote(
     Each book prefers O/U (at the Betr line, else between two lines), else its milestone
     rungs the same way. Every book that resolves enters the average.
     """
-    fd_ms = fd_milestone_ladder if fd_milestone_ladder is not None else {}
     dk_quote, dk_reason = resolve_book_sharp_quote(
         "DraftKings",
         betr_prop,
@@ -130,10 +129,9 @@ def resolve_multi_book_sharp_quote(
         "FanDuel",
         betr_prop,
         fd_ou_ladder,
-        fd_ms or None,
+        fd_milestone_ladder,
         normalize_player_name=normalize_player_name,
     )
-    espn_ms = espn_milestone_ladder if espn_milestone_ladder is not None else {}
     espn_quote: ResolvedSharpQuote | None = None
     espn_reason: str | None = None
     if espn_ou_ladder is not None or espn_milestone_ladder:
@@ -141,7 +139,7 @@ def resolve_multi_book_sharp_quote(
             "ESPN",
             betr_prop,
             espn_ou_ladder or {},
-            espn_ms or None,
+            espn_milestone_ladder,
             normalize_player_name=normalize_player_name,
         )
 

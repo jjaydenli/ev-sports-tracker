@@ -8,24 +8,20 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class SharpBookConfig:
     name: str
-    ev_priority: int  # lower = preferred EV source
     milestone_fallback: bool
 
 
 SHARP_BOOKS: list[SharpBookConfig] = [
     SharpBookConfig(
         "DraftKings",
-        ev_priority=1,
         milestone_fallback=True,
     ),
     SharpBookConfig(
         "FanDuel",
-        ev_priority=2,
         milestone_fallback=True,
     ),
     SharpBookConfig(
         "ESPN",
-        ev_priority=3,
         milestone_fallback=True,
     ),
 ]

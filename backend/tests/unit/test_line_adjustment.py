@@ -12,7 +12,7 @@ from core.ladder_index import build_milestone_ladder, build_player_market_ladder
 from core.line_adjustment import (
     BookQuote,
     ResolvedSharpQuote,
-    resolve_sharp_quote,
+    resolve_book_sharp_quote,
 )
 from core.multi_book_resolver import _assemble_multi_book_quote
 
@@ -49,8 +49,8 @@ def test_resolve_exact_line_on_alternate():
         "under_odds": -120,
     }
 
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
 
     assert reason is None
@@ -84,8 +84,8 @@ def test_resolve_no_bracket_returns_none():
         "under_odds": -120,
     }
 
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
 
     assert quote is None
@@ -130,11 +130,12 @@ def test_milestone_fallback_when_no_ou_bracket():
         "under_odds": -120,
     }
 
-    quote, _ = resolve_sharp_quote(
+    quote, _ = resolve_book_sharp_quote(
+        "DraftKings",
         betr,
         ou_ladder,
+        milestone_ladder,
         normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
     )
 
     assert quote is not None
@@ -193,8 +194,8 @@ def test_fox_points_no_bracket_resolves_to_none():
         normalize_player_name=normalize_player_name,
     )
 
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
 
     assert quote is None
@@ -294,8 +295,8 @@ def test_resolved_quote_exposes_sharp_event_start():
         "under_odds": -120,
         "event_start": "2026-06-19T23:05:00.000Z",
     }
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
     assert reason is None
     assert quote is not None
@@ -327,8 +328,8 @@ def test_conflicting_collision_drops_pm_key_from_ladder():
     assert "will smith|hits|2026-06-19T23" not in ladder
 
     betr = _ou_row("Will Smith", 0.5, -120, -120)
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
     assert quote is None
     assert reason == "no_dk_market"
@@ -344,8 +345,8 @@ def test_identical_odds_duplicate_keeps_matching():
         normalize_player_name=normalize_player_name,
     )
     betr = _ou_row("Solo Player", 0.5, -130, -130)
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
     assert reason is None
     assert quote is not None

@@ -27,7 +27,7 @@ from core.line_adjustment import (
     ResolvedSharpQuote,
     fair_probs_from_resolved,
     is_ev_eligible_quote,
-    resolve_sharp_quote,
+    resolve_book_sharp_quote,
 )
 from core.multi_book_resolver import resolve_multi_book_sharp_quote
 from core.resolution_math import (
@@ -301,11 +301,12 @@ def _match_sharp_quote(
             espn_milestone_ladder=milestone_ladders.get("ESPN"),
         )
     else:
-        resolved, reason = resolve_sharp_quote(
+        resolved, reason = resolve_book_sharp_quote(
+            "DraftKings",
             dfs_prop,
             dk_ou,
+            milestone,
             normalize_player_name=normalize_player_name,
-            milestone_ladder=milestone,
         )
     pm_key = build_player_market_key(dfs_prop)
     ladder_rungs: dict[str, list[dict]] = {}
@@ -447,7 +448,7 @@ def _append_side_opportunity(
             "espn_line_source": _book_field("ESPN", "line_source", resolved),
             "sharp_by_book": sharp_by_book,
             "hit_pct_by_book": {
-                book: round(implied_prob_to_pct(1.0 - over if side == "under" else over), 2)
+                book: implied_prob_to_pct(1.0 - over if side == "under" else over)
                 for book, over in fair_over_by_book
             },
             "ladder_rungs": ladder_rungs,

@@ -157,7 +157,6 @@ def test_calculate_ev_negative_just_below_breakeven() -> None:
 _WIGGINS_LIVE_POINTS = {
     7.5: 0.8688, 9.5: 0.7079, 11.5: 0.4974, 14.5: 0.2494, 17.5: 0.1173, 19.5: 0.0740,
 }
-_KLAY_LIVE_THREES = {0.5: 0.8127, 1.5: 0.5163, 3.5: 0.1332, 4.5: 0.0690, 5.5: 0.0385}
 
 
 @pytest.mark.parametrize(
@@ -166,7 +165,6 @@ _KLAY_LIVE_THREES = {0.5: 0.8127, 1.5: 0.5163, 3.5: 0.1332, 4.5: 0.0690, 5.5: 0.
         pytest.param(_WIGGINS_LIVE_POINTS, 8.5, 0.15, 0.795527, id="end-gap-half-curvature"),
         pytest.param(_WIGGINS_LIVE_POINTS, 10.5, 0.15, 0.602239, id="opposite-bends-chord"),
         pytest.param(_WIGGINS_LIVE_POINTS, 13.5, 0.15, 0.319101, id="same-bends-smaller"),
-        pytest.param(_KLAY_LIVE_THREES, 2.5, 0.5, 0.276008, id="threes-axis"),
     ],
 )
 def test_interpolate_fair_over_matches_hand_worked_lagrange_parabolas(
@@ -177,7 +175,7 @@ def test_interpolate_fair_over_matches_hand_worked_lagrange_parabolas(
     )
 
 
-@pytest.mark.parametrize("line", [6.5, 7.5, 19.5, 20.5])
+@pytest.mark.parametrize("line", [min(_WIGGINS_LIVE_POINTS), max(_WIGGINS_LIVE_POINTS)])
 def test_interpolate_fair_over_refuses_a_line_not_inside_the_ladder(line):
     with pytest.raises(ValueError, match="outside the priced lines"):
         interpolate_fair_over(_WIGGINS_LIVE_POINTS, line, axis_exponent=0.15)

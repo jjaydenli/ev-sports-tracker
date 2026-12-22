@@ -313,7 +313,6 @@ def test_fourth_sharp_book_resolves_without_per_book_guard(monkeypatch):
 
     pinnacle = sharp_books_mod.SharpBookConfig(
         "Pinnacle",
-        ev_priority=4,
         milestone_fallback=False,
     )
     monkeypatch.setattr(
@@ -507,15 +506,29 @@ def test_ou_line_between_rungs_does_not_move_the_gap_price():
     assert with_ou["sharp_books"] == ["ESPN"]
 
 
-def test_interpolated_line_shows_no_book_price():
+@pytest.mark.parametrize(
+    "fanduel_props",
+    [None, [_fd("Other Player", "points", 22.5, -110, -110)]],
+    ids=["draftkings_only", "with_fanduel"],
+)
+def test_gap_between_ou_lines_is_priced_before_a_rung_at_the_line(fanduel_props):
+    rung = {
+        **_dk("Test Player", "points", 22.5, -135, 0),
+        "under_odds": None,
+        "line_kind": "milestone",
+        "milestone_threshold": 23,
+    }
     dk = [
         _dk("Test Player", "points", 20.5, -150, 120),
+        rung,
         _dk("Test Player", "points", 24.5, 130, -160),
     ]
-    [row] = find_ev_opportunities([_betr("Test Player", "points", 22.5)], dk)
+    [row] = find_ev_opportunities(
+        [_betr("Test Player", "points", 22.5)], dk, fanduel_props=fanduel_props
+    )
     assert row["line_source"] == "dk_interpolated"
     assert row["sharp_books"] == ["DraftKings"]
-    assert (row["dk_over_odds"], row["dk_under_odds"]) == (None, None)
+    assert row["not_true_devig"] is False
 
 
 def _exact_ou_book_quote(

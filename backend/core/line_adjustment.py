@@ -15,7 +15,7 @@ from core.resolution_math import (
     _odds_from_fair_probs,
     interpolate_fair_over,
 )
-from utils.math_utils import american_to_implied, multiplicative_devig
+from utils.math_utils import multiplicative_devig
 
 LineKind = Literal["ou", "milestone"]
 
@@ -56,7 +56,7 @@ class ResolvedSharpQuote:
     """Sharp-book prices aligned to the Betr target line."""
 
     over_odds: int
-    under_odds: int | None
+    under_odds: int
     dk_line: float
     betr_line: float
     adjustment_method: str
@@ -84,9 +84,6 @@ def is_ev_eligible_quote(quote: ResolvedSharpQuote) -> bool:
 def fair_probs_from_resolved(resolved: ResolvedSharpQuote) -> tuple[float, float]:
     if resolved.fair_over is not None and resolved.fair_under is not None:
         return resolved.fair_over, resolved.fair_under
-    if resolved.under_odds is None:
-        fair_over = american_to_implied(resolved.over_odds)
-        return fair_over, 1.0 - fair_over
     return multiplicative_devig(resolved.over_odds, resolved.under_odds)
 
 
@@ -118,6 +115,38 @@ def _fair_over_between_lines(
         axis_exponent=settings.LINE_AXIS_EXPONENT_BY_MARKET.get(
             betr_prop["market"], settings.LINE_AXIS_EXPONENT
         ),
+    )
+
+
+def _estimated_quote(
+    target_line: float,
+    fair_over: float,
+    *,
+    book: str,
+    method: str,
+    line_kind: LineKind,
+    dk_main_line: float | None,
+    row: dict[str, Any],
+) -> ResolvedSharpQuote:
+    over_odds, under_odds = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
+    unquoted = BookQuote(
+        over_odds=None, under_odds=None, line_kind=line_kind, line_source=method
+    )
+    return ResolvedSharpQuote(
+        over_odds=over_odds,
+        under_odds=under_odds,
+        dk_line=target_line,
+        betr_line=target_line,
+        adjustment_method=method,
+        corroborated=line_kind == "ou",
+        dk_main_line=dk_main_line,
+        ev_line_kind=line_kind,
+        per_book=((book, unquoted),),
+        sharp_books=(book,),
+        milestone_devig_method=row.get("milestone_devig_method"),
+        sharp_event_start=_event_start_from_row(row),
+        fair_over=fair_over,
+        fair_under=1.0 - fair_over,
     )
 
 
@@ -175,29 +204,15 @@ def _resolve_ou_ladder(
         },
     )
     if fair_over is not None:
-        method = f"{book_prefix(book)}_interpolated"
-        over_odds, under_odds = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
-        bq = BookQuote(
-            over_odds=None,
-            under_odds=None,
-            line_kind="ou",
-            line_source=method,
-        )
         return (
-            ResolvedSharpQuote(
-                over_odds=over_odds,
-                under_odds=under_odds,
-                dk_line=target_line,
-                betr_line=target_line,
-                adjustment_method=method,
-                corroborated=True,
+            _estimated_quote(
+                target_line,
+                fair_over,
+                book=book,
+                method=f"{book_prefix(book)}_interpolated",
+                line_kind="ou",
                 dk_main_line=dk_main_line,
-                ev_line_kind="ou",
-                per_book=((book, bq),),
-                sharp_books=(book,),
-                sharp_event_start=_event_start_from_row(next(iter(lines.values()))),
-                fair_over=fair_over,
-                fair_under=1.0 - fair_over,
+                row=next(iter(lines.values())),
             ),
             None,
         )
@@ -266,30 +281,15 @@ def _resolve_milestone_ladder(
     )
     if fair_over is not None:
         row = next(iter(lines.values()))
-        source_book = row.get("sportsbook", "DraftKings")
-        over_odds, under_odds = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
-        bq = BookQuote(
-            over_odds=None,
-            under_odds=None,
-            line_kind="milestone",
-            line_source="milestone_interpolated",
-        )
         return (
-            ResolvedSharpQuote(
-                over_odds=over_odds,
-                under_odds=under_odds,
-                dk_line=target_line,
-                betr_line=target_line,
-                adjustment_method="milestone_interpolated",
-                corroborated=False,
+            _estimated_quote(
+                target_line,
+                fair_over,
+                book=row.get("sportsbook", "DraftKings"),
+                method="milestone_interpolated",
+                line_kind="milestone",
                 dk_main_line=dk_main_line,
-                ev_line_kind="milestone",
-                per_book=((source_book, bq),),
-                sharp_books=(source_book,),
-                milestone_devig_method=row["milestone_devig_method"],
-                sharp_event_start=_event_start_from_row(row),
-                fair_over=fair_over,
-                fair_under=1.0 - fair_over,
+                row=row,
             ),
             None,
         )
@@ -298,42 +298,6 @@ def _resolve_milestone_ladder(
     # a survival curve, not linearly; extrapolating one rung from a single anchor with
     # no slope estimate is unvalidated guessing.
     return None, "no_milestone_bracket"
-
-
-def resolve_sharp_quote(
-    betr_prop: dict,
-    ou_ladder: dict[str, dict[float, dict[str, Any]]],
-    *,
-    normalize_player_name,
-    milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
-) -> tuple[ResolvedSharpQuote | None, str | None]:
-    """
-    Resolve DK prices for a Betr prop.
-
-    Prefers true O/U lines; falls back to milestone (N+) when O/U is missing.
-    """
-    ou_quote, ou_reason = _resolve_ou_ladder(
-        betr_prop,
-        ou_ladder,
-        book="DraftKings",
-        normalize_player_name=normalize_player_name,
-    )
-
-    if milestone_ladder and ou_quote is None:
-        assert milestone_ladder is not None
-        milestone_quote, milestone_reason = _resolve_milestone_ladder(
-            betr_prop,
-            milestone_ladder,
-            normalize_player_name=normalize_player_name,
-        )
-        if milestone_quote is not None:
-            return milestone_quote, None
-        if ou_quote is None:
-            return None, milestone_reason or ou_reason
-
-    if ou_quote is not None:
-        return ou_quote, None
-    return None, ou_reason or "no_dk_market"
 
 
 def resolve_book_sharp_quote(
@@ -356,21 +320,8 @@ def resolve_book_sharp_quote(
         normalize_player_name=normalize_player_name,
     )
 
-    if (
-        cfg.milestone_fallback
-        and milestone_ladder
-        and ou_quote is None
-    ):
-        assert milestone_ladder is not None
-        milestone_quote, milestone_reason = _resolve_milestone_ladder(
-            betr_prop,
-            milestone_ladder,
-            normalize_player_name=normalize_player_name,
-        )
-        if milestone_quote is not None:
-            return milestone_quote, None
-        if ou_quote is None:
-            return None, milestone_reason or ou_reason
-    if ou_quote is not None:
-        return ou_quote, None
-    return None, ou_reason or _no_market_reason(book)
+    if ou_quote is not None or not (cfg.milestone_fallback and milestone_ladder):
+        return ou_quote, ou_reason
+    return _resolve_milestone_ladder(
+        betr_prop, milestone_ladder, normalize_player_name=normalize_player_name
+    )

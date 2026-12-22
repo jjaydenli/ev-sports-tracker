@@ -7,6 +7,7 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from config.pipeline_sources import BOOK_SOURCES, SOURCE_LABELS
 from core.line_adjustment import book_prefix
@@ -43,7 +44,6 @@ _SRC_ADJ_METHODS: frozenset[str] = frozenset(
         "milestone_interpolated",
     }
 )
-_SRC_UNKNOWN = "?"
 
 # Betting-idiomatic market abbreviations, keyed on canonical markets (config/market_maps.py).
 # Extend alongside any new canonical market; unmapped markets fall through to the raw name.
@@ -124,7 +124,7 @@ class _Column:
     cluster_swatch: bool = False
     ev_tier: bool = False
     credibility: bool = False
-    soft_glyph: bool = False
+    grey_marks: bool = False
 
 
 # Ordered column registry: single source for headers, widths, render order, and style roles.
@@ -144,7 +144,7 @@ _COLUMNS: tuple[_Column, ...] = (
     _Column("line", "Line", 4),
     _Column("hit", "Hit%", 5, credibility=True),
     _Column("ev", "EV%", 4, ev_tier=True, credibility=True),
-    *(_Column(book, SOURCE_LABELS[book], 11, soft_glyph=True) for book in BOOK_SOURCES),
+    *(_Column(book, SOURCE_LABELS[book], 11, grey_marks=True) for book in BOOK_SOURCES),
     _Column("src", "Src", 7, credibility=True),
     _Column("live", "Live", 5),
 )
@@ -199,28 +199,31 @@ def format_ou_odds(
     return f"{format_american_odds(over)}/{under_text}"
 
 
+def _src_tier(row: dict) -> Literal["exact", "ms", "adj", "?"]:
+    method = str(row.get("line_source", ""))
+    methods = {method}
+    if method == "multi_book_consensus":
+        methods = set((row.get("sharp_by_book") or {}).values()) or {"exact"}
+    if methods & _SRC_ADJ_METHODS:
+        return "adj"
+    if "milestone_exact" in methods:
+        return "ms"
+    return "exact" if methods <= _SRC_EXACT_METHODS else "?"
+
+
 def _format_src(row: dict) -> str:
     """Src label for a row: a real quote (exact / exact·N), or an inferred one (ms… / adj)."""
-    method = str(row.get("line_source", ""))
-    if method == "multi_book_consensus":
-        members = set((row.get("sharp_by_book") or {}).values())
-        if members & _SRC_ADJ_METHODS:
-            return "adj"
-        if "milestone_exact" in members:
-            return f"ms{_MILESTONE_GLYPH}"
-        books = row.get("sharp_books") or ()
-        return f"exact·{len(books)}" if len(books) > 1 else "exact"
-    if method in _SRC_EXACT_METHODS:
-        return "exact"
-    if method == "milestone_exact":
+    tier = _src_tier(row)
+    if tier == "ms":
         return f"ms{_MILESTONE_GLYPH}"
-    if method in _SRC_ADJ_METHODS:
-        return "adj"
-    return _SRC_UNKNOWN
+    books = row.get("sharp_books") or ()
+    if tier == "exact" and row.get("line_source") == "multi_book_consensus" and len(books) > 1:
+        return f"exact·{len(books)}"
+    return tier
 
 
 def _is_quoted_price(row: dict) -> bool:
-    return _format_src(row).startswith("exact")
+    return _src_tier(row) == "exact"
 
 
 def format_market(value: str | None) -> str:
@@ -530,7 +533,7 @@ def _apply_cell_styles(
         elif style.highlight:
             codes.append("33")
 
-        if color_ev and col.soft_glyph:
+        if color_ev and col.grey_marks:
             styled.append(_grey_glyph_and_gap_line(cell, codes))
             continue
 

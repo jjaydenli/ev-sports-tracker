@@ -4,16 +4,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from config.fd_markets import (
-    FD_EXTENDED_OU_MARKETS,
-    default_scrape_markets_for_league,
-)
 from parsers.fd_parser import parse_fd_prop, parse_fd_props
 from scrapers.sportsbooks.fd_api import count_fd_line_rows, flatten_event_page_response
 from scrapers.sportsbooks.fd_engine import (
     FanDuelEngine,
     parse_event_ids,
-    scrape_targets_for_markets,
 )
 
 EVENT_PAGE_FIXTURES = {
@@ -24,24 +19,18 @@ EVENT_PAGE_FIXTURES = {
 MLB_PITCHER_FIXTURE = Path("tests/fixtures/fd_event_35730475_pitcher_props.json")
 EVENT_ID = "35639109"
 MLB_EVENT_ID = "35730475"
-TAB_BY_MARKET = {
-    "points": "player-points",
-    "rebounds": "player-rebounds",
-    "assists": "player-assists",
-}
+PREGAME_SINGLE_STAT_TAB = "same-game-parlay-"
 
 
 @pytest.fixture
-def event_page_payloads() -> dict[str, dict]:
-    return {
-        market: json.loads(path.read_text(encoding="utf-8"))
-        for market, path in EVENT_PAGE_FIXTURES.items()
-    }
-
-
-@pytest.fixture
-def event_page_payload(event_page_payloads) -> dict:
-    return event_page_payloads["points"]
+def pregame_page() -> dict:
+    pages = [
+        json.loads(path.read_text(encoding="utf-8")) for path in EVENT_PAGE_FIXTURES.values()
+    ]
+    page = pages[0]
+    for other in pages[1:]:
+        page["attachments"]["markets"].update(other["attachments"]["markets"])
+    return page
 
 
 def test_parse_event_ids_from_game_url():
@@ -108,20 +97,9 @@ def test_parse_fd_props_skips_incomplete_rows():
     assert len(rows) == 1
 
 
-def test_default_markets_include_core_and_extended_stats():
-    engine = FanDuelEngine()
-    assert set(engine.markets) == set(default_scrape_markets_for_league("nba"))
-    assert set(FD_EXTENDED_OU_MARKETS).issubset(set(engine.markets))
-
-
 def test_mlb_default_markets_include_strikeouts():
     engine = FanDuelEngine(league="mlb")
     assert "pitching_strikeouts" in engine.markets
-
-
-def test_scrape_targets_maps_extended_markets_to_sgp_tab():
-    targets = scrape_targets_for_markets(["threes", "pra"], league="nba")
-    assert targets == [("same-game-parlay-", {"threes", "pra"})]
 
 
 @pytest.fixture
@@ -159,20 +137,13 @@ async def test_scrape_mlb_strikeouts_from_fixture(mlb_pitcher_payload, monkeypat
 
 
 @pytest.mark.asyncio
-async def test_scrape_flattens_points_from_fixture(event_page_payloads, monkeypatch):
+async def test_scrape_flattens_points_from_fixture(pregame_page, monkeypatch):
     async def mock_fetch(client, event_id, *, tab, markets=None, league="nba", is_live=False):
-        for market, fixture_tab in TAB_BY_MARKET.items():
-            if tab != fixture_tab:
-                continue
-            if markets is not None and market not in markets:
-                continue
-            return flatten_event_page_response(
-                event_page_payloads[market],
-                event_id=event_id,
-                tab=tab,
-                league=league,
-            )
-        return []
+        if tab != PREGAME_SINGLE_STAT_TAB:
+            return []
+        return flatten_event_page_response(
+            pregame_page, event_id=event_id, tab=tab, markets=markets, league=league
+        )
 
     monkeypatch.setattr(
         "scrapers.sportsbooks.fd_engine.fetch_and_flatten_event_page",
@@ -188,20 +159,13 @@ async def test_scrape_flattens_points_from_fixture(event_page_payloads, monkeypa
 
 
 @pytest.mark.asyncio
-async def test_scrape_flattens_all_core_markets(event_page_payloads, monkeypatch):
+async def test_scrape_flattens_all_core_markets(pregame_page, monkeypatch):
     async def mock_fetch(client, event_id, *, tab, markets=None, league="nba", is_live=False):
-        for market, fixture_tab in TAB_BY_MARKET.items():
-            if tab != fixture_tab:
-                continue
-            if markets is not None and market not in markets:
-                continue
-            return flatten_event_page_response(
-                event_page_payloads[market],
-                event_id=event_id,
-                tab=tab,
-                league=league,
-            )
-        return []
+        if tab != PREGAME_SINGLE_STAT_TAB:
+            return []
+        return flatten_event_page_response(
+            pregame_page, event_id=event_id, tab=tab, markets=markets, league=league
+        )
 
     monkeypatch.setattr(
         "scrapers.sportsbooks.fd_engine.fetch_and_flatten_event_page",
@@ -222,6 +186,8 @@ async def test_scrape_flattens_all_core_markets(event_page_payloads, monkeypatch
 
 LIVE_SLATE_FIXTURE = Path("tests/fixtures/fd_league_nba_live.json")
 LIVE_EVENT_ID = "36257605"
+LIVE_EVENT_IDS = {LIVE_EVENT_ID, "36257607"}
+PREGAME_TABS = {PREGAME_SINGLE_STAT_TAB, "player-combos"}
 LIVE_PAGE_FIXTURES = {
     "live-sgp": Path("tests/fixtures/fd_event_36257605_live_sgp.json"),
     "player-combos": Path("tests/fixtures/fd_event_36257605_player_combos.json"),
@@ -233,7 +199,7 @@ PREGAME_EVENT_IDS = {
 }
 
 
-def _route_fd_traffic(monkeypatch) -> None:
+def _route_fd_traffic(monkeypatch) -> list[tuple[str, str]]:
     """Serve the live slate, LAC@GS's live tabs, and a captured pregame points page.
 
     Live pages answer only for LAC@GS (TOR@LAL has no capture, so it 404s), and the
@@ -245,16 +211,18 @@ def _route_fd_traffic(monkeypatch) -> None:
         tab: json.loads(path.read_text(encoding="utf-8"))
         for tab, path in LIVE_PAGE_FIXTURES.items()
     }
+    requested: list[tuple[str, str]] = []
     pregame_points = json.loads(EVENT_PAGE_FIXTURES["points"].read_text(encoding="utf-8"))
 
     def handler(request: httpx.Request) -> httpx.Response:
         params = request.url.params
         if params.get("page") == "CUSTOM":
             return httpx.Response(200, json=slate, request=request)
-        tab, event_id = params.get("tab"), params.get("eventId")
+        tab, event_id = params["tab"], params["eventId"]
+        requested.append((event_id, tab))
         if event_id == LIVE_EVENT_ID and tab in live_pages:
             return httpx.Response(200, json=live_pages[tab], request=request)
-        if event_id in PREGAME_EVENT_IDS and tab == TAB_BY_MARKET["points"]:
+        if event_id in PREGAME_EVENT_IDS and tab == PREGAME_SINGLE_STAT_TAB:
             return httpx.Response(200, json=pregame_points, request=request)
         return httpx.Response(404, request=request)
 
@@ -263,6 +231,7 @@ def _route_fd_traffic(monkeypatch) -> None:
         "scrapers.sportsbooks.fd_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
+    return requested
 
 
 @pytest.mark.asyncio
@@ -272,9 +241,14 @@ async def test_scrape_routes_live_and_pregame_events_to_their_tabs(monkeypatch):
     Kris Dunn's assists 4.5 is on LAC@GS's live-sgp page, and pts+reb+ast is only on
     its player-combos page, so both live tabs must have been fetched for that event.
     """
-    _route_fd_traffic(monkeypatch)
+    requested = _route_fd_traffic(monkeypatch)
 
     props = await FanDuelEngine(league="nba").scrape()
+
+    assert sorted(requested) == sorted(
+        [(event_id, tab) for event_id in PREGAME_EVENT_IDS for tab in PREGAME_TABS]
+        + [(event_id, tab) for event_id in LIVE_EVENT_IDS for tab in LIVE_PAGE_FIXTURES]
+    )
 
     live = [row for row in props if row.get("is_live")]
     pregame = [row for row in props if not row.get("is_live")]
@@ -283,7 +257,7 @@ async def test_scrape_routes_live_and_pregame_events_to_their_tabs(monkeypatch):
     assert ("Kris Dunn", "assists") in {(row["player"], row["market"]) for row in live}
     assert "pra" in {row["market"] for row in live}
     assert {row["event_id"] for row in pregame} == PREGAME_EVENT_IDS
-    assert {row["tab"] for row in pregame} == {TAB_BY_MARKET["points"]}
+    assert {row["tab"] for row in pregame} == {PREGAME_SINGLE_STAT_TAB}
 
 
 @pytest.mark.asyncio

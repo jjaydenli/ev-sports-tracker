@@ -16,13 +16,10 @@ from config.fd_competitions import (
     parse_event_id_from_url,
 )
 from config.fd_markets import (
-    FD_SGP_TAB,
     default_scrape_markets_for_league,
-    is_core_ou_market,
-    is_extended_ou_market,
     known_markets_for_league,
     live_tab_markets_for_league,
-    tab_for_canonical_market,
+    pregame_tab_markets_for_league,
 )
 from scrapers.base_scraper import BaseScraper
 from scrapers.sportsbooks.fd_api import (
@@ -62,39 +59,17 @@ def scrape_targets_for_markets(
     markets: list[str],
     *,
     league: str = DEFAULT_LEAGUE,
-) -> list[tuple[str, set[str] | None]]:
-    """
-    Map requested canonical markets to event-page tab fetches.
-
-    NBA core stats use dedicated tabs; extended stats share one SGP tab request.
-    MLB groups pitcher/batter O/U markets by category tab.
-    """
-    tab_markets: dict[str, set[str]] = {}
-    extended: set[str] = set()
-
-    for market in markets:
-        if is_core_ou_market(market, league=league):
-            tab = tab_for_canonical_market(market, league=league)
-            if tab:
-                tab_markets.setdefault(tab, set()).add(market)
-        elif is_extended_ou_market(market, league=league):
-            extended.add(market)
-
-    targets: list[tuple[str, set[str] | None]] = list(tab_markets.items())
-    if extended:
-        targets.append((FD_SGP_TAB, extended))
-    return targets
-
-
-def live_scrape_targets(
-    markets: list[str],
-    *,
-    league: str = DEFAULT_LEAGUE,
-) -> list[tuple[str, set[str] | None]]:
-    """Map requested canonical markets to in-play tab fetches; empty when the league has none."""
+    is_live: bool,
+) -> list[tuple[str, set[str]]]:
+    """Map requested canonical markets to tab fetches; empty when the state has no tabs."""
+    registry = (
+        live_tab_markets_for_league(league)
+        if is_live
+        else pregame_tab_markets_for_league(league)
+    )
     wanted = set(markets)
-    targets: list[tuple[str, set[str] | None]] = []
-    for tab, tab_markets in live_tab_markets_for_league(league).items():
+    targets: list[tuple[str, set[str]]] = []
+    for tab, tab_markets in registry.items():
         selected = wanted.intersection(tab_markets)
         if selected:
             targets.append((tab, selected))
@@ -106,7 +81,7 @@ class TabFetch(NamedTuple):
 
     event_id: str
     tab: str
-    markets: set[str] | None
+    markets: set[str]
     is_live: bool
 
 
@@ -186,8 +161,8 @@ class FanDuelEngine(BaseScraper):
     def _tab_fetches(
         self,
         event_ids: list[str],
-        pregame_targets: list[tuple[str, set[str] | None]],
-        live_targets: list[tuple[str, set[str] | None]],
+        pregame_targets: list[tuple[str, set[str]]],
+        live_targets: list[tuple[str, set[str]]],
     ) -> list[TabFetch]:
         """Live events take live tabs only; pregame events are skipped under live_only."""
         fetches: list[TabFetch] = []
@@ -205,8 +180,12 @@ class FanDuelEngine(BaseScraper):
         return fetches
 
     async def scrape(self) -> list[dict[str, Any]]:
-        pregame_targets = scrape_targets_for_markets(self.markets, league=self.league)
-        live_targets = live_scrape_targets(self.markets, league=self.league)
+        pregame_targets = scrape_targets_for_markets(
+            self.markets, league=self.league, is_live=False
+        )
+        live_targets = scrape_targets_for_markets(
+            self.markets, league=self.league, is_live=True
+        )
         if not pregame_targets and not live_targets:
             return []
 

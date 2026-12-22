@@ -1,24 +1,15 @@
 import pytest
 
 from config.fd_markets import (
-    FD_DEFAULT_SCRAPE_MARKETS,
+    _STAT_SUFFIX_TO_CANONICAL_BY_LEAGUE,
     FD_LIVE_TAB_MARKETS_BY_LEAGUE,
-    FD_MLB_DEFAULT_SCRAPE_MARKETS,
-    FD_MLB_MILESTONE_MARKETS,
-    canonical_to_tab_for_league,
+    FD_PREGAME_TAB_MARKETS_BY_LEAGUE,
     default_scrape_markets_for_league,
-    is_core_ou_market,
-    milestone_markets_for_league,
     milestone_threshold_to_line,
     parse_player_milestone_market_type,
     parse_player_ou_market_type,
-    tab_for_canonical_market,
 )
 from scrapers.sportsbooks.fd_engine import scrape_targets_for_markets
-
-
-def test_nba_default_scrape_markets_unchanged():
-    assert default_scrape_markets_for_league("nba") == FD_DEFAULT_SCRAPE_MARKETS
 
 
 def test_nba_parse_player_ou_market_type():
@@ -104,18 +95,24 @@ def test_nba_parse_player_milestone_market_type_rejects_unmapped(market_type):
     assert parse_player_milestone_market_type(market_type, league="nba") is None
 
 
-def test_live_tab_markets_partition_each_leagues_default_markets():
-    """Live tabs must split a league's markets with no overlap: a market fetched from two
-    tabs gives two same-line O/U rows, and build_player_market_ladder drops the pm_key
-    when their prices differ."""
-    assert "nba" in FD_LIVE_TAB_MARKETS_BY_LEAGUE
-    for league, tabs in FD_LIVE_TAB_MARKETS_BY_LEAGUE.items():
-        seen: dict[str, str] = {}
-        for tab, markets in tabs.items():
-            for market in markets:
-                assert market not in seen, f"{league}: {market} in {seen[market]} and {tab}"
-                seen[market] = tab
-        assert set(seen) == set(default_scrape_markets_for_league(league)), league
+def test_each_market_has_one_tab_per_state_and_a_market_type_suffix():
+    for league, pregame_tabs in FD_PREGAME_TAB_MARKETS_BY_LEAGUE.items():
+        parsed = {market for _, market in _STAT_SUFFIX_TO_CANONICAL_BY_LEAGUE[league]}
+        tabs_by_state = {
+            "pregame": pregame_tabs,
+            "live": FD_LIVE_TAB_MARKETS_BY_LEAGUE.get(league, {}),
+        }
+        for state, tabs in tabs_by_state.items():
+            seen: dict[str, str] = {}
+            for tab, markets in tabs.items():
+                for market in markets:
+                    where = f"{league} {state}: {market} on {tab}"
+                    assert market not in seen, f"{where} and {seen[market]}"
+                    assert market in parsed, f"{where} has no marketType suffix"
+                    seen[market] = tab
+            if state == "live":
+                extra = set(seen) - set(default_scrape_markets_for_league(league))
+                assert not extra, f"{league}: live but not pregame {extra}"
 
 
 def test_milestone_threshold_to_line():
@@ -123,46 +120,24 @@ def test_milestone_threshold_to_line():
     assert milestone_threshold_to_line(3) == 2.5
 
 
-def test_mlb_milestone_markets_registry():
-    assert "total_bases" in FD_MLB_MILESTONE_MARKETS
-    assert milestone_markets_for_league("nba") == ()
-
-
-def test_mlb_tab_for_strikeouts():
-    assert tab_for_canonical_market("pitching_strikeouts", league="mlb") == "pitcher-props"
-    assert tab_for_canonical_market("hits", league="mlb") == "batter-props"
-
-
 def test_mlb_default_scrape_includes_all_configured_markets():
-    assert "pitching_strikeouts" in FD_MLB_DEFAULT_SCRAPE_MARKETS
-    assert "hits" in FD_MLB_DEFAULT_SCRAPE_MARKETS
-    assert len(FD_MLB_DEFAULT_SCRAPE_MARKETS) == 13
+    markets = default_scrape_markets_for_league("mlb")
+    assert "pitching_strikeouts" in markets
+    assert "hits" in markets
+    assert len(markets) == 13
 
 
 def test_mlb_scrape_targets_groups_pitcher_markets_on_one_tab():
     targets = scrape_targets_for_markets(
-        ["pitching_strikeouts", "hits_allowed", "earned_runs"], league="mlb"
+        ["pitching_strikeouts", "hits_allowed", "earned_runs"],
+        league="mlb",
+        is_live=False,
     )
     assert ("pitcher-props", {"pitching_strikeouts", "hits_allowed", "earned_runs"}) in targets
 
 
-def test_nba_scrape_targets_unchanged():
-    assert scrape_targets_for_markets(["points"], league="nba") == [
-        ("player-points", {"points"})
-    ]
-    assert scrape_targets_for_markets(["threes", "pra"], league="nba") == [
-        ("same-game-parlay-", {"threes", "pra"}),
-    ]
-
-
-def test_is_core_ou_market_per_league():
-    assert is_core_ou_market("points", league="nba")
-    assert not is_core_ou_market("pitching_strikeouts", league="nba")
-    assert is_core_ou_market("pitching_strikeouts", league="mlb")
-    assert is_core_ou_market("hits", league="mlb")
-
-
-def test_canonical_to_tab_nba_matches_legacy():
-    nba = canonical_to_tab_for_league("nba")
-    assert nba["points"] == "player-points"
-    assert nba["rebounds"] == "player-rebounds"
+@pytest.mark.parametrize("is_live, single_stat_tab", [(False, "same-game-parlay-"), (True, "live-sgp")])
+def test_nba_scrape_targets_split_single_stats_and_combos(is_live, single_stat_tab):
+    assert scrape_targets_for_markets(
+        ["points", "pra", "threes"], league="nba", is_live=is_live
+    ) == [(single_stat_tab, {"points", "threes"}), ("player-combos", {"pra"})]

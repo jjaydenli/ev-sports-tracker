@@ -4,40 +4,12 @@ from __future__ import annotations
 
 import re
 
-# --- NBA (legacy module-level aliases; behavior unchanged) ---
-
-FD_TAB_CANONICAL_MARKETS: dict[str, str] = {
-    "player-points": "points",
-    "player-rebounds": "rebounds",
-    "player-assists": "assists",
-}
-
-FD_CANONICAL_TO_TAB: dict[str, str] = {
-    market: tab for tab, market in FD_TAB_CANONICAL_MARKETS.items()
-}
-
-FD_SGP_TAB = "same-game-parlay-"
-
-# FanDuel's in-play tab slugs. Live SGP carries every player O/U plus single-stat N+
-# milestones; Player Combos is the only tab with combo N+ milestones. On a pregame
-# event Live SGP holds game lines only, so these are fetched for live games alone.
+FD_PREGAME_SGP_TAB = "same-game-parlay-"
 FD_LIVE_SGP_TAB = "live-sgp"
-FD_LIVE_COMBOS_TAB = "player-combos"
+FD_COMBOS_TAB = "player-combos"
 
-FD_PLAYER_PROP_TABS: tuple[str, ...] = tuple(FD_TAB_CANONICAL_MARKETS)
-
-FD_EXTENDED_OU_MARKETS: tuple[str, ...] = (
-    "threes",
-    "pts+reb",
-    "pts+ast",
-    "pra",
-    "reb+ast",
-)
-
-FD_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
-    *FD_TAB_CANONICAL_MARKETS.values(),
-    *FD_EXTENDED_OU_MARKETS,
-)
+FD_NBA_SINGLE_STAT_MARKETS: tuple[str, ...] = ("points", "rebounds", "assists", "threes")
+FD_NBA_COMBO_MARKETS: tuple[str, ...] = ("pts+reb", "pts+ast", "pra", "reb+ast")
 
 _STAT_SUFFIX_TO_CANONICAL_NBA: tuple[tuple[str, str], ...] = (
     ("POINTS_+_REB_+_AST", "pra"),
@@ -79,16 +51,6 @@ FD_MLB_BATTER_OU_MARKETS: tuple[str, ...] = (
     "batting_walks",
 )
 
-FD_MLB_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
-    *FD_MLB_PITCHER_OU_MARKETS,
-    *FD_MLB_BATTER_OU_MARKETS,
-)
-
-FD_MLB_TAB_MARKETS: dict[str, tuple[str, ...]] = {
-    FD_MLB_PITCHER_TAB: FD_MLB_PITCHER_OU_MARKETS,
-    FD_MLB_BATTER_TAB: FD_MLB_BATTER_OU_MARKETS,
-}
-
 _STAT_SUFFIX_TO_CANONICAL_MLB: tuple[tuple[str, str], ...] = (
     ("HITS_+_RUNS_+_RBIS", "h+r+rbi"),
     ("HITS_+_RUNS_+_RBI", "h+r+rbi"),
@@ -109,49 +71,26 @@ _STAT_SUFFIX_TO_CANONICAL_MLB: tuple[tuple[str, str], ...] = (
 
 # --- Per-league registries ---
 
-FD_TAB_CANONICAL_MARKETS_BY_LEAGUE: dict[str, dict[str, str]] = {
-    "nba": dict(FD_TAB_CANONICAL_MARKETS),
-    "mlb": {},
-}
-
-FD_TAB_MARKETS_BY_LEAGUE: dict[str, dict[str, tuple[str, ...]]] = {
-    "nba": {tab: (market,) for tab, market in FD_TAB_CANONICAL_MARKETS.items()},
-    "mlb": dict(FD_MLB_TAB_MARKETS),
-}
-
-FD_EXTENDED_OU_MARKETS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
-    "nba": FD_EXTENDED_OU_MARKETS,
-    "mlb": (),
-}
-
-FD_MLB_MILESTONE_MARKETS: tuple[str, ...] = (
-    "hits",
-    "total_bases",
-    "runs",
-    "rbi",
-    "h+r+rbi",
-)
-
-FD_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
-    "nba": FD_DEFAULT_SCRAPE_MARKETS,
-    "mlb": FD_MLB_DEFAULT_SCRAPE_MARKETS,
-}
-
-FD_MILESTONE_MARKETS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
-    "mlb": FD_MLB_MILESTONE_MARKETS,
-}
-
 # Leagues whose milestone (N+) markets flatten from in-play pages only. Pregame NBA
 # milestones are held back so pregame output is unchanged; removing "nba" turns them on.
 FD_LIVE_ONLY_MILESTONE_LEAGUES: frozenset[str] = frozenset({"nba"})
 
-# In-play tabs per league, keyed tab -> markets. Each market comes from exactly one tab:
-# both NBA tabs carry the combo O/Us, and fetching them twice would collide in the ladder.
+FD_PREGAME_TAB_MARKETS_BY_LEAGUE: dict[str, dict[str, tuple[str, ...]]] = {
+    "nba": {
+        FD_PREGAME_SGP_TAB: FD_NBA_SINGLE_STAT_MARKETS,
+        FD_COMBOS_TAB: FD_NBA_COMBO_MARKETS,
+    },
+    "mlb": {
+        FD_MLB_PITCHER_TAB: FD_MLB_PITCHER_OU_MARKETS,
+        FD_MLB_BATTER_TAB: FD_MLB_BATTER_OU_MARKETS,
+    },
+}
+
 # A league with no entry is not scraped live.
 FD_LIVE_TAB_MARKETS_BY_LEAGUE: dict[str, dict[str, tuple[str, ...]]] = {
     "nba": {
-        FD_LIVE_SGP_TAB: ("points", "rebounds", "assists", "threes"),
-        FD_LIVE_COMBOS_TAB: ("pts+reb", "pts+ast", "pra", "reb+ast"),
+        FD_LIVE_SGP_TAB: FD_NBA_SINGLE_STAT_MARKETS,
+        FD_COMBOS_TAB: FD_NBA_COMBO_MARKETS,
     },
 }
 
@@ -203,24 +142,13 @@ def _league_key(league: str) -> str:
     return league.lower()
 
 
-def tab_canonical_markets_for_league(league: str = "nba") -> dict[str, str]:
-    return FD_TAB_CANONICAL_MARKETS_BY_LEAGUE[_league_key(league)]
-
-
-def tab_markets_for_league(league: str = "nba") -> dict[str, tuple[str, ...]]:
-    return FD_TAB_MARKETS_BY_LEAGUE[_league_key(league)]
-
-
-def extended_ou_markets_for_league(league: str = "nba") -> tuple[str, ...]:
-    return FD_EXTENDED_OU_MARKETS_BY_LEAGUE[_league_key(league)]
+def pregame_tab_markets_for_league(league: str = "nba") -> dict[str, tuple[str, ...]]:
+    return FD_PREGAME_TAB_MARKETS_BY_LEAGUE[_league_key(league)]
 
 
 def default_scrape_markets_for_league(league: str = "nba") -> tuple[str, ...]:
-    return FD_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE[_league_key(league)]
-
-
-def milestone_markets_for_league(league: str = "nba") -> tuple[str, ...]:
-    return FD_MILESTONE_MARKETS_BY_LEAGUE.get(_league_key(league), ())
+    tab_markets = pregame_tab_markets_for_league(league)
+    return tuple(market for markets in tab_markets.values() for market in markets)
 
 
 def live_tab_markets_for_league(league: str = "nba") -> dict[str, tuple[str, ...]]:
@@ -234,35 +162,6 @@ def milestones_are_live_only(league: str = "nba") -> bool:
 def milestone_threshold_to_line(threshold: int) -> float:
     """Map FD N+ milestone to Betr half-point line (N+ -> line N - 0.5)."""
     return float(threshold) - 0.5
-
-
-def canonical_to_tab_for_league(league: str = "nba") -> dict[str, str]:
-    key = _league_key(league)
-    if key == "nba":
-        return dict(FD_CANONICAL_TO_TAB)
-    mapping: dict[str, str] = {}
-    for tab, markets in tab_markets_for_league(league).items():
-        for market in markets:
-            mapping[market] = tab
-    return mapping
-
-
-def is_multi_market_tab(tab: str, *, league: str = "nba") -> bool:
-    """True when one tab fetch can return multiple canonical O/U markets."""
-    key = _league_key(league)
-    if tab in live_tab_markets_for_league(key):
-        return True
-    if key == "mlb":
-        return tab in tab_markets_for_league(league)
-    return tab == FD_SGP_TAB
-
-
-def canonical_market_for_tab(tab: str, *, league: str = "nba") -> str | None:
-    return tab_canonical_markets_for_league(league).get(tab)
-
-
-def tab_for_canonical_market(market: str, *, league: str = "nba") -> str | None:
-    return canonical_to_tab_for_league(league).get(market)
 
 
 def _canonical_for_stat_suffix(stat_suffix: str, *, league: str = "nba") -> str | None:
@@ -362,49 +261,5 @@ def parse_player_ou_market_type(
     return None
 
 
-def is_player_milestone_market_for_tab(
-    market_type: str,
-    tab: str,
-    *,
-    league: str = "nba",
-) -> bool:
-    """True when marketType is a milestone ladder row for this tab's stat family."""
-    parsed = parse_player_milestone_market_type(market_type, league=league)
-    if not parsed:
-        return False
-    market, _ = parsed
-    if is_multi_market_tab(tab, league=league):
-        return market in tab_markets_for_league(league).get(tab, ()) or market in milestone_markets_for_league(league)
-    return market == canonical_market_for_tab(tab, league=league)
-
-
-def is_player_ou_market_for_tab(
-    market_type: str,
-    tab: str,
-    *,
-    league: str = "nba",
-) -> bool:
-    """True when marketType is a main or alt player O/U ladder for this tab's stat."""
-    parsed = parse_player_ou_market_type(market_type, league=league)
-    if not parsed:
-        return False
-    market, _ = parsed
-    if is_multi_market_tab(tab, league=league):
-        return market in tab_markets_for_league(league).get(tab, ())
-    return market == canonical_market_for_tab(tab, league=league)
-
-
-def is_extended_ou_market(market: str, *, league: str = "nba") -> bool:
-    return market in extended_ou_markets_for_league(league)
-
-
-def is_core_ou_market(market: str, *, league: str = "nba") -> bool:
-    return market in canonical_to_tab_for_league(league)
-
-
 def known_markets_for_league(league: str = "nba") -> frozenset[str]:
-    key = _league_key(league)
-    markets = set(default_scrape_markets_for_league(key))
-    markets.update(canonical_to_tab_for_league(key))
-    markets.update(extended_ou_markets_for_league(key))
-    return frozenset(markets)
+    return frozenset(default_scrape_markets_for_league(league))

@@ -16,10 +16,6 @@ from config.fd_competitions import (
     extract_event_ids,
 )
 from config.fd_markets import (
-    FD_SGP_TAB,
-    canonical_market_for_tab,
-    is_multi_market_tab,
-    is_player_ou_market_for_tab,
     milestone_threshold_to_line,
     milestones_are_live_only,
     parse_player_milestone_market_type,
@@ -404,61 +400,38 @@ def flatten_event_page_response(
     fd_markets = attachments.get("markets") or {}
     line_rows: list[dict[str, Any]] = []
 
-    if tab == FD_SGP_TAB or is_multi_market_tab(tab, league=league):
-        allowed = markets
-        for fd_market in fd_markets.values():
-            if is_live and fd_market.get("marketStatus") != "OPEN":
-                continue
-            market_type = str(fd_market.get("marketType") or "")
-            parsed = parse_player_ou_market_type(market_type, league=league)
-            if parsed:
-                canonical_market, _ = parsed
-                if allowed is not None and canonical_market not in allowed:
-                    continue
-                line_rows.extend(
-                    flatten_player_ou_market(
-                        fd_market,
-                        event_id=event_id,
-                        tab=tab,
-                        canonical_market=canonical_market,
-                        league=league,
-                    )
-                )
-                continue
-
-            parsed_ms = parse_player_milestone_market_type(market_type, league=league)
-            if parsed_ms:
-                if milestones_are_live_only(league) and not is_live:
-                    continue
-                canonical_market, _ = parsed_ms
-                if allowed is not None and canonical_market not in allowed:
-                    continue
-                line_rows.extend(
-                    flatten_player_milestone_market(
-                        fd_market,
-                        event_id=event_id,
-                        tab=tab,
-                        league=league,
-                    )
-                )
-    else:
-        tab_market = canonical_market_for_tab(tab, league=league)
-        if not tab_market:
-            logger.error(f"unknown fanduel tab for flatten: {tab}")
-            return []
-        if markets is not None and tab_market not in markets:
-            return []
-
-        for fd_market in fd_markets.values():
-            market_type = str(fd_market.get("marketType") or "")
-            if not is_player_ou_market_for_tab(market_type, tab, league=league):
+    for fd_market in fd_markets.values():
+        if is_live and fd_market.get("marketStatus") != "OPEN":
+            continue
+        market_type = str(fd_market.get("marketType") or "")
+        parsed = parse_player_ou_market_type(market_type, league=league)
+        if parsed:
+            canonical_market, _ = parsed
+            if markets is not None and canonical_market not in markets:
                 continue
             line_rows.extend(
                 flatten_player_ou_market(
                     fd_market,
                     event_id=event_id,
                     tab=tab,
-                    canonical_market=tab_market,
+                    canonical_market=canonical_market,
+                    league=league,
+                )
+            )
+            continue
+
+        parsed_ms = parse_player_milestone_market_type(market_type, league=league)
+        if parsed_ms:
+            if milestones_are_live_only(league) and not is_live:
+                continue
+            canonical_market, _ = parsed_ms
+            if markets is not None and canonical_market not in markets:
+                continue
+            line_rows.extend(
+                flatten_player_milestone_market(
+                    fd_market,
+                    event_id=event_id,
+                    tab=tab,
                     league=league,
                 )
             )

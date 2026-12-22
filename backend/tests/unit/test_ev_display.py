@@ -42,7 +42,10 @@ def test_src_says_whether_the_sharp_price_is_quoted_inferred_or_adjusted():
             ("exact", "dk_alt", "fd_exact", "fd_alt", "espn_exact", "espn_alt"), "exact"
         ),
         "milestone_exact": "ms◆",
-        "dk_interpolated": "adj",
+        **dict.fromkeys(
+            ("dk_interpolated", "fd_interpolated", "espn_interpolated", "milestone_interpolated"),
+            "adj",
+        ),
         "multi_book_consensus": "exact·3",
     }
     unlabelled = EV_ELIGIBLE_ADJUSTMENT_METHODS - set(expected)

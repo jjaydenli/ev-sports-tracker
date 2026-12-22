@@ -1,11 +1,14 @@
-"""Pure probability math for line adjustment (logit, devig, interpolation)."""
+"""Pure probability math for line adjustment (devig, interpolation)."""
 
 from __future__ import annotations
 
 import math
 from dataclasses import dataclass
+from statistics import NormalDist
 
 from utils.math_utils import multiplicative_devig
+
+_STANDARD_NORMAL = NormalDist()
 
 
 def _logit(probability: float) -> float:
@@ -17,12 +20,45 @@ def _inv_logit(value: float) -> float:
     return 1 / (1 + math.exp(-value))
 
 
-def _interp_logit(p_low: float, p_high: float, weight_high: float) -> float:
-    """Linear interpolation in logit space; weight_high=1 -> p_high."""
-    weight_high = min(max(weight_high, 0.0), 1.0)
-    low = _logit(p_low)
-    high = _logit(p_high)
-    return _inv_logit((1 - weight_high) * low + weight_high * high)
+def interpolate_fair_over(
+    fair_over_by_line: dict[float, float], target_line: float, *, axis_exponent: float
+) -> float:
+    """Fair P(over) at a line between two priced lines.
+
+    Capped quadratic in probit space on ``line ** axis_exponent``: the chord between the two
+    neighbouring lines plus the smaller of the two three-line curvatures. ``target_line`` must
+    lie strictly inside the priced lines.
+    """
+    lines = sorted(fair_over_by_line)
+    if not lines[0] < target_line < lines[-1]:
+        raise ValueError(f"line {target_line} is outside the priced lines {lines}")
+    axis = [line**axis_exponent for line in lines]
+    probits = [_STANDARD_NORMAL.inv_cdf(fair_over_by_line[line]) for line in lines]
+    target = target_line**axis_exponent
+    low = max(i for i, line in enumerate(lines[:-1]) if line < target_line)
+
+    def slope(i: int) -> float:
+        return (probits[i + 1] - probits[i]) / (axis[i + 1] - axis[i])
+
+    curvatures = [
+        (slope(i + 1) - slope(i)) / (axis[i + 2] - axis[i])
+        for i in (low - 1, low)
+        if i >= 0 and i + 2 < len(lines)
+    ]
+    if len(curvatures) == 2 and curvatures[0] * curvatures[1] > 0:
+        curvature = min(curvatures, key=abs)
+    elif len(curvatures) == 1:
+        curvature = 0.5 * curvatures[0]
+    else:
+        curvature = 0.0
+    monotone_cap = abs(slope(low)) / (axis[low + 1] - axis[low])
+    curvature = max(-monotone_cap, min(monotone_cap, curvature))
+    probit = (
+        probits[low]
+        + slope(low) * (target - axis[low])
+        + curvature * (target - axis[low]) * (target - axis[low + 1])
+    )
+    return _STANDARD_NORMAL.cdf(probit)
 
 
 @dataclass(frozen=True)

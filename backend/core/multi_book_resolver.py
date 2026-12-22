@@ -8,6 +8,7 @@ from config.sharp_books import SHARP_BOOKS
 from core.line_adjustment import (
     EV_ELIGIBLE_ADJUSTMENT_METHODS,
     EXACT_AT_TARGET_METHODS,
+    OUTSIDE_PRICED_LINES_REASONS,
     BookQuote,
     ResolvedSharpQuote,
     is_ev_eligible_quote,
@@ -20,8 +21,7 @@ def load_sharp_book_weights() -> dict[str, float]:
     """
     Per-book weights for multi-book consensus (env-tunable; equal 1.0 defaults).
 
-    When adding a third sharp book, extend this dict and each book's eligibility
-    rules (FD: exact O/U only; DK: O/U ladder + milestone fallback; etc.).
+    When adding a sharp book, extend this dict.
     """
     from config.settings import (
         SHARP_BOOK_WEIGHTS_DK,
@@ -34,21 +34,6 @@ def load_sharp_book_weights() -> dict[str, float]:
         "FanDuel": SHARP_BOOK_WEIGHTS_FD,
         "ESPN": SHARP_BOOK_WEIGHTS_ESPN,
     }
-def _is_displayable_quote(quote: ResolvedSharpQuote) -> bool:
-    if quote.ev_line_kind == "milestone":
-        return quote.adjustment_method == "milestone_exact"
-    return True
-
-
-def _display_for_book(
-    quote: ResolvedSharpQuote | None,
-    book: str,
-) -> BookQuote | None:
-    if quote is None:
-        return None
-    if not _is_displayable_quote(quote):
-        return None
-    return quote.book_quote(book)
 
 
 def _is_eligible_ou_quote(quote: ResolvedSharpQuote) -> bool:
@@ -78,7 +63,7 @@ def _assemble_multi_book_quote(
     for cfg in SHARP_BOOKS:
         book = cfg.name
         quote = book_quotes.get(book)
-        display[book] = _display_for_book(quote, book)
+        display[book] = quote.book_quote(book) if quote is not None else None
         if quote is not None and _is_exact_ou_at_target(quote):
             exact_books.append((book, quote))
 
@@ -131,7 +116,7 @@ def _assemble_multi_book_quote(
                 and quote.ev_line_kind == "milestone"
             ):
                 ev_quote = quote
-                line_source = "milestone_exact"
+                line_source = quote.adjustment_method
                 break
         if ev_quote is None:
             return None
@@ -141,7 +126,7 @@ def _assemble_multi_book_quote(
     for cfg in SHARP_BOOKS:
         book = cfg.name
         bq = display.get(book)
-        if bq and (bq.over_odds is not None or bq.under_odds is not None):
+        if bq:
             ev_sharp_books.append(book)
             if bq.line_source:
                 ev_sharp_by_book.append((book, bq.line_source or "exact"))
@@ -151,7 +136,6 @@ def _assemble_multi_book_quote(
         for cfg in SHARP_BOOKS
         for book in (cfg.name,)
         if (bq := display.get(book)) is not None
-        and (bq.over_odds is not None or bq.under_odds is not None)
     )
 
     assert ev_quote is not None and line_source is not None
@@ -214,7 +198,7 @@ def _consensus_sharp_quote(
     per_book = tuple(
         (book, bq)
         for book, quote in quotes
-        if (bq := _display_for_book(quote, book)) is not None
+        if (bq := quote.book_quote(book)) is not None
     )
     return ResolvedSharpQuote(
         over_odds=over_odds,
@@ -248,10 +232,10 @@ def resolve_multi_book_sharp_quote(
     """
     Resolve DK + FanDuel (+ optional ESPN) sharp prices independently per book.
 
-    Each book prefers O/U (exact/alt/interpolated for DK; exact/alt for FD/ESPN), else
+    Each book prefers O/U (at the Betr line, else between two lines), else
     milestone when O/U is missing. EV from consensus when
     two or more books have exact O/U, else best eligible O/U (DK preferred), else
-    exact milestone. Cross-book milestone is display-only when another book supplies EV O/U.
+    milestone. Cross-book milestone is display-only when another book supplies EV O/U.
     """
     dk_ms = dk_milestone_ladder if dk_milestone_ladder is not None else milestone_ladder
     fd_ms = fd_milestone_ladder if fd_milestone_ladder is not None else {}
@@ -292,4 +276,6 @@ def resolve_multi_book_sharp_quote(
     )
     if assembled is not None:
         return assembled, None
-    return None, espn_reason or fd_reason or dk_reason or "no_sharp_market"
+    reasons = [reason for reason in (espn_reason, fd_reason, dk_reason) if reason]
+    outside_lines = next((r for r in reasons if r in OUTSIDE_PRICED_LINES_REASONS), None)
+    return None, outside_lines or next(iter(reasons), "no_sharp_market")

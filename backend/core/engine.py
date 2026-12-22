@@ -22,6 +22,7 @@ from core.ladder_index import (
     build_player_market_key as build_scoped_player_market_key,
 )
 from core.line_adjustment import (
+    OUTSIDE_PRICED_LINES_REASONS,
     ResolvedSharpQuote,
     is_ev_eligible_quote,
     resolve_sharp_quote,
@@ -75,23 +76,12 @@ def _book_odds_from_resolved(
     resolved: ResolvedSharpQuote,
 ) -> tuple[int | None, int | None, int | None, int | None, int | None, int | None]:
     """Split DK vs FD vs ESPN O/U odds from per_book; preserve output schema."""
-    books = tuple(resolved.sharp_books) if resolved.sharp_books else ("DraftKings",)
     dk_over = _book_field("DraftKings", "over_odds", resolved)
     dk_under = _book_field("DraftKings", "under_odds", resolved)
     fd_over = _book_field("FanDuel", "over_odds", resolved)
     fd_under = _book_field("FanDuel", "under_odds", resolved)
     espn_over = _book_field("ESPN", "over_odds", resolved)
     espn_under = _book_field("ESPN", "under_odds", resolved)
-
-    if dk_over is None and books == ("DraftKings",):
-        dk_over = resolved.over_odds
-        dk_under = resolved.under_odds
-    elif fd_over is None and books == ("FanDuel",):
-        fd_over = resolved.over_odds
-        fd_under = resolved.under_odds
-    elif espn_over is None and books == ("ESPN",):
-        espn_over = resolved.over_odds
-        espn_under = resolved.under_odds
     return dk_over, dk_under, fd_over, fd_under, espn_over, espn_under
 
 
@@ -394,7 +384,7 @@ def _append_side_opportunity(
 ) -> None:
     ev = calculate_ev(fair_prob, breakeven_prob)
     no_vig_side, no_vig_prob = _favored_no_vig(fair_over, fair_under)
-    ev_from_milestone = resolved.adjustment_method == "milestone_exact"
+    ev_from_milestone = resolved.ev_line_kind == "milestone"
     undisclosed_vig_caveat = ev_from_milestone
     plus_ev = ev > 0
     dk_over, dk_under, fd_over, fd_under, espn_over, espn_under = (
@@ -576,7 +566,7 @@ _REASON_COUNT_KEYS = {
     "no_dk_market": "unmatched_betr_no_dk_market",
     "no_exact_sharp_line": "unmatched_betr_no_exact_sharp_line",
     "line_mismatch": "unmatched_betr_line_mismatch",
-    "no_dk_bracket_for_interp": "unmatched_betr_no_dk_bracket",
+    **dict.fromkeys(OUTSIDE_PRICED_LINES_REASONS, "unmatched_betr_no_dk_bracket"),
     "flat_line_skipped": "unmatched_betr_flat_line_skipped",
     "dk_missing_odds": "unmatched_betr_dk_missing_odds",
 }

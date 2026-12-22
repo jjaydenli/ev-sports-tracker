@@ -12,8 +12,8 @@ from core.ladder_index import (
 )
 from core.resolution_math import (
     _fair_probs_from_odds,
-    _interp_logit,
     _odds_from_fair_probs,
+    interpolate_fair_over,
 )
 
 LineKind = Literal["ou", "milestone"]
@@ -26,10 +26,18 @@ EV_ELIGIBLE_ADJUSTMENT_METHODS: frozenset[str] = frozenset(
         "dk_interpolated",
         "fd_exact",
         "fd_alt",
+        "fd_interpolated",
         "espn_exact",
         "espn_alt",
+        "espn_interpolated",
+        "milestone_exact",
+        "milestone_interpolated",
         "multi_book_consensus",
     }
+)
+
+OUTSIDE_PRICED_LINES_REASONS: frozenset[str] = frozenset(
+    {"no_dk_bracket_for_interp", "no_milestone_bracket"}
 )
 
 # True O/U at the Betr target line (not interpolated) — used for multi-book consensus.
@@ -73,47 +81,54 @@ class ResolvedSharpQuote:
 
 def is_ev_eligible_quote(quote: ResolvedSharpQuote) -> bool:
     """True when the sharp quote is eligible for +EV ranking."""
-    if quote.ev_line_kind == "milestone":
-        return quote.adjustment_method == "milestone_exact"
     return quote.adjustment_method in EV_ELIGIBLE_ADJUSTMENT_METHODS
 
 
+def _book_prefix(book: str) -> str:
+    return {"DraftKings": "dk", "FanDuel": "fd", "ESPN": "espn"}.get(book, book.lower())
+
+
 def _exact_ou_method(book: str, is_alt: bool) -> str:
-    if book == "DraftKings":
-        return "dk_alt" if is_alt else "exact"
-    prefix = {"FanDuel": "fd", "ESPN": "espn"}.get(book, book.lower())
-    return f"{prefix}_alt" if is_alt else f"{prefix}_exact"
+    if book == "DraftKings" and not is_alt:
+        return "exact"
+    return f"{_book_prefix(book)}_{'alt' if is_alt else 'exact'}"
 
 
 def _no_market_reason(book: str) -> str:
-    return {
-        "DraftKings": "no_dk_market",
-        "FanDuel": "no_fd_market",
-        "ESPN": "no_espn_market",
-    }.get(book, f"no_{book.lower()}_market")
+    return f"no_{_book_prefix(book)}_market"
 
 
-def _no_exact_line_reason(book: str) -> str:
-    return {
-        "FanDuel": "no_fd_exact_line",
-        "ESPN": "no_espn_exact_line",
-    }.get(book, f"no_{book.lower()}_exact_line")
+def _fair_over_between_lines(
+    betr_prop: dict, fair_over_by_line: dict[float, float]
+) -> float | None:
+    from config import settings
+
+    target_line = float(betr_prop["line"])
+    if not min(fair_over_by_line) < target_line < max(fair_over_by_line):
+        return None
+    return interpolate_fair_over(
+        fair_over_by_line,
+        target_line,
+        axis_exponent=settings.LINE_AXIS_EXPONENT_BY_MARKET.get(
+            betr_prop["market"], settings.LINE_AXIS_EXPONENT
+        ),
+    )
 
 
 def _resolve_ou_ladder(
     betr_prop: dict,
     ladder: dict[str, dict[float, dict[str, Any]]],
     *,
+    book: str,
     normalize_player_name,
 ) -> tuple[ResolvedSharpQuote | None, str | None]:
-    """Resolve using true O/U DK lines only."""
     target_line = float(betr_prop["line"])
     pm_key = build_player_market_key(
         betr_prop, normalize_player_name=normalize_player_name
     )
     lines = ladder.get(pm_key)
     if not lines:
-        return None, "no_dk_market"
+        return None, _no_market_reason(book)
 
     main_lines = sorted(
         line for line, row in lines.items() if row.get("is_main_line", True)
@@ -122,7 +137,7 @@ def _resolve_ou_ladder(
 
     if target_line in lines:
         row = lines[target_line]
-        method = "dk_alt" if not row.get("is_main_line", True) else "exact"
+        method = _exact_ou_method(book, not row.get("is_main_line", True))
         bq = BookQuote(
             over_odds=row["over_odds"],
             under_odds=row["under_odds"],
@@ -139,37 +154,28 @@ def _resolve_ou_ladder(
                 corroborated=True,
                 dk_main_line=dk_main_line,
                 ev_line_kind="ou",
-                per_book=(("DraftKings", bq),),
-                sharp_books=("DraftKings",),
+                per_book=((book, bq),),
+                sharp_books=(book,),
                 sharp_event_start=_event_start_from_row(row),
             ),
             None,
         )
 
-    sorted_lines = sorted(lines.keys())
-    lower = [line for line in sorted_lines if line < target_line]
-    upper = [line for line in sorted_lines if line > target_line]
-
-    if lower and upper:
-        line_low = lower[-1]
-        line_high = upper[0]
-        row_low = lines[line_low]
-        row_high = lines[line_high]
-        fair_low_over, fair_low_under = _fair_probs_from_odds(
-            row_low["over_odds"], row_low["under_odds"]
-        )
-        fair_high_over, fair_high_under = _fair_probs_from_odds(
-            row_high["over_odds"], row_high["under_odds"]
-        )
-        weight_high = (target_line - line_low) / (line_high - line_low)
-        fair_over = _interp_logit(fair_low_over, fair_high_over, weight_high)
-        fair_under = _interp_logit(fair_low_under, fair_high_under, weight_high)
-        over_odds, under_odds = _odds_from_fair_probs(fair_over, fair_under)
+    fair_over = _fair_over_between_lines(
+        betr_prop,
+        {
+            line: _fair_probs_from_odds(row["over_odds"], row["under_odds"])[0]
+            for line, row in lines.items()
+        },
+    )
+    if fair_over is not None:
+        method = f"{_book_prefix(book)}_interpolated"
+        over_odds, under_odds = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
         bq = BookQuote(
-            over_odds=over_odds,
-            under_odds=under_odds,
+            over_odds=None,
+            under_odds=None,
             line_kind="ou",
-            line_source="dk_interpolated",
+            line_source=method,
         )
         return (
             ResolvedSharpQuote(
@@ -177,13 +183,15 @@ def _resolve_ou_ladder(
                 under_odds=under_odds,
                 dk_line=target_line,
                 betr_line=target_line,
-                adjustment_method="dk_interpolated",
+                adjustment_method=method,
                 corroborated=True,
                 dk_main_line=dk_main_line,
                 ev_line_kind="ou",
-                per_book=(("DraftKings", bq),),
-                sharp_books=("DraftKings",),
-                sharp_event_start=_event_start_from_row(row_low),
+                per_book=((book, bq),),
+                sharp_books=(book,),
+                sharp_event_start=_event_start_from_row(next(iter(lines.values()))),
+                fair_over=fair_over,
+                fair_under=1.0 - fair_over,
             ),
             None,
         )
@@ -247,39 +255,35 @@ def _resolve_milestone_ladder(
             None,
         )
 
-    sorted_lines = sorted(lines.keys())
-    lower = [line for line in sorted_lines if line < target_line]
-    upper = [line for line in sorted_lines if line > target_line]
-
-    if lower and upper:
-        line_low = lower[-1]
-        line_high = upper[0]
-        fair_low = lines[line_low]["fair_over"]
-        fair_high = lines[line_high]["fair_over"]
-        weight_high = (target_line - line_low) / (line_high - line_low)
-        fair_over = _interp_logit(fair_low, fair_high, weight_high)
-        over_odds, _ = _odds_from_fair_probs(fair_over, 1 - fair_over)
-        ms_book = lines[line_low].get("sportsbook", "DraftKings")
+    fair_over = _fair_over_between_lines(
+        betr_prop, {line: row["fair_over"] for line, row in lines.items()}
+    )
+    if fair_over is not None:
+        row = next(iter(lines.values()))
+        source_book = row.get("sportsbook", "DraftKings")
+        over_odds, under_odds = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
         bq = BookQuote(
-            over_odds=over_odds,
+            over_odds=None,
             under_odds=None,
             line_kind="milestone",
             line_source="milestone_interpolated",
-            milestone_one_sided=True,
         )
         return (
             ResolvedSharpQuote(
                 over_odds=over_odds,
-                under_odds=None,
+                under_odds=under_odds,
                 dk_line=target_line,
                 betr_line=target_line,
                 adjustment_method="milestone_interpolated",
                 corroborated=False,
                 dk_main_line=dk_main_line,
                 ev_line_kind="milestone",
-                per_book=((ms_book, bq),),
-                sharp_books=(ms_book,),
-                sharp_event_start=_event_start_from_row(lines[line_low]),
+                per_book=((source_book, bq),),
+                sharp_books=(source_book,),
+                milestone_devig_method=row["milestone_devig_method"],
+                sharp_event_start=_event_start_from_row(row),
+                fair_over=fair_over,
+                fair_under=1.0 - fair_over,
             ),
             None,
         )
@@ -303,7 +307,10 @@ def resolve_sharp_quote(
     Prefers true O/U lines; falls back to milestone (N+) when O/U is missing.
     """
     ou_quote, ou_reason = _resolve_ou_ladder(
-        betr_prop, ou_ladder, normalize_player_name=normalize_player_name
+        betr_prop,
+        ou_ladder,
+        book="DraftKings",
+        normalize_player_name=normalize_player_name,
     )
 
     if milestone_ladder and ou_quote is None:
@@ -323,54 +330,6 @@ def resolve_sharp_quote(
     return None, ou_reason or "no_dk_market"
 
 
-def _resolve_exact_ou(
-    betr_prop: dict,
-    ou_ladder: dict[str, dict[float, dict[str, Any]]],
-    *,
-    book: str,
-    normalize_player_name,
-) -> tuple[ResolvedSharpQuote | None, str | None]:
-    """Resolve O/U only when an exact alt or main line exists at the Betr line."""
-    target_line = float(betr_prop["line"])
-    pm_key = build_player_market_key(
-        betr_prop, normalize_player_name=normalize_player_name
-    )
-    lines = ou_ladder.get(pm_key)
-    if not lines:
-        return None, _no_market_reason(book)
-    if target_line not in lines:
-        return None, _no_exact_line_reason(book)
-
-    row = lines[target_line]
-    main_lines = sorted(
-        line for line, entry in lines.items() if entry.get("is_main_line", True)
-    )
-    main_line = main_lines[0] if main_lines else None
-    method = _exact_ou_method(book, not row.get("is_main_line", True))
-    bq = BookQuote(
-        over_odds=row["over_odds"],
-        under_odds=row["under_odds"],
-        line_kind="ou",
-        line_source=method,
-    )
-    return (
-        ResolvedSharpQuote(
-            over_odds=row["over_odds"],
-            under_odds=row["under_odds"],
-            dk_line=target_line,
-            betr_line=target_line,
-            adjustment_method=method,
-            corroborated=True,
-            dk_main_line=main_line,
-            ev_line_kind="ou",
-            per_book=((book, bq),),
-            sharp_books=(book,),
-            sharp_event_start=_event_start_from_row(row),
-        ),
-        None,
-    )
-
-
 def resolve_book_sharp_quote(
     book: str,
     betr_prop: dict,
@@ -384,17 +343,12 @@ def resolve_book_sharp_quote(
     if cfg is None:
         return None, f"unknown_book_{book}"
 
-    if cfg.ou_resolution == "full":
-        ou_quote, ou_reason = _resolve_ou_ladder(
-            betr_prop, ou_ladder, normalize_player_name=normalize_player_name
-        )
-    else:
-        ou_quote, ou_reason = _resolve_exact_ou(
-            betr_prop,
-            ou_ladder,
-            book=book,
-            normalize_player_name=normalize_player_name,
-        )
+    ou_quote, ou_reason = _resolve_ou_ladder(
+        betr_prop,
+        ou_ladder,
+        book=book,
+        normalize_player_name=normalize_player_name,
+    )
 
     if (
         cfg.milestone_fallback

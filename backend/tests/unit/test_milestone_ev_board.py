@@ -6,6 +6,7 @@ import pytest
 from loguru import logger
 
 from config.settings import (
+    LINE_AXIS_EXPONENT,
     MILESTONE_CUT_DEFAULT_LIVE,
     MILESTONE_CUT_DEFAULT_PREGAME,
     MILESTONE_CUT_MIN_SHARED_LINES,
@@ -28,6 +29,7 @@ from core.line_adjustment import (
     is_ev_eligible_quote,
     resolve_sharp_quote,
 )
+from core.resolution_math import interpolate_fair_over
 from parsers.fd_parser import parse_fd_props
 from scrapers.sportsbooks.dk_api import (
     flatten_markets_response,
@@ -82,18 +84,6 @@ def test_is_ev_eligible_milestone_exact():
         milestone_devig_method="affine_default",
     )
     assert is_ev_eligible_quote(exact)
-
-    interpolated = ResolvedSharpQuote(
-        over_odds=-200,
-        under_odds=None,
-        dk_line=1.0,
-        betr_line=1.0,
-        adjustment_method="milestone_interpolated",
-        corroborated=False,
-        dk_main_line=0.5,
-        ev_line_kind="milestone",
-    )
-    assert not is_ev_eligible_quote(interpolated)
 
 
 def test_ou_preferred_over_milestone_precedence(milestone_fixture):
@@ -490,3 +480,89 @@ def test_milestone_cut_uses_configured_default_below_min_shared_lines(shared_lin
             ),
             abs=1e-9,
         )
+
+
+def _live_betr(player: str, market: str, line: float) -> dict:
+    return {
+        "sportsbook": "Betr",
+        "player": player,
+        "market": market,
+        "line": line,
+        "over_odds": -120,
+        "under_odds": None,
+        "is_live": True,
+    }
+
+
+def test_gap_between_rungs_prices_from_the_rungs_not_the_ou_line_on_one():
+    props = _dk_live_ou_and_milestone_props()
+    assert ("Bobby Portis", "pts+reb", 23.5) in _ou_no_vig_by_line(props)
+
+    [row] = find_ev_opportunities([_live_betr("Bobby Portis", "pts+reb", 21.5)], props)
+
+    hand_worked_on_rungs = 64.32
+    assert row["side_hit_pct"] == pytest.approx(hand_worked_on_rungs, abs=0.005)
+    assert row["line_source"] == "milestone_interpolated"
+    assert row["sharp_books"] == ["DraftKings"]
+    assert row["dk_line_source"] == "milestone_interpolated"
+    assert (row["dk_over_odds"], row["dk_under_odds"]) == (None, None)
+    assert row["milestone_devig_method"] == "affine_measured"
+    assert row["not_true_devig"] is True
+
+
+def test_threes_gap_prices_on_the_threes_axis():
+    hidden = ("Klay Thompson", "threes", 2.5)
+    props = [
+        prop
+        for prop in _dk_live_ou_and_milestone_props()
+        if prop["line_kind"] != "milestone" or _rung_key(prop) != hidden
+    ]
+    [row] = find_ev_opportunities([_live_betr(*hidden)], props)
+    hand_worked_on_square_root_axis = 27.61
+    assert row["side_hit_pct"] == pytest.approx(hand_worked_on_square_root_axis, abs=0.005)
+
+
+_POINTS_FAMILY = ("points", "pra", "pts+reb", "pts+ast")
+
+
+def _dk_pregame_milestone_props() -> list[dict]:
+    fixtures = Path(__file__).resolve().parents[1] / "fixtures"
+    props: list[dict] = []
+    for market in _POINTS_FAMILY:
+        path = fixtures / f"dk_markets_nba_pregame_{market}_milestone_35151198.json"
+        props += flatten_milestone_markets_response(
+            json.loads(path.read_text()),
+            event_id="35151198",
+            market=market,
+            prop_subcategory_id="",
+        )
+    return props
+
+
+@pytest.mark.parametrize(
+    ("load_props", "max_mean_abs_pp"),
+    [(_dk_live_ou_and_milestone_props, 1.5), (_dk_pregame_milestone_props, 0.5)],
+    ids=["live", "pregame"],
+)
+def test_hidden_rung_is_recovered_from_its_neighbours(load_props, max_mean_abs_pp):
+    ladders: dict[tuple[str, str], dict[float, float]] = {}
+    for prop in _devig_milestone_props(load_props())[0]:
+        if prop["line_kind"] == "milestone" and prop["market"] in _POINTS_FAMILY:
+            ladders.setdefault((prop["player"], prop["market"]), {})[prop["line"]] = prop[
+                "fair_over"
+            ]
+
+    errors_pp: list[float] = []
+    for ladder in ladders.values():
+        lines = sorted(ladder)
+        for below, line, above in zip(lines, lines[1:], lines[2:], strict=False):
+            betr_like = min(line - below, above - line) == 1 and above - below <= 5
+            if not betr_like or not 0.35 <= ladder[line] <= 0.70:
+                continue
+            rest = {other: fair for other, fair in ladder.items() if other != line}
+            predicted = interpolate_fair_over(rest, line, axis_exponent=LINE_AXIS_EXPONENT)
+            errors_pp.append(100 * (predicted - ladder[line]))
+
+    assert len(errors_pp) >= 30
+    assert sum(map(abs, errors_pp)) / len(errors_pp) <= max_mean_abs_pp
+    assert abs(sum(errors_pp) / len(errors_pp)) <= 0.3

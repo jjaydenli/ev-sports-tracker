@@ -36,6 +36,8 @@ _SRC_EXACT_METHODS: frozenset[str] = frozenset(
 _SRC_ADJ_METHODS: frozenset[str] = frozenset(
     {
         "dk_interpolated",
+        "fd_interpolated",
+        "espn_interpolated",
         "milestone_interpolated",
     }
 )

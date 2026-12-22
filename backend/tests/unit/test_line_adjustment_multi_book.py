@@ -1,3 +1,6 @@
+import json
+from pathlib import Path
+
 import pytest
 
 from core.engine import (
@@ -11,11 +14,19 @@ from core.ladder_index import build_milestone_ladders, build_player_market_ladde
 from core.line_adjustment import BookQuote, ResolvedSharpQuote
 from core.multi_book_resolver import (
     _consensus_sharp_quote,
-    _display_for_book,
     load_sharp_book_weights,
     resolve_multi_book_sharp_quote,
 )
+from parsers.espn_parser import parse_espn_props
+from parsers.fd_parser import parse_fd_props
+from scrapers.sportsbooks.espn_api import (
+    flatten_drawer_content,
+    flatten_milestone_drawer_content,
+)
+from scrapers.sportsbooks.fd_api import flatten_event_page_response
 from utils.math_utils import american_to_implied
+
+_FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
 _EVENT_START = "2026-06-19T23:00:00.000Z"
 
@@ -375,7 +386,6 @@ def test_fourth_sharp_book_resolves_without_per_book_guard(monkeypatch):
     pinnacle = sharp_books_mod.SharpBookConfig(
         "Pinnacle",
         ev_priority=4,
-        ou_resolution="exact_only",
         milestone_fallback=False,
     )
     monkeypatch.setattr(
@@ -463,86 +473,78 @@ def test_book_odds_from_resolved_preserves_output_keys():
     assert resolved.book_quote("DraftKings").line_kind == "ou"
 
 
-def test_display_for_book_suppresses_synthetic_milestones():
-    quote = ResolvedSharpQuote(
-        over_odds=180,
-        under_odds=None,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="milestone_interpolated",
-        corroborated=False,
-        dk_main_line=1.5,
-        ev_line_kind="milestone",
-        per_book=(
-            (
-                "FanDuel",
-                BookQuote(
-                    over_odds=180,
-                    under_odds=None,
-                    line_kind="milestone",
-                    line_source="milestone_interpolated",
-                    milestone_one_sided=True,
-                ),
-            ),
-        ),
-        sharp_books=("FanDuel",),
-    )
-    assert _display_for_book(quote, "FanDuel") is None
+def _wembanyama_fd_points() -> dict:
+    payload = json.loads((_FIXTURES / "fd_event_35639109_player_points.json").read_text())
+    grouped = flatten_event_page_response(payload, event_id="35639109", tab="player-points")
+    return next(prop for prop in grouped if prop["player"] == "Victor Wembanyama")
 
 
-def test_display_for_book_allows_exact_milestone():
-    quote = ResolvedSharpQuote(
-        over_odds=110,
-        under_odds=None,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="milestone_exact",
-        corroborated=False,
-        dk_main_line=0.5,
-        ev_line_kind="milestone",
-        per_book=(
-            (
-                "FanDuel",
-                BookQuote(
-                    over_odds=110,
-                    under_odds=None,
-                    line_kind="milestone",
-                    line_source="milestone_exact",
-                    milestone_one_sided=True,
-                ),
-            ),
-        ),
-        sharp_books=("FanDuel",),
-    )
-    displayed = _display_for_book(quote, "FanDuel")
-    assert displayed is not None
-    assert displayed.over_odds == 110
+def test_fanduel_ladder_prices_a_hidden_line_from_its_neighbours():
+    hidden_line = 28.5
+    fd = [
+        {**row, "event_start": _EVENT_START}
+        for row in parse_fd_props([_wembanyama_fd_points()])
+        if row["line"] != hidden_line
+    ]
+    betr = {**_betr("Victor Wembanyama", "points", hidden_line), "under_odds": None}
+
+    [row] = find_ev_opportunities([betr], [], fanduel_props=fd)
+
+    hand_worked_pct = 35.86
+    assert row["side_hit_pct"] == pytest.approx(hand_worked_pct, abs=0.005)
+    assert row["line_source"] == "fd_interpolated"
+    assert row["sharp_books"] == ["FanDuel"]
+    assert row["sharp_by_book"] == {"FanDuel": "fd_interpolated"}
+    assert (row["fd_over_odds"], row["fd_under_odds"]) == (None, None)
+    assert row["not_true_devig"] is False
 
 
-def test_display_for_book_allows_dk_interpolated_ou():
-    """A real DK O/U resolved by interpolation between two bracketing prices displays."""
-    bq = BookQuote(
-        over_odds=127,
-        under_odds=-127,
-        line_kind="ou",
-        line_source="dk_interpolated",
+def _wembanyama_espn_rows(grouped: list[dict]) -> list[dict]:
+    return [
+        {**row, "event_start": _EVENT_START}
+        for row in parse_espn_props(grouped)
+        if row["player"] == "Victor Wembanyama"
+    ]
+
+
+def test_ou_line_between_rungs_does_not_move_the_gap_price():
+    ou = _wembanyama_espn_rows(
+        flatten_drawer_content(
+            json.loads((_FIXTURES / "espn_nba_drawer_points_ou_pregame.json").read_text()),
+            event_id="e",
+            league="nba",
+        )
     )
-    quote = ResolvedSharpQuote(
-        over_odds=127,
-        under_odds=-127,
-        dk_line=24.5,
-        betr_line=24.5,
-        adjustment_method="dk_interpolated",
-        corroborated=True,
-        dk_main_line=22.5,
-        ev_line_kind="ou",
-        per_book=(("DraftKings", bq),),
-        sharp_books=("DraftKings",),
+    rungs = _wembanyama_espn_rows(
+        flatten_milestone_drawer_content(
+            json.loads((_FIXTURES / "espn_nba_milestone_points_pregame.json").read_text()),
+            event_id="e",
+            league="nba",
+            label_text="Points",
+        )
     )
-    displayed = _display_for_book(quote, "DraftKings")
-    assert displayed is not None
-    assert displayed.over_odds == 127
-    assert displayed.under_odds == -127
+    assert [row["line"] for row in ou] == [30.5]
+    betr = {**_betr("Victor Wembanyama", "points", 32.5), "under_odds": None}
+
+    [with_ou] = find_ev_opportunities([betr], [], espn_props=ou + rungs)
+    [rungs_only] = find_ev_opportunities([betr], [], espn_props=rungs)
+
+    hand_worked_pct = 39.72
+    assert with_ou["side_hit_pct"] == pytest.approx(hand_worked_pct, abs=0.005)
+    assert with_ou["side_hit_pct"] == rungs_only["side_hit_pct"]
+    assert with_ou["line_source"] == "milestone_interpolated"
+    assert with_ou["sharp_books"] == ["ESPN"]
+
+
+def test_interpolated_line_shows_no_book_price():
+    dk = [
+        _dk("Test Player", "points", 20.5, -150, 120),
+        _dk("Test Player", "points", 24.5, 130, -160),
+    ]
+    [row] = find_ev_opportunities([_betr("Test Player", "points", 22.5)], dk)
+    assert row["line_source"] == "dk_interpolated"
+    assert row["sharp_books"] == ["DraftKings"]
+    assert (row["dk_over_odds"], row["dk_under_odds"]) == (None, None)
 
 
 def _exact_ou_book_quote(

@@ -1,5 +1,6 @@
 import pytest
 
+from core.resolution_math import interpolate_fair_over
 from utils.math_utils import (
     BETR_STANDARD_BREAKEVEN_ODDS,
     american_to_implied,
@@ -151,3 +152,30 @@ def test_calculate_ev_positive_just_above_breakeven() -> None:
 def test_calculate_ev_negative_just_below_breakeven() -> None:
     breakeven = american_to_implied(BETR_STANDARD_BREAKEVEN_ODDS)
     assert calculate_ev(breakeven - 0.001, breakeven) < 0
+
+
+_WIGGINS_LIVE_POINTS = {
+    7.5: 0.8688, 9.5: 0.7079, 11.5: 0.4974, 14.5: 0.2494, 17.5: 0.1173, 19.5: 0.0740,
+}
+
+
+@pytest.mark.parametrize(
+    ("ladder", "line", "axis_exponent", "expected"),
+    [
+        pytest.param(_WIGGINS_LIVE_POINTS, 8.5, 0.15, 0.795527, id="end-gap-half-curvature"),
+        pytest.param(_WIGGINS_LIVE_POINTS, 10.5, 0.15, 0.602239, id="opposite-bends-chord"),
+        pytest.param(_WIGGINS_LIVE_POINTS, 13.5, 0.15, 0.319101, id="same-bends-smaller"),
+    ],
+)
+def test_interpolate_fair_over_matches_hand_worked_lagrange_parabolas(
+    ladder, line, axis_exponent, expected
+):
+    assert interpolate_fair_over(ladder, line, axis_exponent=axis_exponent) == pytest.approx(
+        expected, abs=1e-6
+    )
+
+
+@pytest.mark.parametrize("line", [min(_WIGGINS_LIVE_POINTS), max(_WIGGINS_LIVE_POINTS)])
+def test_interpolate_fair_over_refuses_a_line_not_inside_the_ladder(line):
+    with pytest.raises(ValueError, match="outside the priced lines"):
+        interpolate_fair_over(_WIGGINS_LIVE_POINTS, line, axis_exponent=0.15)

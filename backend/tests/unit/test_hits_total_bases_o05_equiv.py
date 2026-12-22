@@ -158,6 +158,7 @@ def test_total_bases_above_half_line_not_borrowed_as_hits():
     assert full_ladder[0]["ev"] == only_equivalent[0]["ev"], (
         "2+/3+ total bases are not 2+/3+ hits; only 1+ total bases may price hits o0.5"
     )
+    assert full_ladder[0]["ladder_rungs"] == {}, "a 2+ total bases price is not a 2+ hits rung"
 
 
 def test_milestone_borrow_for_o05():
@@ -204,8 +205,7 @@ def test_prefer_native_milestone_skips_borrow_when_both_markets_present():
     assert results[0]["dk_over_odds"] == -220
 
 
-def test_fd_borrowed_milestone_displays_real_quote_when_dk_ou_is_ev_source():
-    """DK O/U at total_bases 0.5 stays EV source; FD shows borrowed 1+ hits, not extrapolated TB."""
+def test_fd_borrowed_milestone_joins_the_average_at_its_real_quote():
     player = "Jonatan Clase"
     betr = [_betr(player, "total_bases", 0.5)]
     dk = [_dk(player, "total_bases", 0.5, -141, 106)]
@@ -234,7 +234,7 @@ def test_fd_borrowed_milestone_displays_real_quote_when_dk_ou_is_ev_source():
 
     assert results
     row = results[0]
-    assert row["line_source"] == "exact"
+    assert row["sharp_by_book"] == {"DraftKings": "exact", "FanDuel": "milestone_exact"}
     assert row["dk_over_odds"] == -141
     assert row["dk_under_odds"] == 106
     assert row["fd_over_odds"] == -145

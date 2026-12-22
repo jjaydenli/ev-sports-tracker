@@ -285,23 +285,18 @@ Real `./ev` runs **Betr, DK, and FanDuel scrapers in parallel**, so DK wall-cloc
 
 [`backend/core/line_adjustment.py`](../../backend/core/line_adjustment.py) resolves DK prices onto the Betr line.
 
-**O/U (preferred):**
+In order, first match wins:
 
-1. **exact** / **dk_alt** — DK has the same line (`corroborated: true`)
-2. **dk_interpolated** — bracket between two DK O/U lines (logit interpolation)
-3. **dk_extrapolated** — single O/U anchor (usually main); `corroborated: false`
+1. **exact** / **dk_alt**: DK posts an O/U at the same line
+2. **dk_interpolated**: between two DK O/U lines
+3. **milestone_exact**: a DK `N+` rung at the same line, over-only, `corroborated: false`
+4. **milestone_interpolated**: between two DK rungs, `corroborated: false`
 
-**Milestone fallback** (when O/U is missing or only `dk_extrapolated`):
-
-4. **dk_milestone_exact** / **dk_milestone_interpolated** / **dk_milestone_extrapolated** — over-only N+ ladder; always `corroborated: false`
-
-Extrapolation shifts fair probabilities in logit space by `EXTRAPOLATION_LOGIT_SHIFT_PER_POINT[market]` per 1.0 point of gap (`anchor - target`). Lower target vs anchor raises over probability. Extrapolation is for diagnostics only until FanDuel (or other books) supply exact alts.
-
-**+EV eligibility:** `find_ev_opportunities` ranks `exact`, `dk_alt`, `dk_interpolated`, `fd_exact`, `fd_alt`, and `multi_book_consensus` O/U quotes. Milestone and extrapolated paths remain diagnostics-only.
+A line past DK's last O/U or rung is refused, never extrapolated. Every other sharp book resolves the same way; the curve, the milestone de-vig and the cross-book average are in [project_context.md](../../project_context.md) §4. All four are eligible for +EV.
 
 EV rows include `line_source`, `betr_line`, `dk_matched_line`, `dk_main_line`, `corroborated`, `dk_line_kind` (`ou` | `milestone`).
 
-Milestone matches use over implied probability only; under fair prob is estimated as `1 - fair_over` (not a true DK under price). The pipeline logs `one-sided` on top rows when `plus_ev_milestone_caveat` is set.
+Milestone matches de-vig the over only; the under's fair probability is `1 - fair_over`, not a DK under price. A row that rests on, or averages in, a milestone sets `undisclosed_vig_caveat` and `not_true_devig`.
 
 ## Flat Betr lines
 

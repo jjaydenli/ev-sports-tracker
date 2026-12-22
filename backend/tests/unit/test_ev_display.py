@@ -42,7 +42,10 @@ def test_src_says_whether_the_sharp_price_is_quoted_inferred_or_adjusted():
             ("exact", "dk_alt", "fd_exact", "fd_alt", "espn_exact", "espn_alt"), "exact"
         ),
         "milestone_exact": "ms◆",
-        "dk_interpolated": "adj",
+        **dict.fromkeys(
+            ("dk_interpolated", "fd_interpolated", "espn_interpolated", "milestone_interpolated"),
+            "adj",
+        ),
         "multi_book_consensus": "exact·3",
     }
     unlabelled = EV_ELIGIBLE_ADJUSTMENT_METHODS - set(expected)
@@ -54,6 +57,23 @@ def test_src_says_whether_the_sharp_price_is_quoted_inferred_or_adjusted():
     lone_book = {"line_source": "multi_book_consensus", "sharp_books": ["DraftKings"]}
     assert _cells(lone_book)["Src"] == "exact"
     assert _cells({"line_source": "some_future_method"})["Src"] == "?"
+
+
+def test_averaged_row_src_names_its_weakest_member():
+    cases = {
+        ("exact", "fd_alt"): "exact·2",
+        ("exact", "milestone_exact"): "ms◆",
+        ("exact", "fd_interpolated"): "adj",
+        ("milestone_exact", "milestone_interpolated"): "adj",
+    }
+    for sources, label in cases.items():
+        sharp_by_book = dict(zip(("DraftKings", "FanDuel"), sources, strict=True))
+        row = {
+            "line_source": "multi_book_consensus",
+            "sharp_books": list(sharp_by_book),
+            "sharp_by_book": sharp_by_book,
+        }
+        assert _cells(row)["Src"] == label, sources
 
 
 def test_row_prints_each_field_under_its_header():

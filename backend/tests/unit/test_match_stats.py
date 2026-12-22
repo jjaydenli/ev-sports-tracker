@@ -109,6 +109,36 @@ def test_compute_match_stats_no_bracket_counts_as_no_dk_bracket():
     assert stats["unmatched_betr_no_exact_sharp_line"] == 0
 
 
+def test_line_past_the_end_rung_is_refused_and_counted():
+    fixture = _FIXTURES / "dk_nba_live_35145311" / "points_milestone.json"
+    dk = [
+        {**row, "is_live": True}
+        for row in flatten_milestone_markets_response(
+            json.loads(fixture.read_text(encoding="utf-8")),
+            event_id="35145311",
+            market="points",
+            prop_subcategory_id="",
+        )
+    ]
+    betr = [
+        {
+            "player": "Klay Thompson",
+            "market": "points",
+            "line": line,
+            "over_odds": -120,
+            "under_odds": -120,
+            "is_live": True,
+        }
+        for line in (6.5, 10.5, 25.5)
+    ]
+    other_book = [{**dk[0], "sportsbook": "ESPN", "player": "Other Player"}]
+
+    for espn_props in (None, other_book):
+        stats = compute_match_stats(betr, dk, espn_props=espn_props)
+        assert stats["matched_keys"] == 1, "the captured rungs run 7.5 to 24.5"
+        assert stats["unmatched_betr_no_dk_bracket"] == 2
+
+
 def test_compute_match_stats_interpolated_line_counts_as_matched():
     betr = [
         {

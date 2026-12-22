@@ -1,0 +1,14 @@
+{
+  "exact": "{books} line at Betr's number",
+  "dk_alt": "{books} alternate line at Betr's number",
+  "dk_interpolated": "Fair price at Betr's number, estimated from {books}'s lines either side of it",
+  "fd_exact": "{books} line at Betr's number",
+  "fd_alt": "{books} alternate line at Betr's number",
+  "fd_interpolated": "Fair price at Betr's number, estimated from {books}'s lines either side of it",
+  "espn_exact": "{books} line at Betr's number",
+  "espn_alt": "{books} alternate line at Betr's number",
+  "espn_interpolated": "Fair price at Betr's number, estimated from {books}'s lines either side of it",
+  "milestone_exact": "{books} milestone odds at Betr's number (e.g. 25+), over only",
+  "milestone_interpolated": "Fair price at Betr's number, estimated from {books}'s milestone odds (e.g. 25+) either side of it",
+  "multi_book_consensus": "Fair price at Betr's number, averaged across {books}"
+}

@@ -7,14 +7,17 @@ import unicodedata
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
+from typing import Literal
 
 from config.pipeline_sources import BOOK_SOURCES, SOURCE_LABELS
+from core.line_adjustment import book_prefix
 
 # Soft-price milestone glyph in odds / Src cells. Character only; ANSI is applied by the
 # per-cell styling pass (substring grey), never by value-formatters. Text-presentation ◆ takes
 # foreground colour; the previous emoji 🔶 ignored ANSI on most terminals.
 _MILESTONE_GLYPH = "◆"
 _CONFIDENCE_MUTE_GREY = 245
+_GLYPH_OR_UNSIGNED_LINE = re.compile(rf"{_MILESTONE_GLYPH}|(?<![-+.\d])\d+(?:\.\d+)?")
 
 _TEAM_CLUSTER_MARKER = "▊▎"
 _TEAM_CLUSTER_COLOR_BANK: tuple[int, ...] = (33, 208, 51, 201, 99, 30)
@@ -36,10 +39,11 @@ _SRC_EXACT_METHODS: frozenset[str] = frozenset(
 _SRC_ADJ_METHODS: frozenset[str] = frozenset(
     {
         "dk_interpolated",
+        "fd_interpolated",
+        "espn_interpolated",
         "milestone_interpolated",
     }
 )
-_SRC_UNKNOWN = "?"
 
 # Betting-idiomatic market abbreviations, keyed on canonical markets (config/market_maps.py).
 # Extend alongside any new canonical market; unmapped markets fall through to the raw name.
@@ -109,7 +113,6 @@ class _Column:
 
     - ``credibility`` → colour-substitute Hit%/EV%/Src with mute grey on ms rows.
     - ``ev_tier`` + ``credibility`` on EV% → grey wins over the tier ramp (mutually exclusive).
-    - ``soft_glyph`` → substring-level grey on the milestone glyph only.
     Stack's dim exemption lives here, not as an ``if index ==`` branch in the styler.
     """
 
@@ -121,7 +124,7 @@ class _Column:
     cluster_swatch: bool = False
     ev_tier: bool = False
     credibility: bool = False
-    soft_glyph: bool = False
+    grey_marks: bool = False
 
 
 # Ordered column registry: single source for headers, widths, render order, and style roles.
@@ -141,7 +144,7 @@ _COLUMNS: tuple[_Column, ...] = (
     _Column("line", "Line", 4),
     _Column("hit", "Hit%", 5, credibility=True),
     _Column("ev", "EV%", 4, ev_tier=True, credibility=True),
-    *(_Column(book, SOURCE_LABELS[book], 11, soft_glyph=True) for book in BOOK_SOURCES),
+    *(_Column(book, SOURCE_LABELS[book], 11, grey_marks=True) for book in BOOK_SOURCES),
     _Column("src", "Src", 7, credibility=True),
     _Column("live", "Live", 5),
 )
@@ -196,19 +199,31 @@ def format_ou_odds(
     return f"{format_american_odds(over)}/{under_text}"
 
 
+def _src_tier(row: dict) -> Literal["exact", "ms", "adj", "?"]:
+    method = str(row.get("line_source", ""))
+    methods = {method}
+    if method == "multi_book_consensus":
+        methods = set((row.get("sharp_by_book") or {}).values()) or {"exact"}
+    if methods & _SRC_ADJ_METHODS:
+        return "adj"
+    if "milestone_exact" in methods:
+        return "ms"
+    return "exact" if methods <= _SRC_EXACT_METHODS else "?"
+
+
 def _format_src(row: dict) -> str:
     """Src label for a row: a real quote (exact / exact·N), or an inferred one (ms… / adj)."""
-    method = str(row.get("line_source", ""))
-    if method == "multi_book_consensus":
-        books = row.get("sharp_books") or ()
-        return f"exact·{len(books)}" if len(books) > 1 else "exact"
-    if method in _SRC_EXACT_METHODS:
-        return "exact"
-    if method == "milestone_exact":
+    tier = _src_tier(row)
+    if tier == "ms":
         return f"ms{_MILESTONE_GLYPH}"
-    if method in _SRC_ADJ_METHODS:
-        return "adj"
-    return _SRC_UNKNOWN
+    books = row.get("sharp_books") or ()
+    if tier == "exact" and row.get("line_source") == "multi_book_consensus" and len(books) > 1:
+        return f"exact·{len(books)}"
+    return tier
+
+
+def _is_quoted_price(row: dict) -> bool:
+    return _src_tier(row) == "exact"
 
 
 def format_market(value: str | None) -> str:
@@ -286,18 +301,37 @@ def _header_cells(columns: Sequence[_Column]) -> list[str]:
     return [_cell(col.header, col.width, centered=col.centered) for col in columns]
 
 
-def _align_decimals(texts: Sequence[str | None]) -> list[str]:
-    parts = [text.partition(".") for text in texts if text is not None]
-    whole = max((len(head) for head, _, _ in parts), default=0)
-    fraction = max((len(dot + tail) for _, dot, tail in parts), default=0)
-    aligned = (f"{head:>{whole}}{dot + tail:<{fraction}}" for head, dot, tail in parts)
+def _align_on(separator: str, texts: Sequence[str | None]) -> list[str]:
+    parts = [text.partition(separator) for text in texts if text is not None]
+    before = max((len(head) for head, _, _ in parts), default=0)
+    after = max((len(sep + tail) for _, sep, tail in parts), default=0)
+    aligned = (f"{head:>{before}}{sep + tail:<{after}}" for head, sep, tail in parts)
     return ["—" if text is None else next(aligned) for text in texts]
+
+
+def _format_exact_price_or_nearest_rung(row: dict, book: str) -> str | None:
+    over, under = row.get(f"{book}_over_odds"), row.get(f"{book}_under_odds")
+    if over is not None or under is not None:
+        one_sided = bool(row.get(f"{book}_milestone_one_sided"))
+        return format_ou_odds(over, under, milestone_one_sided=one_sided)
+    for name, rungs in (row.get("ladder_rungs") or {}).items():
+        for rung in rungs:
+            if book_prefix(name) == book and rung.get("nearest"):
+                odds = format_ou_odds(
+                    rung["over_odds"], rung["under_odds"], milestone_one_sided=True
+                )
+                return f"{format_line(rung['line'])} {odds}"
+    return None
 
 
 def _numeric_texts(rows: Sequence[dict]) -> dict[str, list[str]]:
     return {
-        "line": _align_decimals([format_line(row.get("line")) for row in rows]),
-        "ev": _align_decimals([format_ev_pct(row.get("ev_pct")) for row in rows]),
+        "line": _align_on(".", [format_line(row.get("line")) for row in rows]),
+        "ev": _align_on(".", [format_ev_pct(row.get("ev_pct")) for row in rows]),
+        **{
+            book: _align_on("/", [_format_exact_price_or_nearest_rung(row, book) for row in rows])
+            for book in BOOK_SOURCES
+        },
     }
 
 
@@ -349,14 +383,6 @@ def _ev_row_cell_values(
         "stat": format_market(row.get("market")),
         "hit": hit_text,
         **{key: texts[index] for key, texts in numeric.items()},
-        **{
-            book: format_ou_odds(
-                row.get(f"{book}_over_odds"),
-                row.get(f"{book}_under_odds"),
-                milestone_one_sided=bool(row.get(f"{book}_milestone_one_sided")),
-            )
-            for book in BOOK_SOURCES
-        },
         "src": _format_src(row),
         "live": live_text,
     }
@@ -396,12 +422,6 @@ def _best_index_by_ev(rows: list[dict], indices: list[int]) -> int:
 
 
 def _compute_dimmed_flags(rows: list[dict]) -> list[bool]:
-    """Dim each player's non-best rows per trust tier over the whole table.
-
-    Grouping key is ``player`` alone (not re-scoped to league/team). Up to two rows
-    stay bright per player: best-EV exact (if any) and best-EV ms (if any).
-    ``is_exact = line_source != "milestone_exact"``, so adj shares the exact bucket.
-    """
     dimmed = [False] * len(rows)
     by_player: dict[object, list[int]] = defaultdict(list)
     for index, row in enumerate(rows):
@@ -410,17 +430,13 @@ def _compute_dimmed_flags(rows: list[dict]) -> list[bool]:
     for indices in by_player.values():
         if len(indices) < 2:
             continue
-        exact_indices = [
-            i for i in indices if rows[i].get("line_source") != "milestone_exact"
-        ]
-        ms_indices = [
-            i for i in indices if rows[i].get("line_source") == "milestone_exact"
-        ]
+        exact_indices = [i for i in indices if _is_quoted_price(rows[i])]
+        inferred_indices = [i for i in indices if not _is_quoted_price(rows[i])]
         champions: set[int] = set()
         if exact_indices:
             champions.add(_best_index_by_ev(rows, exact_indices))
-        if ms_indices:
-            champions.add(_best_index_by_ev(rows, ms_indices))
+        if inferred_indices:
+            champions.add(_best_index_by_ev(rows, inferred_indices))
         for i in indices:
             if i not in champions:
                 dimmed[i] = True
@@ -475,27 +491,12 @@ def _sgr(codes: list[str]) -> str:
     return f"\033[{';'.join(codes)}m" if codes else ""
 
 
-def _compose_soft_glyph_cell(cell: str, base_codes: list[str]) -> str:
-    """Grey only the milestone glyph; rest of the cell keeps ``base_codes``. One reset at end."""
-    before, glyph, after = cell.partition(_MILESTONE_GLYPH)
-    if not glyph:
-        if base_codes:
-            return f"{_sgr(base_codes)}{cell}{_RESET}"
-        return cell
-    glyph_codes = [*base_codes, f"38;5;{_CONFIDENCE_MUTE_GREY}"]
-    parts: list[str] = []
-    if base_codes:
-        parts.append(_sgr(base_codes))
-    parts.append(before)
-    parts.append(_sgr(glyph_codes))
-    parts.append(glyph)
-    # SGR is additive: re-applying the base codes alone would leave the glyph's grey
-    # foreground in effect for the rest of the cell. Reset first, then re-open the base.
-    parts.append(f"{_RESET}{_sgr(base_codes)}" if base_codes else _RESET)
-    parts.append(after)
-    if base_codes:
-        parts.append(_RESET)
-    return "".join(parts)
+def _grey_glyph_and_gap_line(cell: str, base_codes: list[str]) -> str:
+    base = _sgr(base_codes)
+    grey = _sgr([*base_codes, f"38;5;{_CONFIDENCE_MUTE_GREY}"])
+    reset_to_base = f"{_RESET}{base}"
+    body = _GLYPH_OR_UNSIGNED_LINE.sub(lambda match: f"{grey}{match[0]}{reset_to_base}", cell)
+    return f"{base}{body}{_RESET}" if base else body
 
 
 def _apply_cell_styles(
@@ -532,8 +533,8 @@ def _apply_cell_styles(
         elif style.highlight:
             codes.append("33")
 
-        if color_ev and col.soft_glyph and _MILESTONE_GLYPH in cell:
-            styled.append(_compose_soft_glyph_cell(cell, codes))
+        if color_ev and col.grey_marks:
+            styled.append(_grey_glyph_and_gap_line(cell, codes))
             continue
 
         if codes:
@@ -559,7 +560,7 @@ def _annotate_row(
     ev_tier_code = (
         _ev_tier_color_code(ev_pct) if color_ev and ev_pct is not None else None
     )
-    confidence_mute = color_ev and row.get("line_source") == "milestone_exact"
+    confidence_mute = color_ev and not _is_quoted_price(row)
     return RowStyle(
         highlight=highlight,
         dimmed=dimmed,

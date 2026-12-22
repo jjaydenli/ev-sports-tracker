@@ -14,10 +14,10 @@ from core.line_adjustment import BookQuote, ResolvedSharpQuote
 from core.multi_book_resolver import _consensus_sharp_quote
 from core.resolution_math import (
     MilestoneCut,
-    _interp_logit,
     _inv_logit,
     _logit,
     apply_milestone_cut,
+    interpolate_fair_over,
     measure_milestone_cut,
 )
 from utils.math_utils import (
@@ -108,36 +108,35 @@ def test_inv_logit_round_trip(p: float) -> None:
     assert abs(_logit(_inv_logit(logit_val)) - logit_val) < 1e-9
 
 
-# ---------------------------------------------------------------------------
-# _interp_logit — monotonic and bounded between anchors
-# ---------------------------------------------------------------------------
+@st.composite
+def _falling_ladder(draw: st.DrawFn) -> dict[float, float]:
+    count = draw(st.integers(min_value=2, max_value=6))
+    lines = draw(
+        st.lists(
+            st.integers(min_value=0, max_value=60), min_size=count, max_size=count, unique=True
+        )
+    )
+    fair = draw(
+        st.lists(
+            st.floats(min_value=0.02, max_value=0.98), min_size=count, max_size=count, unique=True
+        )
+    )
+    return {
+        line + 0.5: p for line, p in zip(sorted(lines), sorted(fair, reverse=True), strict=True)
+    }
 
 
-@given(
-    st.floats(min_value=0.05, max_value=0.45, allow_nan=False),
-    st.floats(min_value=0.55, max_value=0.95, allow_nan=False),
-    st.floats(min_value=0.0, max_value=1.0, allow_nan=False),
-)
+@given(_falling_ladder(), st.sampled_from([0.15, 0.5]), st.data())
 @settings(max_examples=500)
-def test_interp_logit_bounded_between_anchors(
-    p_low: float, p_high: float, weight_high: float
+def test_interpolated_fair_over_stays_between_neighbouring_lines(
+    ladder: dict[float, float], axis_exponent: float, data: st.DataObject
 ) -> None:
-    """Result is always between p_low and p_high (within floating-point epsilon)."""
-    result = _interp_logit(p_low, p_high, weight_high)
-    assert (p_low - 1e-10) <= result <= (p_high + 1e-10)
-
-
-@given(
-    st.floats(min_value=0.05, max_value=0.45, allow_nan=False),
-    st.floats(min_value=0.55, max_value=0.95, allow_nan=False),
-)
-@settings(max_examples=500)
-def test_interp_logit_monotonic_in_weight(p_low: float, p_high: float) -> None:
-    """Higher weight_high → higher result (monotonically increasing in weight)."""
-    r0 = _interp_logit(p_low, p_high, 0.0)
-    r_half = _interp_logit(p_low, p_high, 0.5)
-    r1 = _interp_logit(p_low, p_high, 1.0)
-    assert r0 <= r_half <= r1
+    lines = sorted(ladder)
+    low = data.draw(st.integers(min_value=0, max_value=len(lines) - 2))
+    share = data.draw(st.floats(min_value=0.05, max_value=0.95))
+    target = lines[low] + share * (lines[low + 1] - lines[low])
+    fair_over = interpolate_fair_over(ladder, target, axis_exponent=axis_exponent)
+    assert ladder[lines[low + 1]] - 1e-9 <= fair_over <= ladder[lines[low]] + 1e-9
 
 
 # ---------------------------------------------------------------------------

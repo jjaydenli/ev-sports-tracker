@@ -6,6 +6,8 @@ from typing import Any
 
 from loguru import logger
 
+from utils.math_utils import american_to_implied
+
 
 def _hour_floor(iso: str) -> str:
     """Hour-precision prefix of an ISO UTC timestamp (e.g. 2026-06-19T17)."""
@@ -221,6 +223,43 @@ def build_milestone_ladders(
     for source_book, pm_key in ambiguous:
         ladders.get(source_book, {}).pop(pm_key, None)
     return ladders
+
+
+def nearest_ladder_rungs(
+    ou_lines: dict[float, dict[str, Any]],
+    milestone_lines: dict[float, dict[str, Any]],
+    target_line: float,
+) -> list[dict[str, Any]]:
+    """One book's real prices just below and just above a line, lowest line first.
+
+    Where an O/U and a milestone share a line, the over is whichever pays more. One rung is
+    marked ``nearest``: the closest line, then the one with both prices, then the over
+    closest to even odds.
+    """
+    lines = ou_lines.keys() | milestone_lines.keys()
+    below = max((line for line in lines if line < target_line), default=None)
+    above = min((line for line in lines if line > target_line), default=None)
+    rungs: list[dict[str, Any]] = [
+        {
+            "line": line,
+            "over_odds": max(
+                priced[line]["over_odds"] for priced in (ou_lines, milestone_lines) if line in priced
+            ),
+            "under_odds": ou_lines[line]["under_odds"] if line in ou_lines else None,
+        }
+        for line in (below, above)
+        if line is not None
+    ]
+    nearest = min(
+        rungs,
+        key=lambda rung: (
+            abs(rung["line"] - target_line),
+            rung["under_odds"] is None,
+            abs(american_to_implied(rung["over_odds"]) - 0.5),
+        ),
+        default=None,
+    )
+    return [{**rung, "nearest": rung is nearest} for rung in rungs]
 
 
 def merge_milestone_ladders(

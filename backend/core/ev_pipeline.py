@@ -208,6 +208,10 @@ def persist_match_diagnostics(
         espn_props=espn_props,
         include_flat_lines=include_flat_lines,
     )
+    logger.debug(
+        f"line gaps refused: {stats['unmatched_betr_no_dk_bracket']} Betr lines "
+        "outside every book's priced lines"
+    )
     report: dict[str, int | float | dict | str] = {
         "generated_at": datetime.now(UTC).isoformat(),
         **stats,

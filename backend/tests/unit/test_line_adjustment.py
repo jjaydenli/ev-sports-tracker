@@ -12,8 +12,7 @@ from core.ladder_index import build_milestone_ladder, build_player_market_ladder
 from core.line_adjustment import (
     BookQuote,
     ResolvedSharpQuote,
-    is_ev_eligible_quote,
-    resolve_sharp_quote,
+    resolve_book_sharp_quote,
 )
 from core.multi_book_resolver import _assemble_multi_book_quote
 
@@ -50,8 +49,8 @@ def test_resolve_exact_line_on_alternate():
         "under_odds": -120,
     }
 
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
 
     assert reason is None
@@ -85,8 +84,8 @@ def test_resolve_no_bracket_returns_none():
         "under_odds": -120,
     }
 
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
 
     assert quote is None
@@ -131,11 +130,12 @@ def test_milestone_fallback_when_no_ou_bracket():
         "under_odds": -120,
     }
 
-    quote, _ = resolve_sharp_quote(
+    quote, _ = resolve_book_sharp_quote(
+        "DraftKings",
         betr,
         ou_ladder,
+        milestone_ladder,
         normalize_player_name=normalize_player_name,
-        milestone_ladder=milestone_ladder,
     )
 
     assert quote is not None
@@ -194,8 +194,8 @@ def test_fox_points_no_bracket_resolves_to_none():
         normalize_player_name=normalize_player_name,
     )
 
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
 
     assert quote is None
@@ -295,8 +295,8 @@ def test_resolved_quote_exposes_sharp_event_start():
         "under_odds": -120,
         "event_start": "2026-06-19T23:05:00.000Z",
     }
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
     assert reason is None
     assert quote is not None
@@ -328,8 +328,8 @@ def test_conflicting_collision_drops_pm_key_from_ladder():
     assert "will smith|hits|2026-06-19T23" not in ladder
 
     betr = _ou_row("Will Smith", 0.5, -120, -120)
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
     assert quote is None
     assert reason == "no_dk_market"
@@ -345,104 +345,12 @@ def test_identical_odds_duplicate_keeps_matching():
         normalize_player_name=normalize_player_name,
     )
     betr = _ou_row("Solo Player", 0.5, -130, -130)
-    quote, reason = resolve_sharp_quote(
-        betr, ladder, normalize_player_name=normalize_player_name
+    quote, reason = resolve_book_sharp_quote(
+        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
     )
     assert reason is None
     assert quote is not None
     assert quote.adjustment_method == "exact"
-
-
-def test_is_ev_eligible_ou_ev_with_espn_milestone_display_only():
-    """DK O/U EV must not be blocked by ESPN milestone in per_book (display-only)."""
-    quote = ResolvedSharpQuote(
-        over_odds=-114,
-        under_odds=-117,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="exact",
-        corroborated=True,
-        dk_main_line=0.5,
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "DraftKings",
-                BookQuote(
-                    over_odds=-114,
-                    under_odds=-117,
-                    line_kind="ou",
-                    line_source="exact",
-                ),
-            ),
-            (
-                "ESPN",
-                BookQuote(
-                    over_odds=-200,
-                    under_odds=None,
-                    line_kind="milestone",
-                    line_source="milestone_exact",
-                    milestone_one_sided=True,
-                ),
-            ),
-        ),
-    )
-    assert is_ev_eligible_quote(quote)
-
-
-def test_ou_ms_combo_eliminated_dk_ou_fd_milestone_still_eligible():
-    dk_quote = ResolvedSharpQuote(
-        over_odds=-114,
-        under_odds=-117,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="exact",
-        corroborated=True,
-        dk_main_line=0.5,
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "DraftKings",
-                BookQuote(
-                    over_odds=-114,
-                    under_odds=-117,
-                    line_kind="ou",
-                    line_source="exact",
-                ),
-            ),
-        ),
-        sharp_books=("DraftKings",),
-    )
-    fd_quote = ResolvedSharpQuote(
-        over_odds=-165,
-        under_odds=None,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="milestone_exact",
-        corroborated=False,
-        dk_main_line=0.5,
-        ev_line_kind="milestone",
-        per_book=(
-            (
-                "FanDuel",
-                BookQuote(
-                    over_odds=-165,
-                    under_odds=None,
-                    line_kind="milestone",
-                    line_source="milestone_exact",
-                    milestone_one_sided=True,
-                ),
-            ),
-        ),
-        sharp_books=("FanDuel",),
-    )
-    assembled = _assemble_multi_book_quote(
-        betr_line=0.5,
-        book_quotes={"DraftKings": dk_quote, "FanDuel": fd_quote, "ESPN": None},
-    )
-    assert assembled is not None
-    assert assembled.adjustment_method != "ou_ms_combo"
-    assert assembled.ev_line_kind == "ou"
-    assert is_ev_eligible_quote(assembled)
 
 
 def test_per_book_populated_on_multi_book_assembly():

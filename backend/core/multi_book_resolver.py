@@ -2,19 +2,18 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from config.sharp_books import SHARP_BOOKS
 from core.line_adjustment import (
-    EV_ELIGIBLE_ADJUSTMENT_METHODS,
-    EXACT_AT_TARGET_METHODS,
     OUTSIDE_PRICED_LINES_REASONS,
-    BookQuote,
     ResolvedSharpQuote,
+    fair_probs_from_resolved,
     is_ev_eligible_quote,
     resolve_book_sharp_quote,
 )
-from core.resolution_math import _fair_probs_from_odds, _odds_from_fair_probs
+from core.resolution_math import _odds_from_fair_probs
 
 
 def load_sharp_book_weights() -> dict[str, float]:
@@ -36,138 +35,33 @@ def load_sharp_book_weights() -> dict[str, float]:
     }
 
 
-def _is_eligible_ou_quote(quote: ResolvedSharpQuote) -> bool:
-    """True when the book quote is eligible O/U for EV (not milestone)."""
-    return (
-        quote.ev_line_kind == "ou"
-        and quote.adjustment_method in EV_ELIGIBLE_ADJUSTMENT_METHODS
-    )
-
-
-def _is_exact_ou_at_target(quote: ResolvedSharpQuote) -> bool:
-    return (
-        quote.ev_line_kind == "ou"
-        and quote.adjustment_method in EXACT_AT_TARGET_METHODS
-    )
-
-
 def _assemble_multi_book_quote(
     *,
     betr_line: float,
     book_quotes: dict[str, ResolvedSharpQuote | None],
 ) -> ResolvedSharpQuote | None:
-    """Compose per-book columns and pick EV source per locked policy."""
-    display: dict[str, BookQuote | None] = {}
-    exact_books: list[tuple[str, ResolvedSharpQuote]] = []
-
-    for cfg in SHARP_BOOKS:
-        book = cfg.name
-        quote = book_quotes.get(book)
-        display[book] = quote.book_quote(book) if quote is not None else None
-        if quote is not None and _is_exact_ou_at_target(quote):
-            exact_books.append((book, quote))
-
-    active_exact = [item for item in exact_books if item[1] is not None]
-    if len(active_exact) >= 2:
-        consensus = _consensus_sharp_quote(betr_line=betr_line, quotes=active_exact)
-        consensus_sharp_books = tuple(book for book, _ in active_exact)
-        consensus_sharp_by_book = tuple(
-            (book, (bq.line_source or "exact") if (bq := display[book]) else "exact")
-            for book, _ in active_exact
-        )
-        ref_quote = active_exact[0][1]
-        consensus_per_book = tuple(
-            (book, bq)
-            for book, _ in active_exact
-            if (bq := display[book]) is not None
-        )
-        return ResolvedSharpQuote(
-            over_odds=consensus.over_odds,
-            under_odds=consensus.under_odds,
-            dk_line=betr_line,
-            betr_line=betr_line,
-            adjustment_method="multi_book_consensus",
-            corroborated=True,
-            dk_main_line=ref_quote.dk_main_line,
-            ev_line_kind="ou",
-            per_book=consensus_per_book,
-            sharp_books=consensus_sharp_books,
-            sharp_by_book=consensus_sharp_by_book,
-            sharp_event_start=consensus.sharp_event_start,
-            fair_over=consensus.fair_over,
-            fair_under=consensus.fair_under,
-        )
-
-    ev_quote: ResolvedSharpQuote | None = None
-    line_source: str | None = None
-    for cfg in SHARP_BOOKS:
-        quote = book_quotes.get(cfg.name)
-        if quote is not None and _is_eligible_ou_quote(quote):
-            ev_quote = quote
-            line_source = quote.adjustment_method
-            break
-
-    if ev_quote is None:
-        for cfg in SHARP_BOOKS:
-            quote = book_quotes.get(cfg.name)
-            if (
-                quote is not None
-                and is_ev_eligible_quote(quote)
-                and quote.ev_line_kind == "milestone"
-            ):
-                ev_quote = quote
-                line_source = quote.adjustment_method
-                break
-        if ev_quote is None:
-            return None
-
-    ev_sharp_books: list[str] = []
-    ev_sharp_by_book: list[tuple[str, str]] = []
-    for cfg in SHARP_BOOKS:
-        book = cfg.name
-        bq = display.get(book)
-        if bq:
-            ev_sharp_books.append(book)
-            if bq.line_source:
-                ev_sharp_by_book.append((book, bq.line_source or "exact"))
-
-    per_book = tuple(
-        (book, bq)
+    quotes = [
+        (cfg.name, quote)
         for cfg in SHARP_BOOKS
-        for book in (cfg.name,)
-        if (bq := display.get(book)) is not None
-    )
+        if (quote := book_quotes.get(cfg.name)) is not None and is_ev_eligible_quote(quote)
+    ]
+    if not quotes:
+        return None
+    if len(quotes) == 1:
+        [(book, quote)] = quotes
+        return replace(quote, sharp_by_book=((book, quote.adjustment_method),))
+    return _consensus_sharp_quote(betr_line=betr_line, quotes=quotes)
 
-    assert ev_quote is not None and line_source is not None
-    return ResolvedSharpQuote(
-        over_odds=ev_quote.over_odds,
-        under_odds=ev_quote.under_odds,
-        dk_line=ev_quote.dk_line,
-        betr_line=betr_line,
-        adjustment_method=line_source,
-        corroborated=ev_quote.corroborated,
-        dk_main_line=ev_quote.dk_main_line,
-        ev_line_kind=ev_quote.ev_line_kind,
-        per_book=per_book,
-        sharp_books=tuple(ev_sharp_books),
-        milestone_devig_method=ev_quote.milestone_devig_method,
-        sharp_by_book=tuple(ev_sharp_by_book),
-        sharp_event_start=ev_quote.sharp_event_start,
-        fair_over=ev_quote.fair_over,
-        fair_under=ev_quote.fair_under,
-    )
+
 def _consensus_sharp_quote(
     *,
     betr_line: float,
     quotes: list[tuple[str, ResolvedSharpQuote]],
 ) -> ResolvedSharpQuote:
-    """Weighted average of de-vigged fair probs across exact sharp books."""
     weights = load_sharp_book_weights()
-    fair_pairs: list[tuple[float, float, float]] = []
-    for book, quote in quotes:
-        fair = _fair_probs_from_odds(quote.over_odds, quote.under_odds or 0)
-        weight = weights.get(book, 1.0)
-        fair_pairs.append((fair[0], fair[1], weight))
+    fair_pairs = [
+        (*fair_probs_from_resolved(quote), weights.get(book, 1.0)) for book, quote in quotes
+    ]
     total_weight = sum(weight for _, _, weight in fair_pairs)
     if total_weight <= 0:
         total_weight = float(len(fair_pairs))
@@ -180,26 +74,7 @@ def _consensus_sharp_quote(
         fair_under /= norm
     over_odds, under_odds = _odds_from_fair_probs(fair_over, fair_under)
 
-    ref_quote: ResolvedSharpQuote | None = None
-    for cfg in SHARP_BOOKS:
-        for book, quote in quotes:
-            if book == cfg.name:
-                ref_quote = quote
-                break
-        if ref_quote is not None:
-            break
-    ref_quote = ref_quote or quotes[0][1]
-
-    sharp_books = tuple(book for book, _ in quotes)
-    event_start = next(
-        (q.sharp_event_start for _, q in quotes if q.sharp_event_start),
-        None,
-    )
-    per_book = tuple(
-        (book, bq)
-        for book, quote in quotes
-        if (bq := quote.book_quote(book)) is not None
-    )
+    milestones = [quote for _, quote in quotes if quote.ev_line_kind == "milestone"]
     return ResolvedSharpQuote(
         over_odds=over_odds,
         under_odds=under_odds,
@@ -207,11 +82,17 @@ def _consensus_sharp_quote(
         betr_line=betr_line,
         adjustment_method="multi_book_consensus",
         corroborated=True,
-        dk_main_line=ref_quote.dk_main_line,
-        ev_line_kind="ou",
-        per_book=per_book,
-        sharp_books=sharp_books,
-        sharp_event_start=event_start,
+        dk_main_line=quotes[0][1].dk_main_line,
+        ev_line_kind="milestone" if milestones else "ou",
+        per_book=tuple(
+            (book, bq) for book, quote in quotes if (bq := quote.book_quote(book)) is not None
+        ),
+        sharp_books=tuple(book for book, _ in quotes),
+        milestone_devig_method=milestones[0].milestone_devig_method if milestones else None,
+        sharp_by_book=tuple((book, quote.adjustment_method) for book, quote in quotes),
+        sharp_event_start=next(
+            (quote.sharp_event_start for _, quote in quotes if quote.sharp_event_start), None
+        ),
         fair_over=fair_over,
         fair_under=fair_under,
     )
@@ -223,7 +104,6 @@ def resolve_multi_book_sharp_quote(
     fd_ou_ladder: dict[str, dict[float, dict[str, Any]]],
     *,
     normalize_player_name,
-    milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
     dk_milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
     fd_milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
     espn_ou_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
@@ -232,18 +112,15 @@ def resolve_multi_book_sharp_quote(
     """
     Resolve DK + FanDuel (+ optional ESPN) sharp prices independently per book.
 
-    Each book prefers O/U (at the Betr line, else between two lines), else
-    milestone when O/U is missing. EV from consensus when
-    two or more books have exact O/U, else best eligible O/U (DK preferred), else
-    milestone. Cross-book milestone is display-only when another book supplies EV O/U.
+    Each book prefers O/U (at the Betr line, else between two lines), else its milestone
+    rungs the same way. Every book that resolves enters the average.
     """
-    dk_ms = dk_milestone_ladder if dk_milestone_ladder is not None else milestone_ladder
     fd_ms = fd_milestone_ladder if fd_milestone_ladder is not None else {}
     dk_quote, dk_reason = resolve_book_sharp_quote(
         "DraftKings",
         betr_prop,
         dk_ou_ladder,
-        dk_ms,
+        dk_milestone_ladder,
         normalize_player_name=normalize_player_name,
     )
     fd_quote, fd_reason = resolve_book_sharp_quote(

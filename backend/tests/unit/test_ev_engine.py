@@ -1,14 +1,13 @@
 import pytest
 
 from core.engine import (
-    _fair_probs_from_resolved,
     _favored_no_vig,
     build_prop_key,
     compare_betr_vs_draftkings,
     find_ev_opportunities,
     normalize_player_name,
 )
-from core.line_adjustment import ResolvedSharpQuote
+from core.line_adjustment import ResolvedSharpQuote, fair_probs_from_resolved
 from utils.math_utils import BETR_STANDARD_BREAKEVEN_ODDS, american_to_implied
 
 
@@ -472,7 +471,7 @@ def test_fair_probs_from_resolved_consensus_returns_carried_floats():
         fair_over=fair_over,
         fair_under=fair_under,
     )
-    result_over, result_under = _fair_probs_from_resolved(resolved)
+    result_over, result_under = fair_probs_from_resolved(resolved)
     assert result_over == fair_over
     assert result_under == fair_under
     assert fair_over != american_to_implied(resolved.over_odds)

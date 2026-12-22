@@ -18,7 +18,7 @@ Finds +EV (positive expected value) player prop bets by comparing fixed-payout D
 
 - **Match-context resolution**: props across books are matched on a canonical key `player|market|league|game|event_hour|live` where `event_hour` is the UTC hour-floor of game start. This eliminates cross-day ladder drift (e.g. a player listed for tomorrow's game being priced against today's Betr prop) and disambiguates MLB doubleheaders without special-case logic.
 
-- **Data-driven book registry**: a `SharpBookConfig` dataclass drives all resolution logic (O/U interpolation strategy, milestone fallback, hold estimation). A fourth sportsbook needs a scraper, a parser, and one registry entry; no edits to resolution code.
+- **Data-driven book registry**: a `SharpBookConfig` dataclass lists the sharp books, and every book resolves through the same code: its own line, then a price between two of its lines, then its milestone ladder.
 
 ## How it works
 
@@ -29,7 +29,7 @@ FanDuel       ──┤                         (canonical key)          (de-vig
 theScore Bet  ──┘
 ```
 
-Each run scrapes all configured sources in parallel, normalizes to a shared `NormalizedProp` schema, then for each Betr prop filters the sharp pool to the same game snapshot before building O/U or milestone ladders. Multi-book consensus runs when two or more books price the same line exactly.
+Each run scrapes all configured sources in parallel, normalizes to a shared `NormalizedProp` schema, then for each Betr prop filters the sharp pool to the same game snapshot before building O/U or milestone ladders. Every book that can price the line, from a posted price or from the two lines around it, enters one weighted average.
 
 ![Ranked output from ./ev](docs/images/cli-ranked.png)
 

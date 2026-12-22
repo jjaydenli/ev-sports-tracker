@@ -116,7 +116,7 @@ describe("formatList", () => {
       [F.sharpBooks]: ["DraftKings", "FanDuel", "ESPN"],
     };
     expect(lineSourceWords(row)).toBe(
-      "Consensus of DraftKings, FanDuel, and theScore Bet, each at Betr's number",
+      "Fair price at Betr's number, averaged across DraftKings, FanDuel, and theScore Bet",
     );
   });
 });

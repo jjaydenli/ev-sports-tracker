@@ -202,6 +202,11 @@ def _format_src(row: dict) -> str:
     """Src label for a row: a real quote (exact / exact·N), or an inferred one (ms… / adj)."""
     method = str(row.get("line_source", ""))
     if method == "multi_book_consensus":
+        members = set((row.get("sharp_by_book") or {}).values())
+        if members & _SRC_ADJ_METHODS:
+            return "adj"
+        if "milestone_exact" in members:
+            return f"ms{_MILESTONE_GLYPH}"
         books = row.get("sharp_books") or ()
         return f"exact·{len(books)}" if len(books) > 1 else "exact"
     if method in _SRC_EXACT_METHODS:
@@ -211,6 +216,10 @@ def _format_src(row: dict) -> str:
     if method in _SRC_ADJ_METHODS:
         return "adj"
     return _SRC_UNKNOWN
+
+
+def _is_quoted_price(row: dict) -> bool:
+    return _format_src(row).startswith("exact")
 
 
 def format_market(value: str | None) -> str:
@@ -398,12 +407,6 @@ def _best_index_by_ev(rows: list[dict], indices: list[int]) -> int:
 
 
 def _compute_dimmed_flags(rows: list[dict]) -> list[bool]:
-    """Dim each player's non-best rows per trust tier over the whole table.
-
-    Grouping key is ``player`` alone (not re-scoped to league/team). Up to two rows
-    stay bright per player: best-EV exact (if any) and best-EV ms (if any).
-    ``is_exact = line_source != "milestone_exact"``, so adj shares the exact bucket.
-    """
     dimmed = [False] * len(rows)
     by_player: dict[object, list[int]] = defaultdict(list)
     for index, row in enumerate(rows):
@@ -412,17 +415,13 @@ def _compute_dimmed_flags(rows: list[dict]) -> list[bool]:
     for indices in by_player.values():
         if len(indices) < 2:
             continue
-        exact_indices = [
-            i for i in indices if rows[i].get("line_source") != "milestone_exact"
-        ]
-        ms_indices = [
-            i for i in indices if rows[i].get("line_source") == "milestone_exact"
-        ]
+        exact_indices = [i for i in indices if _is_quoted_price(rows[i])]
+        inferred_indices = [i for i in indices if not _is_quoted_price(rows[i])]
         champions: set[int] = set()
         if exact_indices:
             champions.add(_best_index_by_ev(rows, exact_indices))
-        if ms_indices:
-            champions.add(_best_index_by_ev(rows, ms_indices))
+        if inferred_indices:
+            champions.add(_best_index_by_ev(rows, inferred_indices))
         for i in indices:
             if i not in champions:
                 dimmed[i] = True
@@ -561,7 +560,7 @@ def _annotate_row(
     ev_tier_code = (
         _ev_tier_color_code(ev_pct) if color_ev and ev_pct is not None else None
     )
-    confidence_mute = color_ev and row.get("line_source") == "milestone_exact"
+    confidence_mute = color_ev and not _is_quoted_price(row)
     return RowStyle(
         highlight=highlight,
         dimmed=dimmed,

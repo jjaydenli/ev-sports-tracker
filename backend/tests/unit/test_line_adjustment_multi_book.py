@@ -6,11 +6,10 @@ import pytest
 from core.engine import (
     DFSSide,
     _book_odds_from_resolved,
-    _devig_milestone_props,
     find_ev_opportunities,
     normalize_player_name,
 )
-from core.ladder_index import build_milestone_ladders, build_player_market_ladder
+from core.ladder_index import build_player_market_ladder
 from core.line_adjustment import BookQuote, ResolvedSharpQuote
 from core.multi_book_resolver import (
     _consensus_sharp_quote,
@@ -293,33 +292,6 @@ def test_multi_book_consensus_when_both_exact_at_betr_line():
     assert quote.book_quote("FanDuel").over_odds == -120
 
 
-def test_fd_exact_preferred_over_dk_interpolation():
-    betr = _betr("Test Player", "points", 22.5)
-    dk_props = [
-        _dk("Test Player", "points", 20.5, -110, -110),
-        _dk("Test Player", "points", 24.5, -110, -110),
-    ]
-    dk_ladder = build_player_market_ladder(
-        dk_props, normalize_player_name=normalize_player_name
-    )
-    fd_ladder = build_player_market_ladder(
-        [_fd("Test Player", "points", 22.5, -115, -115, main=False)],
-        normalize_player_name=normalize_player_name,
-    )
-
-    quote, _ = resolve_multi_book_sharp_quote(
-        betr,
-        dk_ladder,
-        fd_ladder,
-        normalize_player_name=normalize_player_name,
-    )
-
-    assert quote is not None
-    assert quote.adjustment_method == "dk_interpolated"
-    assert quote.book_quote("DraftKings") is not None
-    assert quote.book_quote("FanDuel").over_odds == -115
-
-
 def test_fd_only_exact_unlocks_ev_when_dk_missing():
     betr = [_betr("Test Player", "points", 22.5)]
     dk = [_dk("Other Player", "points", 22.5, -110, -110)]
@@ -332,50 +304,6 @@ def test_fd_only_exact_unlocks_ev_when_dk_missing():
     assert results[0]["fd_over_odds"] == -140
     assert results[0]["dk_over_odds"] is None
     assert results[0]["sharp_books"] == ["FanDuel"]
-
-
-def test_dk_ou_plus_fd_milestone_assembles_one_combo_quote():
-    betr = _betr("Junior Perez", "h+r+rbi", 0.5)
-    dk_ladder = build_player_market_ladder(
-        [_dk("Junior Perez", "h+r+rbi", 0.5, -114, -117)],
-        normalize_player_name=normalize_player_name,
-    )
-    fd_ladder = build_player_market_ladder([], normalize_player_name=normalize_player_name)
-    fd_ms = build_milestone_ladders(
-        _devig_milestone_props([
-            {
-                "player": "Junior Perez",
-                "market": "h+r+rbi",
-                "line": 0.5,
-                "line_kind": "milestone",
-                "milestone_threshold": 1,
-                "over_odds": -165,
-                "sportsbook": "FanDuel",
-                "event_start": _EVENT_START,
-            }
-        ])[0],
-        normalize_player_name=normalize_player_name,
-    )
-
-    quote, reason = resolve_multi_book_sharp_quote(
-        betr,
-        dk_ladder,
-        fd_ladder,
-        normalize_player_name=normalize_player_name,
-        fd_milestone_ladder=fd_ms.get("FanDuel"),
-    )
-
-    assert reason is None
-    assert quote is not None
-    assert quote.adjustment_method != "ou_ms_combo"
-    assert quote.adjustment_method == "exact"
-    assert quote.book_quote("DraftKings").over_odds == -114
-    assert quote.book_quote("DraftKings").under_odds == -117
-    assert quote.book_quote("FanDuel").over_odds == -165
-    assert quote.book_quote("FanDuel").under_odds is None
-    assert quote.book_quote("FanDuel").milestone_one_sided is True
-    assert quote.over_odds == -114
-    assert quote.under_odds == -117
 
 
 def test_fourth_sharp_book_resolves_without_per_book_guard(monkeypatch):
@@ -495,6 +423,31 @@ def test_fanduel_ladder_prices_a_hidden_line_from_its_neighbours():
     assert row["line_source"] == "fd_interpolated"
     assert row["sharp_books"] == ["FanDuel"]
     assert row["sharp_by_book"] == {"FanDuel": "fd_interpolated"}
+    assert (row["fd_over_odds"], row["fd_under_odds"]) == (None, None)
+    assert row["not_true_devig"] is False
+
+
+def test_average_weighs_a_quoted_line_with_another_books_gap_price(monkeypatch):
+    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_DK", 3.0)
+    line = 28.5
+    fd = [
+        {**row, "event_start": _EVENT_START}
+        for row in parse_fd_props([_wembanyama_fd_points()])
+        if row["line"] != line
+    ]
+    dk = [_dk("Victor Wembanyama", "points", line, 150, -200)]
+    betr = {**_betr("Victor Wembanyama", "points", line), "under_odds": None}
+
+    [row] = find_ev_opportunities([betr], dk, fanduel_props=fd)
+
+    dk_no_vig_pct = 100 * 0.4 / (0.4 + 2 / 3)
+    fd_hand_worked_pct = 35.86
+    assert row["side_hit_pct"] == pytest.approx(
+        (3 * dk_no_vig_pct + fd_hand_worked_pct) / 4, abs=0.01
+    )
+    assert row["line_source"] == "multi_book_consensus"
+    assert row["sharp_by_book"] == {"DraftKings": "exact", "FanDuel": "fd_interpolated"}
+    assert (row["dk_over_odds"], row["dk_under_odds"]) == (150, -200)
     assert (row["fd_over_odds"], row["fd_under_odds"]) == (None, None)
     assert row["not_true_devig"] is False
 

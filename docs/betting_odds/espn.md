@@ -144,10 +144,9 @@ Registry: `config/pipeline_sources.py` (`BOOK_SOURCES`, `BOOK_TO_PLATFORM`).
 ## EV / consensus
 
 - Normalized rows: `espn_normalized.json` → `load_comparison_inputs` / `active_sources` on partial runs.
-- **Multi-book consensus:** when two or more sharp books (DK, FD, ESPN) have exact O/U at the Betr
-  line, `_consensus_sharp_quote` weights de-vigged fair probs via `SHARP_BOOK_WEIGHTS_ESPN`
-  (default `1.0`, next to DK/FD in `config/settings.py`).
-- ESPN resolution: exact O/U only (`espn_exact` / `espn_alt`), mirroring FanDuel — no interpolation.
+- **Resolution and average:** same order as every sharp book ([draftkings.md](draftkings.md)
+  § *Line alignment*), as `espn_exact` / `espn_alt` / `espn_interpolated` or `milestone_*`; its
+  weight in the average is `SHARP_BOOK_WEIGHTS_ESPN` (default `1.0`, `config/settings.py`).
 
 ## Fixtures (offline tests)
 

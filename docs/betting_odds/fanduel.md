@@ -137,7 +137,7 @@ Future work: pregame NBA milestones (remove `nba` from `FD_LIVE_ONLY_MILESTONE_L
 
 1. **Fixture / live fetch:** `GET /api/event-page` → e.g. `fd_event_35639109_player_points.json` (and `*_rebounds`, `*_assists` for core tabs).
 2. **Flatten:** `flatten_event_page_response` — main + alt O/U only → grouped `fd_master_board.json`.
-3. **EV:** `fd_normalized.json` → `resolve_multi_book_sharp_quote` — when **both** DK and FD have exact O/U at the Betr line, de-vig each book and average fair probs (env-tunable weights via `load_sharp_book_weights()` / `SHARP_BOOK_WEIGHTS_DK` / `SHARP_BOOK_WEIGHTS_FD`, default 1.0 each). FD is exact-only (no interpolation). If FD is exact and DK only interpolated, FD wins. `pipeline_runner` scrapes Betr + DK + FD in parallel; use `--skip-fd` / `--skip-dk` to reuse existing normalized boards.
+3. **EV:** `fd_normalized.json` → `resolve_multi_book_sharp_quote` — FD prices the Betr line in the same order as every sharp book ([draftkings.md](draftkings.md) § *Line alignment*) and enters the average with weight `SHARP_BOOK_WEIGHTS_FD` (default 1.0). `pipeline_runner` scrapes Betr + DK + FD in parallel; use `--skip-fd` / `--skip-dk` to reuse existing normalized boards.
 
 ```bash
 cd backend && python -m core.pipeline_runner
@@ -180,4 +180,4 @@ SGP / extended O/U: use live `probe_fd_events --tab same-game-parlay-` or add a 
 
 ## EV pipeline
 
-Multi-book with DraftKings: `compare_betr_vs_draftkings(..., fanduel_props=)`. Output rows include `sharp_books`, `fd_over_odds`, `fd_under_odds`, `line_source` (`multi_book_consensus`, `fd_exact`, `fd_alt`, …). Adding a third sharp book requires revisiting equal-weight consensus in `line_adjustment.py`.
+Multi-book with DraftKings: `compare_betr_vs_draftkings(..., fanduel_props=)`. Output rows include `sharp_books`, `fd_over_odds`, `fd_under_odds`, `line_source` (`multi_book_consensus`, `fd_exact`, `fd_alt`, `fd_interpolated`, …).

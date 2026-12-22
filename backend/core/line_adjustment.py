@@ -15,6 +15,7 @@ from core.resolution_math import (
     _odds_from_fair_probs,
     interpolate_fair_over,
 )
+from utils.math_utils import american_to_implied, multiplicative_devig
 
 LineKind = Literal["ou", "milestone"]
 
@@ -38,11 +39,6 @@ EV_ELIGIBLE_ADJUSTMENT_METHODS: frozenset[str] = frozenset(
 
 OUTSIDE_PRICED_LINES_REASONS: frozenset[str] = frozenset(
     {"no_dk_bracket_for_interp", "no_milestone_bracket"}
-)
-
-# True O/U at the Betr target line (not interpolated) — used for multi-book consensus.
-EXACT_AT_TARGET_METHODS: frozenset[str] = frozenset(
-    {"exact", "dk_alt", "fd_exact", "fd_alt", "espn_exact", "espn_alt"}
 )
 
 
@@ -82,6 +78,15 @@ class ResolvedSharpQuote:
 def is_ev_eligible_quote(quote: ResolvedSharpQuote) -> bool:
     """True when the sharp quote is eligible for +EV ranking."""
     return quote.adjustment_method in EV_ELIGIBLE_ADJUSTMENT_METHODS
+
+
+def fair_probs_from_resolved(resolved: ResolvedSharpQuote) -> tuple[float, float]:
+    if resolved.fair_over is not None and resolved.fair_under is not None:
+        return resolved.fair_over, resolved.fair_under
+    if resolved.under_odds is None:
+        fair_over = american_to_implied(resolved.over_odds)
+        return fair_over, 1.0 - fair_over
+    return multiplicative_devig(resolved.over_odds, resolved.under_odds)
 
 
 def _book_prefix(book: str) -> str:

@@ -12,7 +12,6 @@ from core.ladder_index import build_milestone_ladder, build_player_market_ladder
 from core.line_adjustment import (
     BookQuote,
     ResolvedSharpQuote,
-    is_ev_eligible_quote,
     resolve_sharp_quote,
 )
 from core.multi_book_resolver import _assemble_multi_book_quote
@@ -351,98 +350,6 @@ def test_identical_odds_duplicate_keeps_matching():
     assert reason is None
     assert quote is not None
     assert quote.adjustment_method == "exact"
-
-
-def test_is_ev_eligible_ou_ev_with_espn_milestone_display_only():
-    """DK O/U EV must not be blocked by ESPN milestone in per_book (display-only)."""
-    quote = ResolvedSharpQuote(
-        over_odds=-114,
-        under_odds=-117,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="exact",
-        corroborated=True,
-        dk_main_line=0.5,
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "DraftKings",
-                BookQuote(
-                    over_odds=-114,
-                    under_odds=-117,
-                    line_kind="ou",
-                    line_source="exact",
-                ),
-            ),
-            (
-                "ESPN",
-                BookQuote(
-                    over_odds=-200,
-                    under_odds=None,
-                    line_kind="milestone",
-                    line_source="milestone_exact",
-                    milestone_one_sided=True,
-                ),
-            ),
-        ),
-    )
-    assert is_ev_eligible_quote(quote)
-
-
-def test_ou_ms_combo_eliminated_dk_ou_fd_milestone_still_eligible():
-    dk_quote = ResolvedSharpQuote(
-        over_odds=-114,
-        under_odds=-117,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="exact",
-        corroborated=True,
-        dk_main_line=0.5,
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "DraftKings",
-                BookQuote(
-                    over_odds=-114,
-                    under_odds=-117,
-                    line_kind="ou",
-                    line_source="exact",
-                ),
-            ),
-        ),
-        sharp_books=("DraftKings",),
-    )
-    fd_quote = ResolvedSharpQuote(
-        over_odds=-165,
-        under_odds=None,
-        dk_line=0.5,
-        betr_line=0.5,
-        adjustment_method="milestone_exact",
-        corroborated=False,
-        dk_main_line=0.5,
-        ev_line_kind="milestone",
-        per_book=(
-            (
-                "FanDuel",
-                BookQuote(
-                    over_odds=-165,
-                    under_odds=None,
-                    line_kind="milestone",
-                    line_source="milestone_exact",
-                    milestone_one_sided=True,
-                ),
-            ),
-        ),
-        sharp_books=("FanDuel",),
-    )
-    assembled = _assemble_multi_book_quote(
-        betr_line=0.5,
-        book_quotes={"DraftKings": dk_quote, "FanDuel": fd_quote, "ESPN": None},
-    )
-    assert assembled is not None
-    assert assembled.adjustment_method != "ou_ms_combo"
-    assert assembled.ev_line_kind == "ou"
-    assert is_ev_eligible_quote(assembled)
 
 
 def test_per_book_populated_on_multi_book_assembly():

@@ -208,8 +208,7 @@ def test_fd_milestone_on_ev_board():
 
 
 
-def test_milestone_surfaces_when_dk_ou_takes_precedence():
-    """DK O/U + FD milestone at same line → one combo row, EV from DK O/U."""
+def test_ou_line_and_another_books_rung_average_and_keep_the_milestone_caveats():
     event_start = "2026-06-19T23:00:00.000Z"
     betr = [
         {
@@ -253,15 +252,53 @@ def test_milestone_surfaces_when_dk_ou_takes_precedence():
     over_rows = [row for row in results if row["side"] == "over"]
     assert len(over_rows) == 1
     row = over_rows[0]
-    assert row["line_source"] == "exact"
-    assert row["dk_over_odds"] == -130
-    assert row["dk_under_odds"] == -110
-    assert row["fd_over_odds"] == -220
-    assert row["fd_under_odds"] is None
+    dk_no_vig = (130 / 230) / (130 / 230 + 110 / 210)
+    fd_fair = _hand_fair_over(-220, MILESTONE_CUT_DEFAULT_PREGAME, MILESTONE_CUT_SLOPE_PREGAME)
+    assert row["side_hit_pct"] == pytest.approx(100 * (dk_no_vig + fd_fair) / 2, abs=0.005)
+    assert row["sharp_by_book"] == {"DraftKings": "exact", "FanDuel": "milestone_exact"}
+    assert (row["dk_over_odds"], row["dk_under_odds"]) == (-130, -110)
+    assert (row["fd_over_odds"], row["fd_under_odds"]) == (-220, None)
     assert row["fd_milestone_one_sided"] is True
-    assert row["not_true_devig"] is False
-    assert row["sharp_books"] == ["DraftKings", "FanDuel"]
+    assert row["plus_ev"] is True
+    caveats = (
+        "not_true_devig",
+        "undisclosed_vig_caveat",
+        "plus_ev_milestone_caveat",
+        "dk_quote_one_sided",
+    )
+    assert {field: row[field] for field in caveats} == dict.fromkeys(caveats, True)
+    assert row["milestone_devig_method"] == "affine_default"
 
+
+def test_fanduel_rung_counts_once_when_draftkings_has_no_rungs():
+    event_start = "2026-06-19T23:00:00.000Z"
+
+    def prop(book: str, over: int, **extra) -> dict:
+        return {
+            "sportsbook": book,
+            "player": "Junior Perez",
+            "market": "h+r+rbi",
+            "line": 0.5,
+            "over_odds": over,
+            "league": "MLB",
+            "event_start": event_start,
+            **extra,
+        }
+
+    rung = {"line_kind": "milestone", "milestone_threshold": 1}
+    [row] = find_ev_opportunities(
+        [prop("Betr", -120)],
+        [],
+        fanduel_props=[prop("FanDuel", -300, **rung)],
+        espn_props=[prop("ESPN", -150, **rung)],
+    )
+
+    fd_fair, espn_fair = (
+        _hand_fair_over(odds, MILESTONE_CUT_DEFAULT_PREGAME, MILESTONE_CUT_SLOPE_PREGAME)
+        for odds in (-300, -150)
+    )
+    assert row["side_hit_pct"] == pytest.approx(100 * (fd_fair + espn_fair) / 2, abs=0.005)
+    assert row["sharp_books"] == ["FanDuel", "ESPN"]
 
 
 def test_junior_perez_dk_milestone_used_when_ou_only_at_15():

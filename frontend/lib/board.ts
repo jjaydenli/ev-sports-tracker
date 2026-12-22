@@ -333,9 +333,7 @@ export function lineSourceWords(row: BoardRow): string {
   if (source === null) return DASH;
   if (source === "multi_book_consensus") {
     const books = sharpBooks(row).map(sharpBookName);
-    return books.length
-      ? `Consensus of ${formatList(books)}, each at Betr's number`
-      : "Consensus of sportsbooks at Betr's number";
+    return `Fair price at Betr's number, averaged across ${formatList(books) || "sportsbooks"}`;
   }
   return LINE_SOURCE_WORDS[source] ?? source;
 }

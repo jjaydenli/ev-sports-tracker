@@ -204,8 +204,7 @@ def test_prefer_native_milestone_skips_borrow_when_both_markets_present():
     assert results[0]["dk_over_odds"] == -220
 
 
-def test_fd_borrowed_milestone_displays_real_quote_when_dk_ou_is_ev_source():
-    """DK O/U at total_bases 0.5 stays EV source; FD shows borrowed 1+ hits, not extrapolated TB."""
+def test_fd_borrowed_milestone_joins_the_average_at_its_real_quote():
     player = "Jonatan Clase"
     betr = [_betr(player, "total_bases", 0.5)]
     dk = [_dk(player, "total_bases", 0.5, -141, 106)]
@@ -234,7 +233,7 @@ def test_fd_borrowed_milestone_displays_real_quote_when_dk_ou_is_ev_source():
 
     assert results
     row = results[0]
-    assert row["line_source"] == "exact"
+    assert row["sharp_by_book"] == {"DraftKings": "exact", "FanDuel": "milestone_exact"}
     assert row["dk_over_odds"] == -141
     assert row["dk_under_odds"] == 106
     assert row["fd_over_odds"] == -145

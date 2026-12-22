@@ -24,6 +24,7 @@ from core.ladder_index import (
 from core.line_adjustment import (
     OUTSIDE_PRICED_LINES_REASONS,
     ResolvedSharpQuote,
+    fair_probs_from_resolved,
     is_ev_eligible_quote,
     resolve_sharp_quote,
 )
@@ -292,7 +293,6 @@ def _match_sharp_quote(
             dk_ou,
             fd_ou,
             normalize_player_name=normalize_player_name,
-            milestone_ladder=milestone,
             dk_milestone_ladder=milestone_ladders.get("DraftKings"),
             fd_milestone_ladder=milestone_ladders.get("FanDuel"),
             espn_ou_ladder=espn_ou if espn_index else None,
@@ -332,15 +332,6 @@ def _breakeven_probability(
     if is_flat_line(line):
         return adjusted_breakeven_probability(base, dfs_prop["market"])
     return base
-
-
-def _fair_probs_from_resolved(resolved: ResolvedSharpQuote) -> tuple[float, float]:
-    if resolved.fair_over is not None and resolved.fair_under is not None:
-        return resolved.fair_over, resolved.fair_under
-    if resolved.under_odds is None:
-        fair_over = american_to_implied(resolved.over_odds)
-        return fair_over, 1.0 - fair_over
-    return multiplicative_devig(resolved.over_odds, resolved.under_odds)
 
 
 def _favored_no_vig(fair_over: float, fair_under: float) -> tuple[str, float]:
@@ -469,8 +460,7 @@ def find_ev_opportunities(
     Match DFS props to sharp sportsbook lines and return ranked plays.
 
     Resolves DK (+ optional FanDuel) prices onto each Betr line before de-vig
-    and EV calculation. Multi-book consensus uses equal-weight de-vig when both
-    books have exact O/U at the Betr line.
+    and EV calculation. Two or more books with a fair price at the line are averaged.
     """
     opportunities: list[dict] = []
     dk_index, fd_index, espn_index, cuts = _index_books(
@@ -497,7 +487,7 @@ def find_ev_opportunities(
 
         resolved = _match_sharp_quote(dfs_prop, dk_index, fd_index, espn_index).resolved
         if resolved is not None and is_ev_eligible_quote(resolved):
-            fair_over, fair_under = _fair_probs_from_resolved(resolved)
+            fair_over, fair_under = fair_probs_from_resolved(resolved)
             picked = _pick_side(
                 fair_over if dfs_prop.get("over_odds") is not None else None,
                 fair_under if dfs_prop.get("under_odds") is not None else None,

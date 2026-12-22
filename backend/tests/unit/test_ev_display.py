@@ -59,6 +59,23 @@ def test_src_says_whether_the_sharp_price_is_quoted_inferred_or_adjusted():
     assert _cells({"line_source": "some_future_method"})["Src"] == "?"
 
 
+def test_averaged_row_src_names_its_weakest_member():
+    cases = {
+        ("exact", "fd_alt"): "exact·2",
+        ("exact", "milestone_exact"): "ms◆",
+        ("exact", "fd_interpolated"): "adj",
+        ("milestone_exact", "milestone_interpolated"): "adj",
+    }
+    for sources, label in cases.items():
+        sharp_by_book = dict(zip(("DraftKings", "FanDuel"), sources, strict=True))
+        row = {
+            "line_source": "multi_book_consensus",
+            "sharp_books": list(sharp_by_book),
+            "sharp_by_book": sharp_by_book,
+        }
+        assert _cells(row)["Src"] == label, sources
+
+
 def test_row_prints_each_field_under_its_header():
     row = {
         "player": "Shai Gilgeous-Alexander",

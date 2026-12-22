@@ -280,8 +280,9 @@ def test_books_count_player_markets_not_rows():
     stats = compute_match_stats([], dk, fanduel_props=fd)
 
     assert stats["dk_player_markets"] == 15, "capture lists 15 '<player> Points' markets"
-    assert stats["fd_player_markets"] == 4, (
-        "captures list Wembanyama points, rebounds, assists and Castle alt assists"
+    assert stats["fd_player_markets"] == 7, (
+        "captures list Wembanyama points, rebounds, assists, Castle alt assists, "
+        "and 25+ points for Gilgeous-Alexander, Castle and Fox"
     )
     assert stats["dk_props"] > stats["dk_player_markets"]
     assert stats["espn_player_markets"] == 0

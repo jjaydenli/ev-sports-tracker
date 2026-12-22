@@ -17,7 +17,6 @@ from config.fd_competitions import (
 )
 from config.fd_markets import (
     milestone_threshold_to_line,
-    milestones_are_live_only,
     parse_player_milestone_market_type,
     parse_player_ou_market_type,
 )
@@ -422,8 +421,6 @@ def flatten_event_page_response(
 
         parsed_ms = parse_player_milestone_market_type(market_type, league=league)
         if parsed_ms:
-            if milestones_are_live_only(league) and not is_live:
-                continue
             canonical_market, _ = parsed_ms
             if markets is not None and canonical_market not in markets:
                 continue

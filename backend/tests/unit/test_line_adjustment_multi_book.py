@@ -403,7 +403,11 @@ def test_book_odds_from_resolved_preserves_output_keys():
 def _wembanyama_fd_points() -> dict:
     payload = json.loads((_FIXTURES / "fd_event_35639109_player_points.json").read_text())
     grouped = flatten_event_page_response(payload, event_id="35639109", tab="player-points")
-    return next(prop for prop in grouped if prop["player"] == "Victor Wembanyama")
+    return next(
+        prop
+        for prop in grouped
+        if prop["player"] == "Victor Wembanyama" and prop["line_kind"] == "ou"
+    )
 
 
 def test_fanduel_ladder_prices_a_hidden_line_from_its_neighbours():

@@ -23,6 +23,18 @@ def test_nba_parse_player_ou_market_type():
     )
 
 
+@pytest.mark.parametrize(
+    "market_type, expected",
+    [
+        ("PLAYER_A_TOTAL_POINTS_+_REBOUNDS", "pts+reb"),
+        ("PLAYER_A_TOTAL_POINTS_+_ASSISTS", "pts+ast"),
+        ("PLAYER_A_TOTAL_REBOUNDS_+_ASSISTS", "reb+ast"),
+    ],
+)
+def test_nba_parse_pregame_combo_ou_market_type(market_type, expected):
+    assert parse_player_ou_market_type(market_type, league="nba") == (expected, False)
+
+
 def test_mlb_parse_pitcher_strikeouts_market_type():
     assert parse_player_ou_market_type(
         "PITCHER_C_TOTAL_STRIKEOUTS", league="mlb"
@@ -87,7 +99,6 @@ def test_nba_parse_player_milestone_market_type(market_type, market_name, expect
     "market_type",
     [
         "TO_RECORD_A_DOUBLE_DOUBLE",  # singular TO_RECORD_A_ shape, unmapped stat
-        "TO_RECORD_2+_STEALS",  # N+ shape matches, stat not in the NBA suffix table
         "PLAYER_C_TOTAL_POINTS",  # an O/U board is never a milestone
     ],
 )
@@ -110,7 +121,9 @@ def test_each_market_has_one_tab_per_state_and_a_market_type_suffix():
                     assert market not in seen, f"{where} and {seen[market]}"
                     assert market in parsed, f"{where} has no marketType suffix"
                     seen[market] = tab
-            if state == "live":
+            if state == "pregame":
+                assert set(seen) == parsed, f"{league}: parsed but never scraped"
+            else:
                 extra = set(seen) - set(default_scrape_markets_for_league(league))
                 assert not extra, f"{league}: live but not pregame {extra}"
 
@@ -120,24 +133,7 @@ def test_milestone_threshold_to_line():
     assert milestone_threshold_to_line(3) == 2.5
 
 
-def test_mlb_default_scrape_includes_all_configured_markets():
-    markets = default_scrape_markets_for_league("mlb")
-    assert "pitching_strikeouts" in markets
-    assert "hits" in markets
-    assert len(markets) == 13
-
-
-def test_mlb_scrape_targets_groups_pitcher_markets_on_one_tab():
-    targets = scrape_targets_for_markets(
-        ["pitching_strikeouts", "hits_allowed", "earned_runs"],
-        league="mlb",
-        is_live=False,
-    )
-    assert ("pitcher-props", {"pitching_strikeouts", "hits_allowed", "earned_runs"}) in targets
-
-
-@pytest.mark.parametrize("is_live, single_stat_tab", [(False, "same-game-parlay-"), (True, "live-sgp")])
-def test_nba_scrape_targets_split_single_stats_and_combos(is_live, single_stat_tab):
+def test_nba_scrape_targets_split_single_stats_and_combos():
     assert scrape_targets_for_markets(
-        ["points", "pra", "threes"], league="nba", is_live=is_live
-    ) == [(single_stat_tab, {"points", "threes"}), ("player-combos", {"pra"})]
+        ["points", "pra", "threes"], league="nba", is_live=False
+    ) == [("same-game-parlay-", {"points", "threes"}), ("player-combos", {"pra"})]

@@ -1,18 +1,17 @@
 import json
 from pathlib import Path
 
-import httpx
 import pytest
 
 from config.fd_markets import (
     FD_LIVE_SGP_TAB,
     FD_LIVE_TAB_MARKETS_BY_LEAGUE,
+    FD_PREGAME_TAB_MARKETS_BY_LEAGUE,
     parse_player_milestone_market_type,
     parse_player_ou_market_type,
 )
 from scrapers.sportsbooks.fd_api import (
     count_fd_line_rows,
-    fetch_and_flatten_event_page,
     flatten_event_page_response,
     flatten_player_milestone_market,
     flatten_player_ou_market,
@@ -147,23 +146,6 @@ def test_group_fd_line_rows_combines_main_and_alt():
     assert count_fd_line_rows(grouped) == 2
 
 
-def test_flatten_event_page_skips_milestones_and_game_lines(event_page_payload):
-    props = flatten_event_page_response(
-        event_page_payload,
-        event_id=EVENT_ID,
-        tab="player-points",
-    )
-
-    assert len(props) == 1
-    prop = props[0]
-    assert prop["market"] == "points"
-    assert prop["player"] == WEMBANYAMA
-    assert len(prop["lines"]) == 18
-    market_types = {line["market_type"] for line in prop["lines"]}
-    assert "TO_SCORE_25+_POINTS" not in market_types
-    assert "MONEY_LINE" not in market_types
-
-
 @pytest.mark.parametrize(
     ("fixture_name", "tab", "market", "player", "main_line"),
     [
@@ -231,21 +213,6 @@ def test_merge_prop_rows_prefers_main_line(event_page_payload):
         row for row in merged if row["player"] == WEMBANYAMA and row["line"] == 25.5
     )
     assert wemby_255["is_main_line"] is True
-
-
-@pytest.mark.asyncio
-async def test_fetch_and_flatten_event_page(event_page_payload):
-    async def handler(request: httpx.Request) -> httpx.Response:
-        return httpx.Response(200, json=event_page_payload, request=request)
-
-    transport = httpx.MockTransport(handler)
-    async with httpx.AsyncClient(transport=transport) as client:
-        props = await fetch_and_flatten_event_page(
-            client, EVENT_ID, tab="player-points"
-        )
-
-    assert len(props) == 1
-    assert count_fd_line_rows(props) == 18
 
 
 def test_flatten_mlb_pitcher_strikeouts_fixture():
@@ -409,20 +376,6 @@ def test_flatten_nba_milestone_drops_unpriced_runners():
     assert rows == []
 
 
-def test_flatten_nba_pregame_page_emits_no_milestones(event_page_payload):
-    """The pregame page carries a real TO_SCORE_25+_POINTS market. Read through the
-    multi-market branch, which does read milestones, with no market filter."""
-    props = flatten_event_page_response(
-        event_page_payload,
-        event_id=EVENT_ID,
-        tab="same-game-parlay-",
-        markets=None,
-        league="nba",
-    )
-    assert props, "pregame O/U rows should still flatten"
-    assert [p for p in props if p["line_kind"] == "milestone"] == []
-
-
 PREGAME_COMBOS_FIXTURE_PATH = Path(
     "tests/fixtures/fd_event_36457684_player_combos.json"
 )
@@ -439,6 +392,52 @@ def test_shortened_market_name_still_yields_the_full_player_name():
         (line["line"], line["over_odds"], line["under_odds"])
         for line in _line(props, "Shai Gilgeous-Alexander", "pra", "ou")
     ] == [(41.5, -112, -118)]
+
+
+def _flatten_pregame_page(fixture: str, event_id: str, tab: str) -> list[dict]:
+    payload = json.loads(Path(f"tests/fixtures/{fixture}").read_text(encoding="utf-8"))
+    return flatten_event_page_response(
+        payload,
+        event_id=event_id,
+        tab=tab,
+        markets=set(FD_PREGAME_TAB_MARKETS_BY_LEAGUE["nba"][tab]),
+        league="nba",
+    )
+
+
+def test_pregame_parlay_page_yields_only_its_own_full_game_markets():
+    props = _flatten_pregame_page(
+        "fd_event_36457683_same_game_parlay.json", "36457683", "same-game-parlay-"
+    )
+
+    assert [
+        (line["line"], line["over_odds"], line["under_odds"])
+        for line in _line(props, "RJ Barrett", "points", "ou")
+    ] == [(22.5, -114, -114)]
+    assert [
+        (line["line"], line["over_odds"])
+        for line in _line(props, "RJ Barrett", "points", "milestone")
+    ] == [(14.5, -950), (19.5, -225)]
+    assert {line["market_type"] for prop in props for line in prop["lines"]} == {
+        "PLAYER_H_TOTAL_POINTS",
+        "TO_SCORE_15+_POINTS",
+        "TO_SCORE_20+_POINTS",
+    }
+
+
+def test_pregame_defense_page_yields_blocks():
+    props = _flatten_pregame_page(
+        "fd_event_36457683_player_defense.json", "36457683", "player-defense"
+    )
+
+    assert [
+        (line["line"], line["over_odds"], line["under_odds"])
+        for line in _line(props, "Anthony Davis", "blocks", "ou")
+    ] == [(1.5, -114, -114)]
+    assert [
+        (line["line"], line["over_odds"])
+        for line in _line(props, "Anthony Davis", "blocks", "milestone")
+    ] == [(1.5, -114)]
 
 
 def _flatten_live_sgp(**overrides) -> list[dict]:

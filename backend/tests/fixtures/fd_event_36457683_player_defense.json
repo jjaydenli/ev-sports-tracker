@@ -1,0 +1,605 @@
+{
+  "layout": {
+    "defaultTab": 302,
+    "page": {
+      "eventTypeId": 7522,
+      "competitionId": "10547864",
+      "eventId": 36457683
+    },
+    "tabs": {
+      "26": {
+        "id": 26,
+        "title": "1st Quarter",
+        "cards": [
+          {
+            "id": 26
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "27": {
+        "id": 27,
+        "title": "2nd Quarter",
+        "cards": [
+          {
+            "id": 27
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "29": {
+        "id": 29,
+        "title": "4th Quarter",
+        "cards": [
+          {
+            "id": 29
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "56": {
+        "id": 56,
+        "title": "Half",
+        "cards": [
+          {
+            "id": 56
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "168": {
+        "id": 168,
+        "title": "Player Points",
+        "cards": [
+          {
+            "id": 168
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "169": {
+        "id": 169,
+        "title": "Player Assists",
+        "cards": [
+          {
+            "id": 169
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "170": {
+        "id": 170,
+        "title": "Player Rebounds",
+        "cards": [
+          {
+            "id": 170
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "171": {
+        "id": 171,
+        "title": "Player Combos",
+        "cards": [
+          {
+            "id": 171
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "172": {
+        "id": 172,
+        "title": "Player Threes",
+        "cards": [
+          {
+            "id": 172
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "173": {
+        "id": 173,
+        "title": "Player Defense",
+        "cards": [
+          {
+            "id": 173
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "182": {
+        "id": 182,
+        "title": "Team Props",
+        "cards": [
+          {
+            "id": 182
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "202": {
+        "id": 202,
+        "title": "3rd Quarter",
+        "cards": [
+          {
+            "id": 202
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "204": {
+        "id": 204,
+        "title": "Margin",
+        "cards": [
+          {
+            "id": 204
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "292": {
+        "id": 292,
+        "title": "Popular",
+        "cards": [
+          {
+            "id": 292
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      },
+      "302": {
+        "id": 302,
+        "title": "Same Game Parlay\u2122",
+        "cards": [
+          {
+            "id": 302
+          }
+        ],
+        "isSameGameMulti": true,
+        "description": null
+      },
+      "376": {
+        "id": 376,
+        "title": "Odd/Even",
+        "cards": [
+          {
+            "id": 376
+          }
+        ],
+        "isSameGameMulti": false,
+        "description": null
+      }
+    }
+  },
+  "attachments": {
+    "eventTypes": {
+      "7522": {
+        "eventTypeId": 7522,
+        "name": "Basketball"
+      }
+    },
+    "events": {
+      "36457683": {
+        "competitionId": 10547864,
+        "inPlay": false,
+        "eventId": 36457683,
+        "key": "EVENT:36457683",
+        "name": "Toronto Raptors @ Washington Wizards",
+        "eventTypeId": 7522,
+        "countryCode": "GB",
+        "timezone": "GMT",
+        "openDate": "2026-12-23T00:10:00.000Z",
+        "videoAvailable": false,
+        "primaryMarketId": "734.203538054"
+      }
+    },
+    "competitions": {
+      "10547864": {
+        "key": "COMP:10547864",
+        "name": "NBA",
+        "competitionId": 10547864,
+        "eventId": 28049020,
+        "eventTypeId": 7522,
+        "region": "USA"
+      }
+    },
+    "markets": {
+      "734.203732669": {
+        "marketId": "734.203732669",
+        "eventTypeId": 7522,
+        "competitionId": 10547864,
+        "eventId": 36457683,
+        "marketName": "2+ Blocks",
+        "marketTime": "2026-12-23T00:10:00.000Z",
+        "marketType": "TO_RECORD_2+_BLOCKS",
+        "bspMarket": false,
+        "sgmMarket": true,
+        "inPlay": false,
+        "numberOfRunners": 5,
+        "numberOfActiveRunners": 5,
+        "numberOfWinners": 1,
+        "sortPriority": 113,
+        "bettingType": "ODDS",
+        "marketStatus": "OPEN",
+        "runners": [
+          {
+            "selectionId": 7582800,
+            "handicap": 0,
+            "runnerName": "Anthony Davis",
+            "sortPriority": 1,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/6b2f6de3-10b4-4648-9d90-3b7e5f7e9183/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/washington_wizards.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "WAS",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": -114,
+                "americanOddsInt": -114
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 1.87719298245614
+                },
+                "fractionalOdds": {
+                  "numerator": 100,
+                  "denominator": 114
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": -106,
+                  "americanOddsInt": -106
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 1.943396226415094
+                  },
+                  "fractionalOdds": {
+                    "numerator": 100,
+                    "denominator": 106
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 56874292,
+            "handicap": 0,
+            "runnerName": "Alex Sarr",
+            "sortPriority": 2,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/e5c49277-54af-49fc-83ed-8c986db39ad8/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/washington_wizards.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "WAS",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 128,
+                "americanOddsInt": 128
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 2.28
+                },
+                "fractionalOdds": {
+                  "numerator": 128,
+                  "denominator": 100
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 126,
+                  "americanOddsInt": 126
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 2.26
+                  },
+                  "fractionalOdds": {
+                    "numerator": 126,
+                    "denominator": 100
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 65925555,
+            "handicap": 0,
+            "runnerName": "Collin Murray-Boyles",
+            "sortPriority": 3,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/705cdc3a-bc37-4ab5-8186-e76328603d71/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/toronto_raptors.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "TOR",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 148,
+                "americanOddsInt": 148
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 2.48
+                },
+                "fractionalOdds": {
+                  "numerator": 148,
+                  "denominator": 100
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 146,
+                  "americanOddsInt": 146
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 2.46
+                  },
+                  "fractionalOdds": {
+                    "numerator": 146,
+                    "denominator": 100
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 65507284,
+            "handicap": 0,
+            "runnerName": "Kyshawn George",
+            "sortPriority": 4,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/abe8f994-6873-4f27-9d2a-ab30a5ca8ad0/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/washington_wizards.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "WAS",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 235,
+                "americanOddsInt": 235
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 3.35
+                },
+                "fractionalOdds": {
+                  "numerator": 235,
+                  "denominator": 100
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 230,
+                  "americanOddsInt": 230
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 3.3
+                  },
+                  "fractionalOdds": {
+                    "numerator": 230,
+                    "denominator": 100
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 18098734,
+            "handicap": 0,
+            "runnerName": "Jakob Poeltl",
+            "sortPriority": 5,
+            "result": {},
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/9a7851c6-664a-406b-acae-2bb8d93fef49/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/toronto_raptors.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "TOR",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": 260,
+                "americanOddsInt": 260
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 3.6
+                },
+                "fractionalOdds": {
+                  "numerator": 26,
+                  "denominator": 10
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": 255,
+                  "americanOddsInt": 255
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 3.55
+                  },
+                  "fractionalOdds": {
+                    "numerator": 255,
+                    "denominator": 100
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "canTurnInPlay": false,
+        "associatedMarkets": [
+          {
+            "eventId": 36457683,
+            "eventTypeId": 7522,
+            "externalMarketId": "42.636177952"
+          }
+        ],
+        "isSuperSubEnabled": false,
+        "isBetProtectEligible": true,
+        "shouldDisplayStatsInRunner": true,
+        "eachwayAvailable": false,
+        "legTypes": [
+          "SIMPLE_SELECTION"
+        ]
+      },
+      "734.203732697": {
+        "marketId": "734.203732697",
+        "eventTypeId": 7522,
+        "competitionId": 10547864,
+        "eventId": 36457683,
+        "marketName": "Anthony Davis - Blocks",
+        "marketTime": "2026-12-23T00:10:00.000Z",
+        "marketType": "PLAYER_A_TOTAL_BLOCKS",
+        "bspMarket": false,
+        "sgmMarket": true,
+        "inPlay": false,
+        "numberOfRunners": 2,
+        "numberOfActiveRunners": 2,
+        "numberOfWinners": 1,
+        "sortPriority": -8700,
+        "bettingType": "MOVING_HANDICAP",
+        "marketStatus": "OPEN",
+        "runners": [
+          {
+            "selectionId": 12260628,
+            "handicap": 1.5,
+            "runnerName": "Anthony Davis Over",
+            "sortPriority": 1,
+            "result": {
+              "type": "OVER"
+            },
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/6b2f6de3-10b4-4648-9d90-3b7e5f7e9183/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/washington_wizards.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "WAS",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": -114,
+                "americanOddsInt": -114
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 1.87719298245614
+                },
+                "fractionalOdds": {
+                  "numerator": 100,
+                  "denominator": 114
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": -106,
+                  "americanOddsInt": -106
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 1.943396226415094
+                  },
+                  "fractionalOdds": {
+                    "numerator": 100,
+                    "denominator": 106
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "selectionId": 12260629,
+            "handicap": 1.5,
+            "runnerName": "Anthony Davis Under",
+            "sortPriority": 2,
+            "result": {
+              "type": "UNDER"
+            },
+            "runnerStatus": "ACTIVE",
+            "logo": "https://fdx-api.sportsbook.fanduel.com/images/headshots/nba/2026/6b2f6de3-10b4-4648-9d90-3b7e5f7e9183/120x120.png",
+            "secondaryLogo": "https://assets.sportsbook.fanduel.com/images/team/nba/washington_wizards.png",
+            "isPlayerSelection": true,
+            "teamAbbr": "WAS",
+            "winRunnerOdds": {
+              "americanDisplayOdds": {
+                "americanOdds": -114,
+                "americanOddsInt": -114
+              },
+              "trueOdds": {
+                "decimalOdds": {
+                  "decimalOdds": 1.87719298245614
+                },
+                "fractionalOdds": {
+                  "numerator": 100,
+                  "denominator": 114
+                }
+              }
+            },
+            "previousWinRunnerOdds": [
+              {
+                "americanDisplayOdds": {
+                  "americanOdds": -118,
+                  "americanOddsInt": -118
+                },
+                "trueOdds": {
+                  "decimalOdds": {
+                    "decimalOdds": 1.847457627118644
+                  },
+                  "fractionalOdds": {
+                    "numerator": 100,
+                    "denominator": 118
+                  }
+                }
+              }
+            ]
+          }
+        ],
+        "canTurnInPlay": false,
+        "associatedMarkets": [
+          {
+            "eventId": 36457683,
+            "eventTypeId": 7522,
+            "externalMarketId": "42.636177943"
+          }
+        ],
+        "isSuperSubEnabled": false,
+        "isBetProtectEligible": true,
+        "shouldDisplayStatsInRunner": true,
+        "eachwayAvailable": false,
+        "legTypes": [
+          "SIMPLE_SELECTION"
+        ]
+      }
+    }
+  }
+}

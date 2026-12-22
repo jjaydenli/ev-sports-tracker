@@ -7,9 +7,11 @@ import re
 FD_PREGAME_SGP_TAB = "same-game-parlay-"
 FD_LIVE_SGP_TAB = "live-sgp"
 FD_COMBOS_TAB = "player-combos"
+FD_DEFENSE_TAB = "player-defense"
 
 FD_NBA_SINGLE_STAT_MARKETS: tuple[str, ...] = ("points", "rebounds", "assists", "threes")
 FD_NBA_COMBO_MARKETS: tuple[str, ...] = ("pts+reb", "pts+ast", "pra", "reb+ast")
+FD_NBA_DEFENSE_MARKETS: tuple[str, ...] = ("steals", "blocks")
 
 _STAT_SUFFIX_TO_CANONICAL_NBA: tuple[tuple[str, str], ...] = (
     ("POINTS_+_REB_+_AST", "pra"),
@@ -25,6 +27,8 @@ _STAT_SUFFIX_TO_CANONICAL_NBA: tuple[tuple[str, str], ...] = (
     ("POINTS", "points"),
     ("REBOUNDS", "rebounds"),
     ("ASSISTS", "assists"),
+    ("STEALS", "steals"),
+    ("BLOCKS", "blocks"),
 )
 
 # --- MLB ---
@@ -71,14 +75,11 @@ _STAT_SUFFIX_TO_CANONICAL_MLB: tuple[tuple[str, str], ...] = (
 
 # --- Per-league registries ---
 
-# Leagues whose milestone (N+) markets flatten from in-play pages only. Pregame NBA
-# milestones are held back so pregame output is unchanged; removing "nba" turns them on.
-FD_LIVE_ONLY_MILESTONE_LEAGUES: frozenset[str] = frozenset({"nba"})
-
 FD_PREGAME_TAB_MARKETS_BY_LEAGUE: dict[str, dict[str, tuple[str, ...]]] = {
     "nba": {
         FD_PREGAME_SGP_TAB: FD_NBA_SINGLE_STAT_MARKETS,
         FD_COMBOS_TAB: FD_NBA_COMBO_MARKETS,
+        FD_DEFENSE_TAB: FD_NBA_DEFENSE_MARKETS,
     },
     "mlb": {
         FD_MLB_PITCHER_TAB: FD_MLB_PITCHER_OU_MARKETS,
@@ -155,10 +156,6 @@ def live_tab_markets_for_league(league: str = "nba") -> dict[str, tuple[str, ...
     return FD_LIVE_TAB_MARKETS_BY_LEAGUE.get(_league_key(league), {})
 
 
-def milestones_are_live_only(league: str = "nba") -> bool:
-    return _league_key(league) in FD_LIVE_ONLY_MILESTONE_LEAGUES
-
-
 def milestone_threshold_to_line(threshold: int) -> float:
     """Map FD N+ milestone to Betr half-point line (N+ -> line N - 0.5)."""
     return float(threshold) - 0.5
@@ -180,8 +177,8 @@ def parse_player_milestone_market_type(
     Return (canonical_market, threshold) for a FanDuel milestone (N+) marketType.
 
     Stat suffixes resolve through the league's suffix table, so an unmapped stat
-    (double-double, steals, blocks) returns None. Also None for O/U boards, game
-    lines, and leagues with no suffix table.
+    (double-double) returns None. Also None for O/U boards, game lines, and leagues
+    with no suffix table.
     """
     key = _league_key(league)
     if key not in _STAT_SUFFIX_TO_CANONICAL_BY_LEAGUE:

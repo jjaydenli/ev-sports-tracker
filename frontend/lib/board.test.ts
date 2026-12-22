@@ -2,10 +2,15 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import {
   BETR,
+  type Book,
   F,
   type LatestRun,
+  PRICED_BOOKS,
   REVALIDATE_SECONDS,
   type RunOutcome,
+  bookChance,
+  bookLine,
+  bookTip,
   emptyCause,
   failedSources,
   fetchBoard,
@@ -90,6 +95,75 @@ describe("hitHeaderTip", () => {
   });
 });
 
+const [DK, FD, SCORE_BET] = PRICED_BOOKS as [Book, Book, Book];
+
+describe("bookLine", () => {
+  const DOSUNMU_PTS_AST = {
+    [F.line]: 21.5,
+    [F.dkOver]: -130,
+    [F.dkUnder]: 100,
+    [F.ladderRungs]: {
+      DraftKings: [
+        { line: 19.5, over_odds: -225, under_odds: null, nearest: true },
+        { line: 24.5, over_odds: 150, under_odds: null, nearest: false },
+      ],
+      FanDuel: [
+        { line: 19.5, over_odds: -270, under_odds: null, nearest: false },
+        { line: 22.5, over_odds: -114, under_odds: -114, nearest: true },
+      ],
+    },
+  };
+
+  it("marks no gap on a price at Betr's line", () => {
+    expect(bookLine(DOSUNMU_PTS_AST, DK)).toEqual({
+      gapLine: null,
+      prices: { over: -130, under: 100 },
+    });
+  });
+
+  it("takes the marked rung when the book has no price", () => {
+    expect(bookLine(DOSUNMU_PTS_AST, FD)).toEqual({
+      gapLine: 22.5,
+      prices: { over: -114, under: -114 },
+    });
+  });
+
+  it("has nothing for a book with no price and no rung, or a board without the mark", () => {
+    expect(bookLine(DOSUNMU_PTS_AST, SCORE_BET)).toBeNull();
+    expect(bookLine({ [F.line]: 21.5 }, FD)).toBeNull();
+    const unmarked = { FanDuel: [{ line: 22.5, over_odds: -114, under_odds: -114 }] };
+    expect(bookLine({ [F.line]: 21.5, [F.ladderRungs]: unmarked }, FD)).toBeNull();
+  });
+});
+
+describe("bookTip", () => {
+  it("names the missing line, then the nearest one and its prices", () => {
+    const gap = { gapLine: 21.5, prices: { over: -125, under: -106 } };
+    expect(bookTip({ [F.line]: 20.5 }, FD, gap)).toBe(
+      "FanDuel has no 20.5. Nearest line 21.5: over -125, under -106",
+    );
+  });
+});
+
+describe("bookChance", () => {
+  const row = {
+    [F.line]: 4.5,
+    [F.hitPctByBook]: { DraftKings: 74.2, FanDuel: 76.8 },
+  };
+  const atLine = { gapLine: null, prices: { over: -300, under: 240 } };
+  const gap = { gapLine: 5.5, prices: { over: -132, under: 100 } };
+
+  it("calls only a gap book's chance an estimate, and says when a book has none", () => {
+    expect(bookChance(row, DK, atLine)).toBe("74.2% at 4.5");
+    expect(bookChance(row, FD, gap)).toBe("est. 76.8% at 4.5");
+    expect(bookChance(row, SCORE_BET, gap)).toBe("no estimate at 4.5");
+  });
+
+  it("stays blank on a board scraped before the field existed", () => {
+    expect(bookChance({ [F.line]: 4.5 }, FD, gap)).toBe("");
+  });
+});
+
 function runWith(outcome: RunOutcome, statuses: Record<string, string>): LatestRun {
   const sources = Object.fromEntries(
     Object.entries(statuses).map(([key, status]) => [
@@ -117,6 +191,15 @@ describe("formatList", () => {
     };
     expect(lineSourceWords(row)).toBe(
       "Fair price at Betr's number, averaged across DraftKings, FanDuel, and theScore Bet",
+    );
+  });
+});
+
+describe("lineSourceWords", () => {
+  it("names the row's own book for a milestone source", () => {
+    const row = { [F.lineSource]: "milestone_interpolated", [F.sharpBooks]: ["FanDuel"] };
+    expect(lineSourceWords(row)).toBe(
+      "Fair price at Betr's number, estimated from FanDuel's milestone odds (e.g. 25+) either side of it",
     );
   });
 });

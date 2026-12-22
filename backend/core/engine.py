@@ -17,6 +17,7 @@ from core.ladder_index import (
     build_milestone_ladders,
     build_player_market_ladder,
     merge_milestone_ladders,
+    nearest_ladder_rungs,
 )
 from core.ladder_index import (
     build_player_market_key as build_scoped_player_market_key,
@@ -258,6 +259,7 @@ class _SharpMatch:
     fd_ou: _Ladder
     espn_ou: _Ladder
     milestone: _Ladder
+    ladder_rungs: dict[str, list[dict]]
 
 
 def _match_sharp_quote(
@@ -270,7 +272,7 @@ def _match_sharp_quote(
     filtered_fd = _filter_sharp_props_by_match_context(dfs_prop, fd_index)
     filtered_espn = _filter_sharp_props_by_match_context(dfs_prop, espn_index)
     if not filtered_dk and not filtered_fd and not filtered_espn:
-        return _SharpMatch(None, "no_dk_market", {}, {}, {}, {})
+        return _SharpMatch(None, "no_dk_market", {}, {}, {}, {}, {})
 
     dk_ou = build_player_market_ladder(filtered_dk, normalize_player_name=normalize_player_name)
     fd_ou = build_player_market_ladder(filtered_fd, normalize_player_name=normalize_player_name)
@@ -305,7 +307,20 @@ def _match_sharp_quote(
             normalize_player_name=normalize_player_name,
             milestone_ladder=milestone,
         )
-    return _SharpMatch(resolved, reason, dk_ou, fd_ou, espn_ou, milestone)
+    pm_key = build_player_market_key(dfs_prop)
+    ladder_rungs: dict[str, list[dict]] = {}
+    for props, ou in ((filtered_dk, dk_ou), (filtered_fd, fd_ou), (filtered_espn, espn_ou)):
+        if not props:
+            continue
+        book = props[0].get("sportsbook", DEFAULT_SHARP_SPORTSBOOK)
+        rungs = nearest_ladder_rungs(
+            ou.get(pm_key, {}),
+            milestone_ladders.get(book, {}).get(pm_key, {}),
+            float(dfs_prop["line"]),
+        )
+        if rungs:
+            ladder_rungs[book] = rungs
+    return _SharpMatch(resolved, reason, dk_ou, fd_ou, espn_ou, milestone, ladder_rungs)
 
 
 def index_props_by_key(props: list[dict]) -> dict[str, dict]:
@@ -366,6 +381,7 @@ def _append_side_opportunity(
     *,
     dfs_prop: dict,
     resolved: ResolvedSharpQuote,
+    ladder_rungs: dict[str, list[dict]],
     side: str,
     fair_prob: float,
     breakeven_prob: float,
@@ -384,6 +400,8 @@ def _append_side_opportunity(
     sharp_by_book = (
         dict(resolved.sharp_by_book) if resolved.sharp_by_book else None
     )
+    sharp_books = list(resolved.sharp_books) or [DEFAULT_SHARP_SPORTSBOOK]
+    fair_over_by_book = resolved.fair_over_by_book or ((sharp_books[0], fair_over),)
 
     opportunities.append(
         {
@@ -406,9 +424,7 @@ def _append_side_opportunity(
             "fd_under_odds": fd_under,
             "espn_over_odds": espn_over,
             "espn_under_odds": espn_under,
-            "sharp_books": list(resolved.sharp_books)
-            if resolved.sharp_books
-            else [DEFAULT_SHARP_SPORTSBOOK],
+            "sharp_books": sharp_books,
             "betr_line": resolved.betr_line,
             "dk_matched_line": resolved.dk_line,
             "dk_main_line": resolved.dk_main_line,
@@ -430,6 +446,11 @@ def _append_side_opportunity(
             "fd_line_source": _book_field("FanDuel", "line_source", resolved),
             "espn_line_source": _book_field("ESPN", "line_source", resolved),
             "sharp_by_book": sharp_by_book,
+            "hit_pct_by_book": {
+                book: round(implied_prob_to_pct(1.0 - over if side == "under" else over), 2)
+                for book, over in fair_over_by_book
+            },
+            "ladder_rungs": ladder_rungs,
             "dk_quote_one_sided": undisclosed_vig_caveat,
             "undisclosed_vig_caveat": undisclosed_vig_caveat,
             "plus_ev_milestone_caveat": undisclosed_vig_caveat and plus_ev,
@@ -485,7 +506,8 @@ def find_ev_opportunities(
         if breakeven_prob is None:
             continue
 
-        resolved = _match_sharp_quote(dfs_prop, dk_index, fd_index, espn_index).resolved
+        match = _match_sharp_quote(dfs_prop, dk_index, fd_index, espn_index)
+        resolved = match.resolved
         if resolved is not None and is_ev_eligible_quote(resolved):
             fair_over, fair_under = fair_probs_from_resolved(resolved)
             picked = _pick_side(
@@ -498,6 +520,7 @@ def find_ev_opportunities(
                     opportunities,
                     dfs_prop=dfs_prop,
                     resolved=resolved,
+                    ladder_rungs=match.ladder_rungs,
                     side=side,
                     fair_prob=fair_prob,
                     breakeven_prob=breakeven_prob,

@@ -423,8 +423,20 @@ def test_fanduel_ladder_prices_a_hidden_line_from_its_neighbours():
     assert row["line_source"] == "fd_interpolated"
     assert row["sharp_books"] == ["FanDuel"]
     assert row["sharp_by_book"] == {"FanDuel": "fd_interpolated"}
+    assert row["hit_pct_by_book"] == {"FanDuel": pytest.approx(hand_worked_pct, abs=0.005)}
     assert (row["fd_over_odds"], row["fd_under_odds"]) == (None, None)
     assert row["not_true_devig"] is False
+
+
+def test_each_books_chance_is_for_the_picked_side():
+    line = 28.5
+    dk = [_dk("Victor Wembanyama", "points", line, 150, -200)]
+
+    [row] = find_ev_opportunities([_betr("Victor Wembanyama", "points", line)], dk)
+
+    under_no_vig_pct = 100 * (2 / 3) / (0.4 + 2 / 3)
+    assert row["side"] == "under"
+    assert row["hit_pct_by_book"] == {"DraftKings": pytest.approx(under_no_vig_pct, abs=0.005)}
 
 
 def test_average_weighs_a_quoted_line_with_another_books_gap_price(monkeypatch):
@@ -447,6 +459,12 @@ def test_average_weighs_a_quoted_line_with_another_books_gap_price(monkeypatch):
     )
     assert row["line_source"] == "multi_book_consensus"
     assert row["sharp_by_book"] == {"DraftKings": "exact", "FanDuel": "fd_interpolated"}
+    assert row["hit_pct_by_book"] == {
+        "DraftKings": pytest.approx(dk_no_vig_pct, abs=0.005),
+        "FanDuel": pytest.approx(fd_hand_worked_pct, abs=0.005),
+    }
+    assert list(row["ladder_rungs"]) == ["FanDuel"]
+    assert [rung["line"] for rung in row["ladder_rungs"]["FanDuel"]] == [27.5, 29.5]
     assert (row["dk_over_odds"], row["dk_under_odds"]) == (150, -200)
     assert (row["fd_over_odds"], row["fd_under_odds"]) == (None, None)
     assert row["not_true_devig"] is False

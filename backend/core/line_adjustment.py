@@ -67,6 +67,7 @@ class ResolvedSharpQuote:
     sharp_books: tuple[str, ...] = ()
     milestone_devig_method: str | None = None
     sharp_by_book: tuple[tuple[str, str], ...] = ()
+    fair_over_by_book: tuple[tuple[str, float], ...] = ()
     sharp_event_start: str | None = None
     fair_over: float | None = None
     fair_under: float | None = None
@@ -89,18 +90,18 @@ def fair_probs_from_resolved(resolved: ResolvedSharpQuote) -> tuple[float, float
     return multiplicative_devig(resolved.over_odds, resolved.under_odds)
 
 
-def _book_prefix(book: str) -> str:
+def book_prefix(book: str) -> str:
     return {"DraftKings": "dk", "FanDuel": "fd", "ESPN": "espn"}.get(book, book.lower())
 
 
 def _exact_ou_method(book: str, is_alt: bool) -> str:
     if book == "DraftKings" and not is_alt:
         return "exact"
-    return f"{_book_prefix(book)}_{'alt' if is_alt else 'exact'}"
+    return f"{book_prefix(book)}_{'alt' if is_alt else 'exact'}"
 
 
 def _no_market_reason(book: str) -> str:
-    return f"no_{_book_prefix(book)}_market"
+    return f"no_{book_prefix(book)}_market"
 
 
 def _fair_over_between_lines(
@@ -174,7 +175,7 @@ def _resolve_ou_ladder(
         },
     )
     if fair_over is not None:
-        method = f"{_book_prefix(book)}_interpolated"
+        method = f"{book_prefix(book)}_interpolated"
         over_odds, under_odds = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
         bq = BookQuote(
             over_odds=None,

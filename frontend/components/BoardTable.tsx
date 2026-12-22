@@ -23,14 +23,16 @@ import {
   F,
   PRICED_BOOKS,
   bool,
-  bookPrices,
+  bookChance,
+  bookLine,
+  bookNote,
+  bookTip,
   edgePts,
   edgeStep,
   formatList,
   formatOdds,
   formatPct,
   formatSignedPct,
-  hasPrices,
   lineSourceWords,
   marketWords,
   matchup,
@@ -42,7 +44,6 @@ import {
   type Prices,
   str,
   type TeamNames,
-  vigWords,
   whySentence,
 } from "@/lib/board";
 import {
@@ -187,15 +188,12 @@ function OddsPair({ prices, pickOver }: { prices: Prices; pickOver: boolean }) {
 }
 
 function BookCell({ row, book }: { row: BoardRow; book: Book }) {
-  const prices = bookPrices(row, book);
-  if (!hasPrices(prices)) return <span className="none">{DASH}</span>;
-  const vig = vigWords(prices);
-  const tip =
-    `${book.name}: over ${formatOdds(prices.over)}, under ${formatOdds(prices.under)}` +
-    (vig === null ? "" : ` · ${vig}`);
+  const shown = bookLine(row, book);
+  if (shown === null) return <span className="none">{DASH}</span>;
   return (
-    <span className="slash" data-tip={tip}>
-      <OddsPair prices={prices} pickOver={str(row, F.side) === "over"} />
+    <span className="slash" data-tip={bookTip(row, book, shown)}>
+      {shown.gapLine !== null && <span className="gapline">{shown.gapLine}</span>}
+      <OddsPair prices={shown.prices} pickOver={str(row, F.side) === "over"} />
     </span>
   );
 }
@@ -204,7 +202,10 @@ function Detail({ row }: { row: BoardRow }) {
   const why = whySentence(row);
   const caveat = oneSidedCaveat(row);
   const side = str(row, F.side);
-  const books = PRICED_BOOKS.filter((book) => hasPrices(bookPrices(row, book)));
+  const books = PRICED_BOOKS.flatMap((book) => {
+    const shown = bookLine(row, book);
+    return shown === null ? [] : [{ book, shown }];
+  });
   return (
     <div className="detail-inner">
       <p className="why">
@@ -221,21 +222,19 @@ function Detail({ row }: { row: BoardRow }) {
       <p className="source">{lineSourceWords(row)}, vig removed</p>
       {books.length > 0 && (
         <ul className="book-prices">
-          {books.map((book) => {
-            const prices = bookPrices(row, book);
-            return (
-              <li key={book.key}>
-                <span className="bookname">
-                  <Logo book={book} />
-                  {book.name}
-                </span>
-                <span className="slash">
-                  <OddsPair prices={prices} pickOver={side === "over"} />
-                </span>
-                <span className="vig">{vigWords(prices) ?? ""}</span>
-              </li>
-            );
-          })}
+          {books.map(({ book, shown }) => (
+            <li key={book.key}>
+              <span className="bookname">
+                <Logo book={book} />
+                {book.name}
+              </span>
+              <span className="slash">
+                <OddsPair prices={shown.prices} pickOver={side === "over"} />
+              </span>
+              <span className="booknote">{bookNote(shown)}</span>
+              <span className="bookchance">{bookChance(row, book, shown)}</span>
+            </li>
+          ))}
         </ul>
       )}
       {caveat && <p className="caveat">{caveat}</p>}
@@ -244,9 +243,7 @@ function Detail({ row }: { row: BoardRow }) {
 }
 
 function columnsFor(rows: BoardRow[]): Column[] {
-  const shown = PRICED_BOOKS.filter((book) =>
-    rows.some((row) => hasPrices(bookPrices(row, book))),
-  );
+  const shown = PRICED_BOOKS.filter((book) => rows.some((row) => bookLine(row, book) !== null));
   return [
     {
       id: "player",

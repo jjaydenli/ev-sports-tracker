@@ -9,12 +9,14 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, replace
 
 from config.pipeline_sources import BOOK_SOURCES, SOURCE_LABELS
+from core.line_adjustment import book_prefix
 
 # Soft-price milestone glyph in odds / Src cells. Character only; ANSI is applied by the
 # per-cell styling pass (substring grey), never by value-formatters. Text-presentation ◆ takes
 # foreground colour; the previous emoji 🔶 ignored ANSI on most terminals.
 _MILESTONE_GLYPH = "◆"
 _CONFIDENCE_MUTE_GREY = 245
+_GLYPH_OR_UNSIGNED_LINE = re.compile(rf"{_MILESTONE_GLYPH}|(?<![-+.\d])\d+(?:\.\d+)?")
 
 _TEAM_CLUSTER_MARKER = "▊▎"
 _TEAM_CLUSTER_COLOR_BANK: tuple[int, ...] = (33, 208, 51, 201, 99, 30)
@@ -111,7 +113,6 @@ class _Column:
 
     - ``credibility`` → colour-substitute Hit%/EV%/Src with mute grey on ms rows.
     - ``ev_tier`` + ``credibility`` on EV% → grey wins over the tier ramp (mutually exclusive).
-    - ``soft_glyph`` → substring-level grey on the milestone glyph only.
     Stack's dim exemption lives here, not as an ``if index ==`` branch in the styler.
     """
 
@@ -297,18 +298,37 @@ def _header_cells(columns: Sequence[_Column]) -> list[str]:
     return [_cell(col.header, col.width, centered=col.centered) for col in columns]
 
 
-def _align_decimals(texts: Sequence[str | None]) -> list[str]:
-    parts = [text.partition(".") for text in texts if text is not None]
-    whole = max((len(head) for head, _, _ in parts), default=0)
-    fraction = max((len(dot + tail) for _, dot, tail in parts), default=0)
-    aligned = (f"{head:>{whole}}{dot + tail:<{fraction}}" for head, dot, tail in parts)
+def _align_on(separator: str, texts: Sequence[str | None]) -> list[str]:
+    parts = [text.partition(separator) for text in texts if text is not None]
+    before = max((len(head) for head, _, _ in parts), default=0)
+    after = max((len(sep + tail) for _, sep, tail in parts), default=0)
+    aligned = (f"{head:>{before}}{sep + tail:<{after}}" for head, sep, tail in parts)
     return ["—" if text is None else next(aligned) for text in texts]
+
+
+def _format_exact_price_or_nearest_rung(row: dict, book: str) -> str | None:
+    over, under = row.get(f"{book}_over_odds"), row.get(f"{book}_under_odds")
+    if over is not None or under is not None:
+        one_sided = bool(row.get(f"{book}_milestone_one_sided"))
+        return format_ou_odds(over, under, milestone_one_sided=one_sided)
+    for name, rungs in (row.get("ladder_rungs") or {}).items():
+        for rung in rungs:
+            if book_prefix(name) == book and rung.get("nearest"):
+                odds = format_ou_odds(
+                    rung["over_odds"], rung["under_odds"], milestone_one_sided=True
+                )
+                return f"{format_line(rung['line'])} {odds}"
+    return None
 
 
 def _numeric_texts(rows: Sequence[dict]) -> dict[str, list[str]]:
     return {
-        "line": _align_decimals([format_line(row.get("line")) for row in rows]),
-        "ev": _align_decimals([format_ev_pct(row.get("ev_pct")) for row in rows]),
+        "line": _align_on(".", [format_line(row.get("line")) for row in rows]),
+        "ev": _align_on(".", [format_ev_pct(row.get("ev_pct")) for row in rows]),
+        **{
+            book: _align_on("/", [_format_exact_price_or_nearest_rung(row, book) for row in rows])
+            for book in BOOK_SOURCES
+        },
     }
 
 
@@ -360,14 +380,6 @@ def _ev_row_cell_values(
         "stat": format_market(row.get("market")),
         "hit": hit_text,
         **{key: texts[index] for key, texts in numeric.items()},
-        **{
-            book: format_ou_odds(
-                row.get(f"{book}_over_odds"),
-                row.get(f"{book}_under_odds"),
-                milestone_one_sided=bool(row.get(f"{book}_milestone_one_sided")),
-            )
-            for book in BOOK_SOURCES
-        },
         "src": _format_src(row),
         "live": live_text,
     }
@@ -476,27 +488,12 @@ def _sgr(codes: list[str]) -> str:
     return f"\033[{';'.join(codes)}m" if codes else ""
 
 
-def _compose_soft_glyph_cell(cell: str, base_codes: list[str]) -> str:
-    """Grey only the milestone glyph; rest of the cell keeps ``base_codes``. One reset at end."""
-    before, glyph, after = cell.partition(_MILESTONE_GLYPH)
-    if not glyph:
-        if base_codes:
-            return f"{_sgr(base_codes)}{cell}{_RESET}"
-        return cell
-    glyph_codes = [*base_codes, f"38;5;{_CONFIDENCE_MUTE_GREY}"]
-    parts: list[str] = []
-    if base_codes:
-        parts.append(_sgr(base_codes))
-    parts.append(before)
-    parts.append(_sgr(glyph_codes))
-    parts.append(glyph)
-    # SGR is additive: re-applying the base codes alone would leave the glyph's grey
-    # foreground in effect for the rest of the cell. Reset first, then re-open the base.
-    parts.append(f"{_RESET}{_sgr(base_codes)}" if base_codes else _RESET)
-    parts.append(after)
-    if base_codes:
-        parts.append(_RESET)
-    return "".join(parts)
+def _grey_glyph_and_gap_line(cell: str, base_codes: list[str]) -> str:
+    base = _sgr(base_codes)
+    grey = _sgr([*base_codes, f"38;5;{_CONFIDENCE_MUTE_GREY}"])
+    reset_to_base = f"{_RESET}{base}"
+    body = _GLYPH_OR_UNSIGNED_LINE.sub(lambda match: f"{grey}{match[0]}{reset_to_base}", cell)
+    return f"{base}{body}{_RESET}" if base else body
 
 
 def _apply_cell_styles(
@@ -533,8 +530,8 @@ def _apply_cell_styles(
         elif style.highlight:
             codes.append("33")
 
-        if color_ev and col.soft_glyph and _MILESTONE_GLYPH in cell:
-            styled.append(_compose_soft_glyph_cell(cell, codes))
+        if color_ev and col.soft_glyph:
+            styled.append(_grey_glyph_and_gap_line(cell, codes))
             continue
 
         if codes:

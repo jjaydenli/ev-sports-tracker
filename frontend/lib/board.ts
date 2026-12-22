@@ -1,5 +1,6 @@
 import boardFields from "./board-fields.json";
 import booksJson from "./books.json";
+import lineSourceWordsJson from "./line-source-words.json";
 import marketWordsJson from "./market-words.json";
 
 /**
@@ -263,6 +264,26 @@ export function hasPrices({ over, under }: Prices): boolean {
   return over !== null || under !== null;
 }
 
+const sharpKey = (book: Book) => book.sharpName ?? book.name;
+
+type Rung = {
+  line: number;
+  over_odds: number;
+  under_odds: number | null;
+  nearest?: boolean;
+};
+
+export type BookLine = { gapLine: number | null; prices: Prices };
+
+export function bookLine(row: BoardRow, book: Book): BookLine | null {
+  const prices = bookPrices(row, book);
+  if (hasPrices(prices)) return { gapLine: null, prices };
+  const ladders = row[F.ladderRungs] as Record<string, Rung[]> | undefined;
+  const rung = ladders?.[sharpKey(book)]?.find(({ nearest }) => nearest);
+  if (!rung) return null;
+  return { gapLine: rung.line, prices: { over: rung.over_odds, under: rung.under_odds } };
+}
+
 // ---- words ----
 
 export function formatList(items: readonly string[]): string {
@@ -311,16 +332,7 @@ export function marketWords(market: string | null): string {
   return MARKET_WORDS[market] ?? market;
 }
 
-const LINE_SOURCE_WORDS: Record<string, string> = {
-  exact: "DraftKings line at Betr's number",
-  dk_alt: "DraftKings alternate line at Betr's number",
-  fd_exact: "FanDuel line at Betr's number",
-  fd_alt: "FanDuel alternate line at Betr's number",
-  espn_exact: "theScore Bet line at Betr's number",
-  espn_alt: "theScore Bet alternate line at Betr's number",
-  dk_interpolated: "Fair price blended from the DraftKings lines either side of Betr's number",
-  milestone_exact: "DraftKings milestone ladder (e.g. 25+), not a two-way line",
-};
+const LINE_SOURCE_WORDS: Record<string, string> = lineSourceWordsJson;
 
 function sharpBooks(row: BoardRow): string[] {
   const value = row[F.sharpBooks];
@@ -331,11 +343,8 @@ function sharpBooks(row: BoardRow): string[] {
 export function lineSourceWords(row: BoardRow): string {
   const source = str(row, F.lineSource);
   if (source === null) return DASH;
-  if (source === "multi_book_consensus") {
-    const books = sharpBooks(row).map(sharpBookName);
-    return `Fair price at Betr's number, averaged across ${formatList(books) || "sportsbooks"}`;
-  }
-  return LINE_SOURCE_WORDS[source] ?? source;
+  const books = formatList(sharpBooks(row).map(sharpBookName)) || "sportsbooks";
+  return LINE_SOURCE_WORDS[source]?.replace("{books}", books) ?? source;
 }
 
 /** "Under 6.5": the pick's side spelled out and Betr's line. */
@@ -411,6 +420,28 @@ export function whySentence(row: BoardRow): { verdict: string; fair: string; nee
 export function vigWords(prices: Prices): string | null {
   const hold = holdPct(prices.over, prices.under);
   return hold === null ? null : `${hold.toFixed(1)}% vig`;
+}
+
+export function bookTip(row: BoardRow, book: Book, { gapLine, prices }: BookLine): string {
+  const odds = `over ${formatOdds(prices.over)}, under ${formatOdds(prices.under)}`;
+  if (gapLine !== null) {
+    return `${book.name} has no ${num(row, F.line) ?? DASH}. Nearest line ${gapLine}: ${odds}`;
+  }
+  const vig = vigWords(prices);
+  return `${book.name}: ${odds}` + (vig === null ? "" : ` · ${vig}`);
+}
+
+export function bookNote({ gapLine, prices }: BookLine): string {
+  return gapLine === null ? (vigWords(prices) ?? "") : `nearest line ${gapLine}`;
+}
+
+export function bookChance(row: BoardRow, book: Book, { gapLine }: BookLine): string {
+  const chances = row[F.hitPctByBook] as Record<string, number> | undefined;
+  if (!chances) return "";
+  const line = num(row, F.line) ?? DASH;
+  const pct = chances[sharpKey(book)];
+  if (pct === undefined) return `no estimate at ${line}`;
+  return `${gapLine === null ? "" : "est. "}${formatPct(pct)} at ${line}`;
 }
 
 /** One-sided prices make the fair probability an estimate; say so when the row flags it. */

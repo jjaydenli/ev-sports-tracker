@@ -90,6 +90,9 @@ def _consensus_sharp_quote(
         sharp_books=tuple(book for book, _ in quotes),
         milestone_devig_method=milestones[0].milestone_devig_method if milestones else None,
         sharp_by_book=tuple((book, quote.adjustment_method) for book, quote in quotes),
+        fair_over_by_book=tuple(
+            (book, over) for (book, _), (over, _, _) in zip(quotes, fair_pairs, strict=True)
+        ),
         sharp_event_start=next(
             (quote.sharp_event_start for _, quote in quotes if quote.sharp_event_start), None
         ),

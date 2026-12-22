@@ -24,6 +24,7 @@ from core.ladder_index import (
     build_milestone_ladders,
     build_player_market_ladder,
     merge_milestone_ladders,
+    nearest_ladder_rungs,
 )
 from core.line_adjustment import (
     is_ev_eligible_quote,
@@ -545,6 +546,60 @@ def test_gap_between_rungs_prices_from_the_rungs_not_the_ou_line_on_one():
     assert (row["dk_over_odds"], row["dk_under_odds"]) == (None, None)
     assert row["milestone_devig_method"] == "affine_measured"
     assert row["not_true_devig"] is True
+
+
+@pytest.mark.parametrize(
+    ("betr_line", "milestone_over_at_23_5", "expected"),
+    [
+        (21.5, -120, [(19.5, -450, None, False), (23.5, -110, -120, True)]),
+        (21.5, 100, [(19.5, -450, None, False), (23.5, 100, -120, True)]),
+        (23.5, -120, [(19.5, -450, None, False), (24.5, 115, None, True)]),
+        (29.5, -120, [(24.5, 115, None, True)]),
+    ],
+    ids=["ou_over_pays_more", "milestone_over_pays_more", "own_line_left_out", "top_of_ladder"],
+)
+def test_ladder_rungs_are_the_real_prices_either_side(
+    betr_line, milestone_over_at_23_5, expected
+):
+    props = [
+        {**prop, "over_odds": milestone_over_at_23_5}
+        if prop["line_kind"] == "milestone" and _rung_key(prop) == ("Bobby Portis", "pts+reb", 23.5)
+        else prop
+        for prop in _dk_live_ou_and_milestone_props()
+    ]
+    [row] = find_ev_opportunities([_live_betr("Bobby Portis", "pts+reb", betr_line)], props)
+    assert row["ladder_rungs"] == {
+        "DraftKings": [
+            {"line": line, "over_odds": over, "under_odds": under, "nearest": nearest}
+            for line, over, under, nearest in expected
+        ]
+    }
+
+
+@pytest.mark.parametrize(
+    ("betr_line", "ou_lines", "milestone_lines", "nearest"),
+    [
+        (21.5, {}, {19.5: -300, 24.5: 140}, 19.5),
+        (18.5, {17.5: (-128, -103)}, {19.5: 122}, 17.5),
+        (10.5, {}, {9.5: -350, 11.5: 110}, 11.5),
+        (8.5, {}, {7.5: -130, 9.5: 200}, 7.5),
+    ],
+    ids=[
+        "nearer_beats_closer_to_even",
+        "both_prices_beat_closer_to_even",
+        "closest_to_even_is_the_higher_line",
+        "closest_to_even_is_the_lower_line",
+    ],
+)
+def test_nearest_rung_is_by_distance_then_both_prices_then_closest_to_even(
+    betr_line, ou_lines, milestone_lines, nearest
+):
+    rungs = nearest_ladder_rungs(
+        {line: {"over_odds": over, "under_odds": under} for line, (over, under) in ou_lines.items()},
+        {line: {"over_odds": over} for line, over in milestone_lines.items()},
+        betr_line,
+    )
+    assert [rung["line"] for rung in rungs if rung["nearest"]] == [nearest]
 
 
 def test_threes_gap_prices_on_the_threes_axis():

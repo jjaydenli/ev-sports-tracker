@@ -37,6 +37,8 @@ FD_EVENT_TAB_LABELS_BY_LEAGUE: dict[str, dict[str, str]] = {
         "player-points": "Player Points",
         "player-rebounds": "Player Rebounds",
         "player-assists": "Player Assists",
+        "player-combos": "Player Combos",
+        "player-defense": "Player Defense",
         "same-game-parlay-": "Same Game Parlay\u2122",
     },
     "mlb": {

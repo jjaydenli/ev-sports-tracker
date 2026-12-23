@@ -84,59 +84,55 @@ Regex: trailing `-{eventId}` — [`parse_event_id_from_url`](../../backend/confi
 ### Live NBA (`FD_LIVE_TAB_MARKETS_BY_LEAGUE`)
 
 - **Discovery:** slate `attachments.events` has no `inPlay`, but `attachments.markets[*].inPlay` is true on every market of a live event (suspended ones included). `extract_live_event_ids` = `extract_event_ids` ∩ events with any in-play market. The competition filter matters: simulated games (competition `12687908`) are in play too.
-- **Tabs differ by state.** On a live event, `same-game-parlay-` carries only game markets and the per-stat tabs are gone. Player props are on `live-sgp` (points, rebounds, assists, threes: O/U plus `TO_SCORE_N+_POINTS`, `TO_RECORD_N+_*`, `N+_MADE_THREES`) and `player-combos` (the 4 combo O/Us plus combo milestones). Both carry the combo O/Us, so the registry partitions markets by tab: fetching one market twice would collide in the ladder.
+- **Tabs differ by state.** On a live event, `same-game-parlay-` carries only game markets and the per-stat tabs are gone. Single stats move to `live-sgp`; combos stay on `player-combos`. Pregame, `live-sgp` holds game lines only. Live steals and blocks: not probed yet.
 - **Live O/U is main line only** (2 runners, no `ALT_`). Non-`OPEN` markets are skipped on live pages: suspended markets keep priced `ACTIVE` runners, but the price isn't real.
 - **Routing (`fd_engine`):** live events take live tabs only and their rows get `is_live`; pregame events take the pregame tabs; `live_only` skips pregame events. Explicit `event_ids` have no slate, so they stay pregame-only. A league with no registry entry (MLB) is skipped under `--live-only` (`no_live_support`).
-- **Milestones:** NBA milestones flatten only on live pages (`FD_LIVE_ONLY_MILESTONE_LEAGUES`); pregame NBA output is O/U only.
 
 ### Market catalog
 
 Source of truth: [`backend/config/fd_markets.py`](../../backend/config/fd_markets.py). Canonical keys match `market_maps.py` / Betr / DK.
 
-#### Default scrape (`FD_DEFAULT_SCRAPE_MARKETS`)
+#### Pregame NBA scrape (`FD_PREGAME_TAB_MARKETS_BY_LEAGUE`)
 
-`pipeline_runner` and `fd_engine` scrape these unless you pass a custom `markets=` list:
+Three page requests per game. `pipeline_runner` and `fd_engine` scrape every market below unless you pass a custom `markets=` list. O/U and milestone rows of a market both come from its one tab:
 
-| Canonical | Tab / fetch | `marketType` pattern (main / alt) |
-|-----------|-------------|-----------------------------------|
-| `points` | `player-points` | `PLAYER_*_TOTAL_POINTS` / `PLAYER_*_ALT_TOTAL_POINTS` |
-| `rebounds` | `player-rebounds` | `PLAYER_*_TOTAL_REBOUNDS` / `PLAYER_*_ALT_TOTAL_REBOUNDS` |
-| `assists` | `player-assists` | `PLAYER_*_TOTAL_ASSISTS` / `PLAYER_*_ALT_TOTAL_ASSISTS` |
-| `threes` | `same-game-parlay-` (filtered) | `PLAYER_*_TOTAL_MADE_3_POINT_FIELD_GOALS` / alt |
-| `pts+reb` | SGP | `PLAYER_*_TOTAL_PTS_+_REB` (also `POINTS_+_REBOUNDS`) |
-| `pts+ast` | SGP | `PLAYER_*_TOTAL_PTS_+_AST` (`POINTS_+_ASSISTS`) |
-| `pra` | SGP | `PLAYER_*_TOTAL_PTS_+_REB_+_AST` (`POINTS_+_REB_+_AST`) |
-| `reb+ast` | SGP | `PLAYER_*_TOTAL_REB_+_AST` (`REBOUNDS_+_ASSISTS`) |
+| Canonical | Tab | O/U `marketType` (alt adds `ALT_`) | Milestone `marketType` |
+|-----------|-----|-------------------------------------|-----------------|
+| `points` | `same-game-parlay-` | `PLAYER_*_TOTAL_POINTS` | `TO_SCORE_N+_POINTS` |
+| `rebounds` | `same-game-parlay-` | `PLAYER_*_TOTAL_REBOUNDS` | `TO_RECORD_N+_REBOUNDS` |
+| `assists` | `same-game-parlay-` | `PLAYER_*_TOTAL_ASSISTS` | `TO_RECORD_N+_ASSISTS` |
+| `threes` | `same-game-parlay-` | `PLAYER_*_TOTAL_MADE_3_POINT_FIELD_GOALS` | `N+_MADE_THREES` |
+| `pts+reb` | `player-combos` | `PLAYER_*_TOTAL_POINTS_+_REBOUNDS` (also `PTS_+_REB`) | `TO_RECORD_N+_PTS_+_REB` |
+| `pts+ast` | `player-combos` | `PLAYER_*_TOTAL_POINTS_+_ASSISTS` (`PTS_+_AST`) | `TO_RECORD_N+_PTS_+_AST` |
+| `pra` | `player-combos` | `PLAYER_*_TOTAL_POINTS_+_REB_+_AST` (`PTS_+_REB_+_AST`) | `TO_RECORD_N+_PTS_+_REB_+_AST` |
+| `reb+ast` | `player-combos` | `PLAYER_*_TOTAL_REBOUNDS_+_ASSISTS` (`REB_+_AST`) | `TO_RECORD_N+_REB_+_AST` |
+| `steals` | `player-defense` | `PLAYER_*_TOTAL_STEALS` | `TO_RECORD_N+_STEALS` |
+| `blocks` | `player-defense` | `PLAYER_*_TOTAL_BLOCKS` | `TO_RECORD_N+_BLOCKS` |
 
-Core stats use one dedicated tab each (`FD_TAB_CANONICAL_MARKETS`). Extended combo stats and threes share a **single** SGP tab request per event; `fd_engine.scrape_targets_for_markets` filters `marketType` to the requested canonical set.
+The parlay tab also carries the combo O/Us but not their milestones, and it lacks a few single-stat O/Us the per-stat tabs have (4 of 165 on 8 games, 2026-12-22). `fd_engine.scrape_targets_for_markets` gives each tab its own markets and `flatten_event_page_response` drops the rest: one market read from two tabs would collide in the ladder.
 
-Parser: `parse_player_ou_market_type` — regex `^PLAYER_[A-Z]_(ALT_)?TOTAL_(?P<stat>.+)$` with suffix → canonical via `_STAT_SUFFIX_TO_CANONICAL` (longest match first).
+Parser: `parse_player_ou_market_type`, regex `^PLAYER_[A-Z]_(ALT_)?TOTAL_(?P<stat>.+)$` with suffix → canonical via `_STAT_SUFFIX_TO_CANONICAL_NBA`. The player name comes from the runner (`Shai Gilgeous-Alexander Over`): FanDuel shortens it in some market names (`S Gilgeous-Alexander - Pts + Reb + Ast`).
 
 #### On the board but not scraped (sharp / EV)
 
-Present on pregame event-page JSON (especially SGP and stat tabs) but **ignored** by `flatten_event_page_response` today:
+Present on pregame event-page JSON but **ignored** by `flatten_event_page_response`:
 
 | Family | Example `marketType` | Notes |
 |--------|-------------------|--------|
-| Milestone (score) | `TO_SCORE_10+_POINTS`, `TO_SCORE_25+_POINTS` | Parsed, flattened on live pages only (see *Live NBA*) |
-| Milestone (record) | `TO_RECORD_6+_REBOUNDS`, `TO_RECORD_10+_ASSISTS` | Same |
-| Made-threes milestone | `2+_MADE_THREES`, `N+_MADE_THREES` | Same |
 | Double / triple | `TO_RECORD_A_DOUBLE-DOUBLE`, triple-double variants | No canonical market |
-| Quarter / half | `1ST_QUARTER_-_TO_SCORE_*`, period splits | |
+| First quarter | `PLAYER_*_1ST_QUARTER_POINTS`, `1ST_QUARTER_-_TO_SCORE_N+_POINTS` | No first-half player props posted (2026-12-22) |
 | Game lines | `MONEY_LINE`, `TOTAL_POINTS_(OVER/UNDER)`, spreads | |
-| Steals / blocks O/U | — | **Not observed** on FD NBA event pages (2026-05-26 probe) |
-
-Future work: pregame NBA milestones (remove `nba` from `FD_LIVE_ONLY_MILESTONE_LEAGUES`).
+| Steals + blocks combo | none | **Not listed** by FanDuel (2026-12-22) |
 
 #### Alternate lines
 
 - Main: `PLAYER_{A–Z}_TOTAL_{STAT}` — one primary line per player (`is_main_line=True` in flatten).
-- Alt: `PLAYER_{A–Z}_ALT_TOTAL_{STAT}` — 1-point ladder steps; grouped under one master-board prop per player + canonical market (`group_fd_line_rows`).
+- Alt: `PLAYER_{A–Z}_ALT_TOTAL_{STAT}`: 1-point ladder steps; none posted on 8 pregame games (2026-12-22); grouped under one master-board prop per player + canonical market (`group_fd_line_rows`).
 
 ### Pipeline flow
 
-1. **Fixture / live fetch:** `GET /api/event-page` → e.g. `fd_event_35639109_player_points.json` (and `*_rebounds`, `*_assists` for core tabs).
-2. **Flatten:** `flatten_event_page_response` — main + alt O/U only → grouped `fd_master_board.json`.
+1. **Fixture / live fetch:** `GET /api/event-page` → e.g. `fd_event_36457683_same_game_parlay.json`.
+2. **Flatten:** `flatten_event_page_response`: main + alt O/U and milestone rows → grouped `fd_master_board.json`.
 3. **EV:** `fd_normalized.json` → `resolve_multi_book_sharp_quote` — FD prices the Betr line in the same order as every sharp book ([draftkings.md](draftkings.md) § *Line alignment*) and enters the average with weight `SHARP_BOOK_WEIGHTS_FD` (default 1.0). `pipeline_runner` scrapes Betr + DK + FD in parallel; use `--skip-fd` / `--skip-dk` to reuse existing normalized boards.
 
 ```bash
@@ -175,8 +171,7 @@ Do not add `fd_engine` / flatten until step 4 matches the browser slate.
 - [`backend/tests/fixtures/fd_event_35639109_player_assists.json`](../../backend/tests/fixtures/fd_event_35639109_player_assists.json) — `player-assists` tab
 - [`backend/tests/fixtures/fd_league_nba_live.json`](../../backend/tests/fixtures/fd_league_nba_live.json) — 2026-11-01 slate with 2 live games (`36257605`, `36257607`), simulated in-play games and futures; first market per event
 - `fd_event_36257605_live_sgp.json`, `fd_event_36257605_player_combos.json`, `fd_event_36257605_live_sgp_unpriced.json` — live LAC@GS pages (suspended markets kept; the unpriced runner is a separate snapshot)
-
-SGP / extended O/U: use live `probe_fd_events --tab same-game-parlay-` or add a redacted fixture when stabilizing extended-market tests.
+- `fd_event_36457683_same_game_parlay.json`, `fd_event_36457684_player_combos.json`, `fd_event_36457683_player_defense.json`: 2026-12-22 pregame pages, one per tab the scraper reads, trimmed to a few markets
 
 ## EV pipeline
 

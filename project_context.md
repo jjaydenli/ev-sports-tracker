@@ -1,6 +1,6 @@
 # Master Project Context: Multi-Platform EV Betting Engine
 
-**Last verified:** 2026-12-21
+**Last verified:** 2026-12-22
 
 ## 1. Project Overview
 
@@ -36,7 +36,7 @@ Platform depth: [docs/betting_odds/](docs/betting_odds/). ยง3 is routing only โ€
 
 ### FanDuel (sharp sportsbook)
 
-- **Role:** Second sharp book. NBA + MLB pregame O/U, MLB milestones, NBA live O/U + milestones (`live-sgp` / `player-combos`, rows tagged `is_live`). **No live FD MLB.**
+- **Role:** Second sharp book. NBA pregame and live O/U + milestones (live rows tagged `is_live`), MLB pregame O/U + milestones; one page per market in each state (`config/fd_markets.py`). **No live FD MLB.**
 - **Code:** `fd_api.py`, `fd_engine.py`, `fd_parser.py`, `config/fd_markets.py`, `config/fd_competitions.py`
 - **Detail:** [docs/betting_odds/fanduel.md](docs/betting_odds/fanduel.md)
 

@@ -94,49 +94,35 @@ class DraftKingsEngine(BaseScraper):
             limits=HTTPX_LIMITS,
             event_hooks=self.block_ledger.event_hooks,
         ) as client:
-            pregame_task = (
-                None
-                if self.live_only
-                else asyncio.create_task(
-                    fetch_league_all_markets(
-                        client,
-                        self.league,
-                        markets_to_scrape,
-                        stat_categories=scrape_categories,
-                        milestone_categories=self.milestone_categories,
-                        ledger=self.block_ledger,
-                    )
-                )
+            slate = await fetch_league_events(client, self.league)
+            event_ids, live_event_ids, event_game_map, event_start_map = (
+                self._resolve_event_ids(slate)
             )
-            try:
-                slate = await fetch_league_events(client, self.league)
-                event_ids, live_event_ids, event_game_map, event_start_map = (
-                    self._resolve_event_ids(slate)
-                )
-                live_rows = (
-                    await fetch_league_all_markets(
-                        client,
-                        self.league,
-                        list(live_ou),
-                        stat_categories=live_ou,
-                        milestone_categories=live_milestone,
-                        ledger=self.block_ledger,
-                    )
-                    if live_event_ids and live_ou
-                    else []
-                )
-            except BaseException:
-                if pregame_task:
-                    pregame_task.cancel()
-                    await asyncio.gather(pregame_task, return_exceptions=True)
-                raise
-            pregame_rows = await pregame_task if pregame_task else []
+            if not event_ids:
+                logger.debug("No DraftKings event IDs available to scrape.")
+                return []
 
-        if not event_ids:
-            logger.debug("No DraftKings event IDs available to scrape.")
-            return []
+            pregame_event_ids = set(event_ids) - live_event_ids
+            fetch_pregame = pregame_event_ids and not self.live_only
+            pregame_rows, live_rows = await asyncio.gather(
+                fetch_league_all_markets(
+                    client,
+                    self.league,
+                    markets_to_scrape if fetch_pregame else [],
+                    stat_categories=scrape_categories,
+                    milestone_categories=self.milestone_categories,
+                    ledger=self.block_ledger,
+                ),
+                fetch_league_all_markets(
+                    client,
+                    self.league,
+                    list(live_ou) if live_event_ids else [],
+                    stat_categories=live_ou,
+                    milestone_categories=live_milestone,
+                    ledger=self.block_ledger,
+                ),
+            )
 
-        pregame_event_ids = set(event_ids) - live_event_ids
         all_props = [r for r in pregame_rows if r["event_id"] in pregame_event_ids]
         for row in live_rows:
             if row["event_id"] in live_event_ids:

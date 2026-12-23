@@ -154,6 +154,16 @@ async def test_live_only_sends_no_pregame_tabs_beside_a_pregame_game(monkeypatch
 
 
 @pytest.mark.asyncio
+async def test_all_games_live_sends_no_pregame_tab_without_live_only(monkeypatch):
+    requested = _patch_league_transport(monkeypatch, _live_capture_edited_to_every_game_started())
+
+    props = await DraftKingsEngine(markets=["points"]).scrape()
+
+    assert set(requested) & _tab_ids(NBA.pregame) == set()
+    assert props
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("phase", ["pregame", "live"])
 async def test_league_path_rows_equal_per_game_captures(monkeypatch, phase):
     slate, tabs, per_game, games = _PHASES[phase]
@@ -184,13 +194,14 @@ async def test_league_path_rows_equal_per_game_captures(monkeypatch, phase):
 
 
 @pytest.mark.asyncio
-async def test_scrape_cancelled_during_slate_leaves_no_tab_fetch_running(monkeypatch):
+async def test_scrape_cancelled_during_tab_fetches_leaves_none_running(monkeypatch):
     slate_tab = DK_LEAGUE_SLATES["nba"]["slate_subcategory_id"]
     tab_fetch_started = asyncio.Event()
 
     async def handler(request: httpx.Request) -> httpx.Response:
-        if f"subCategoryId eq '{slate_tab}'" not in request.url.params["marketsQuery"]:
-            tab_fetch_started.set()
+        if f"subCategoryId eq '{slate_tab}'" in request.url.params["marketsQuery"]:
+            return httpx.Response(200, json=_fixture("dk_league_nba_live_events.json"))
+        tab_fetch_started.set()
         await asyncio.Event().wait()
 
     real_client = httpx.AsyncClient

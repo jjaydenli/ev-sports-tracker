@@ -276,15 +276,12 @@ def _espn_lines_without_games() -> dict:
     return payload
 
 
-def _espn_transport(monkeypatch, *, blocked_status: int | None = None) -> set[str]:
+def _espn_transport(monkeypatch, *, blocked_status: int) -> set[str]:
     blocked_urls: set[str] = set()
-    empty_lines = _espn_lines_without_games()
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if blocked_status:
-            blocked_urls.add(str(request.url))
-            return httpx.Response(blocked_status, request=request, text="blocked")
-        return httpx.Response(200, json=empty_lines, request=request)
+        blocked_urls.add(str(request.url))
+        return httpx.Response(blocked_status, request=request, text="blocked")
 
     _use_transport(monkeypatch, handler)
     return blocked_urls
@@ -504,7 +501,8 @@ def _fd_capture_edited_to_no_events() -> dict:
     return payload
 
 
-def _empty_slate_transport(monkeypatch, source: str) -> None:
+def _empty_slate_transport(monkeypatch, source: str) -> list[httpx.Request]:
+    requests: list[httpx.Request] = []
     if source == "betr":
         _betr_transport(
             monkeypatch,
@@ -512,30 +510,25 @@ def _empty_slate_transport(monkeypatch, source: str) -> None:
                 200, json={"data": {"getUpcomingEventsV2": []}}, request=request
             ),
         )
-        return
-    if source == "espn":
-        _espn_transport(monkeypatch)
-        return
-    module, payload = {
-        "dk": ("scrapers.sportsbooks.dk_engine", _dk_capture_edited_to_no_events()),
-        "fd": ("scrapers.sportsbooks.fd_engine", _fd_capture_edited_to_no_events()),
-    }[source]
-    real_client = httpx.AsyncClient
-    monkeypatch.setattr(
-        f"{module}.httpx.AsyncClient",
-        lambda **kwargs: real_client(
-            transport=httpx.MockTransport(
-                lambda request: httpx.Response(200, json=payload, request=request)
-            ),
-            **kwargs,
-        ),
-    )
+        return requests
+    payload = {
+        "dk": _dk_capture_edited_to_no_events,
+        "fd": _fd_capture_edited_to_no_events,
+        "espn": _espn_lines_without_games,
+    }[source]()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requests.append(request)
+        return httpx.Response(200, json=payload, request=request)
+
+    _book_transport(monkeypatch, source, handler)
+    return requests
 
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("source", ["betr", "dk", "fd", "espn"])
 async def test_empty_slate_is_no_events_and_not_a_warning(monkeypatch, source):
-    _empty_slate_transport(monkeypatch, source)
+    requests = _empty_slate_transport(monkeypatch, source)
     records: list = []
     sink_id = logger.add(lambda message: records.append(message.record), level="WARNING")
     try:
@@ -545,6 +538,8 @@ async def test_empty_slate_is_no_events_and_not_a_warning(monkeypatch, source):
 
     assert result.status == "no_events", result.error
     assert [r["message"] for r in records] == []
+    if source != "betr":
+        assert len(requests) == 1
 
 
 @pytest.mark.asyncio

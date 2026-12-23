@@ -210,7 +210,7 @@ The scraper fetches O/U for every market in `DK_NBA_PREGAME_STAT_CATEGORIES` and
 
 ## League tab requests
 
-Props come from the league endpoint, one request per prop tab. Pregame tabs go out together with the slate request; live tabs wait for the slate and go out only when it lists a live game: `league/leagueSubcategory/v1/markets?isBatchable=false&templateVars=<league_id>&eventsQuery=…&marketsQuery=…&include=Events&entity=events` (`build_league_events_url(league_id, <prop tab id>)`). The response holds that tab's `events`, `markets` and `selections` for every game DK lists; each market carries its game's `eventId`, so `split_markets_by_event` splits it and the per-tab flatten functions read each game as before. No cap or paging seen (13 NBA games, 15 NFL games, 2026-12).
+Props come from the league endpoint, one request per prop tab. The slate request goes first. No game listed: nothing else is sent. Otherwise pregame tabs go out only when it lists a pregame game and live tabs only when it lists a live one, both groups together: `league/leagueSubcategory/v1/markets?isBatchable=false&templateVars=<league_id>&eventsQuery=…&marketsQuery=…&include=Events&entity=events` (`build_league_events_url(league_id, <prop tab id>)`). The response holds that tab's `events`, `markets` and `selections` for every game DK lists; each market carries its game's `eventId`, so `split_markets_by_event` splits it and the per-tab flatten functions read each game as before. No cap or paging seen (13 NBA games, 15 NFL games, 2026-12).
 
 The slate decides each game: `NOT_STARTED` takes pregame-tab rows, `STARTED`/`IN_PROGRESS` takes live-tab rows (`is_live`). A game that tips off between the slate and a tab call loses that run's rows only. Live league tabs hold the same odds as per-game calls sent in the same burst (2026-12-18, 12 live NBA games, two runs: 30 and 0 odds differed in ~5400 rows, against 0 and 9 for per-game vs per-game). An earlier probe that called them "stale" (2026-12-16) timed the two paths ~9 s apart; live odds move that fast.
 
@@ -220,17 +220,17 @@ The slate decides each game: `NOT_STARTED` takes pregame-tab rows, `STARTED`/`IN
 
 DraftKings serves markets through Akamai on `sportsbook-nash.draftkings.com`. Blocks show up as **403 Access Denied** (HTML), not JSON rate-limit bodies. The scraper treats 403/429 as **transient** and retries with backoff while a global semaphore limits in-flight market GETs.
 
-Request and response hooks (`BlockLedger` in `block_ledger.py`, shared by all three books) record each URL's last answer: missing, 400 and up, or a page the scraper could not read (e.g. not JSON) is failed, 403/429 is also blocked, and a request served on retry is neither. The `dk:<league>` entry in `scrape_coverage.json` carries `requests` and `blocked_requests`, and the coverage log line appends `blocked=N/M`. A scrape with no props and any failed request reports `failed`, not `no_events`, with the counts by status in `error` (`1/1 requests failed (403)`) and `reason: "blocked"` when any was 403/429.
+Request and response hooks (`BlockLedger` in `block_ledger.py`, shared by all three books) record each URL's last answer: missing, 400 and up, or a page the scraper could not read (e.g. not JSON) is failed, 403/429 is also blocked, and a request served on retry is neither. The `dk:<league>` entry in `scrape_coverage.json` carries `requests` and `blocked_requests`, and the coverage log line appends `blocked=N/M`. A scrape with no props and any failed request reports `failed`, not `no_events`, with the counts by status in `error` (`1/1 requests failed (403)`) and `reason: "blocked"` when any was 403/429. A blocked slate costs 5 requests (one URL, 5 tries).
 
 ### HTTP budget (typical NBA slate, auto-discover)
 
 | Step | Calls | Notes |
 |------|------:|-------|
-| League slate (event discovery) | 1 | Sent together with the pregame league tabs |
-| Pregame league tabs | 22 | 11 O/U + 11 milestone, whatever the number of games |
+| League slate (event discovery) | 1 | Sent first; no games means no further request |
+| Pregame league tabs | 22 | 11 O/U + 11 milestone, whatever the number of games; sent only when the slate lists a pregame game |
 | Live league tabs | 21 | Live O/U + milestone; sent only when the slate lists a live game |
 
-An NBA run takes **23** requests pregame-only and **44** mid-slate, whatever the number of games (was 265 per pregame slate, then 21 more per live game). Mid-slate DK scrape: 11.5 s with live tabs per game, ~2 s with live league tabs (12 live games, 2026-12-18).
+An NBA run takes **23** requests pregame-only, **44** with pregame and live games, **22** when every game is live and **1** with no games, whatever the number of games (was 265 per pregame slate, then 21 more per live game). Mid-slate DK scrape: 11.5 s with live tabs per game, ~2 s with live league tabs (12 live games, 2026-12-18).
 
 ### Tuning `DK_MARKETS_MAX_CONCURRENT`
 

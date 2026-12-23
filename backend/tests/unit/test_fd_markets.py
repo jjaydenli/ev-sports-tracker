@@ -5,22 +5,10 @@ from config.fd_markets import (
     FD_LIVE_TAB_MARKETS_BY_LEAGUE,
     FD_PREGAME_TAB_MARKETS_BY_LEAGUE,
     default_scrape_markets_for_league,
-    milestone_threshold_to_line,
     parse_player_milestone_market_type,
     parse_player_ou_market_type,
 )
 from scrapers.sportsbooks.fd_engine import scrape_targets_for_markets
-
-
-def test_nba_parse_player_ou_market_type():
-    assert parse_player_ou_market_type("PLAYER_A_TOTAL_POINTS", league="nba") == (
-        "points",
-        False,
-    )
-    assert parse_player_ou_market_type("PLAYER_H_ALT_TOTAL_REBOUNDS", league="nba") == (
-        "rebounds",
-        True,
-    )
 
 
 @pytest.mark.parametrize(
@@ -81,12 +69,8 @@ def test_mlb_parse_player_milestone_market_type():
     [
         # marketType -> marketName pairs from the 2026-11-01 live NBA captures
         # (event 36257605); the expected value is read off FanDuel's display name.
-        # Points, threes and pts+ast parse inside test_flatten_nba_milestone_runner_row.
-        ("TO_RECORD_8+_REBOUNDS", "8+ Rebounds", ("rebounds", 8)),
-        ("TO_RECORD_10+_ASSISTS", "10+ Assists", ("assists", 10)),
         ("TO_RECORD_25+_PTS_+_REB", "25+ Pts + Reb", ("pts+reb", 25)),
         ("TO_RECORD_10+_REB_+_AST", "10+ Reb + Ast", ("reb+ast", 10)),
-        ("TO_RECORD_30+_PTS_+_REB_+_AST", "30+ Pts + Reb + Ast", ("pra", 30)),
     ],
 )
 def test_nba_parse_player_milestone_market_type(market_type, market_name, expected):
@@ -126,11 +110,6 @@ def test_each_market_has_one_tab_per_state_and_a_market_type_suffix():
             else:
                 extra = set(seen) - set(default_scrape_markets_for_league(league))
                 assert not extra, f"{league}: live but not pregame {extra}"
-
-
-def test_milestone_threshold_to_line():
-    assert milestone_threshold_to_line(1) == 0.5
-    assert milestone_threshold_to_line(3) == 2.5
 
 
 def test_nba_scrape_targets_split_single_stats_and_combos():

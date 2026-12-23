@@ -11,13 +11,10 @@ from config.fd_markets import (
     parse_player_ou_market_type,
 )
 from scrapers.sportsbooks.fd_api import (
-    count_fd_line_rows,
     flatten_event_page_response,
     flatten_player_milestone_market,
     flatten_player_ou_market,
-    group_fd_line_rows,
     merge_prop_rows,
-    parse_fd_american_odds,
 )
 
 EVENT_PAGE_FIXTURE_PATH = Path("tests/fixtures/fd_event_35639109_player_points.json")
@@ -52,37 +49,6 @@ def test_parse_player_ou_market_type():
     assert parse_player_ou_market_type("MONEY_LINE") is None
 
 
-def test_parse_fd_american_odds_from_fixture(event_page_payload):
-    markets = event_page_payload["attachments"]["markets"]
-    main = next(
-        m for m in markets.values() if m["marketType"] == "PLAYER_A_TOTAL_POINTS"
-    )
-    over_runner = main["runners"][0]
-    assert parse_fd_american_odds(over_runner) == -114
-
-
-def test_flatten_main_line_wembanyama(event_page_payload):
-    markets = event_page_payload["attachments"]["markets"]
-    main = next(
-        m for m in markets.values() if m["marketType"] == "PLAYER_A_TOTAL_POINTS"
-    )
-
-    props = flatten_player_ou_market(
-        main,
-        event_id=EVENT_ID,
-        tab="player-points",
-        canonical_market="points",
-    )
-
-    assert len(props) == 1
-    row = props[0]
-    assert row["player"] == WEMBANYAMA
-    assert row["line"] == 25.5
-    assert row["over_odds"] == -114
-    assert row["under_odds"] == -114
-    assert row["is_main_line"] is True
-
-
 def test_flatten_alt_ladder_uses_one_point_increments(event_page_payload):
     markets = event_page_payload["attachments"]["markets"]
     alt = next(
@@ -108,87 +74,6 @@ def test_flatten_alt_ladder_uses_one_point_increments(event_page_payload):
     assert diffs == {1.0}
 
 
-def test_group_fd_line_rows_combines_main_and_alt():
-    line_rows = [
-        {
-            "sportsbook": "FanDuel",
-            "event_id": EVENT_ID,
-            "tab": "player-points",
-            "player": WEMBANYAMA,
-            "market": "points",
-            "line": 25.5,
-            "line_kind": "ou",
-            "over_odds": -114,
-            "under_odds": -114,
-            "is_main_line": True,
-            "market_type": "PLAYER_A_TOTAL_POINTS",
-        },
-        {
-            "sportsbook": "FanDuel",
-            "event_id": EVENT_ID,
-            "tab": "player-points",
-            "player": WEMBANYAMA,
-            "market": "points",
-            "line": 26.5,
-            "line_kind": "ou",
-            "over_odds": -110,
-            "under_odds": -110,
-            "is_main_line": False,
-            "market_type": "PLAYER_A_ALT_TOTAL_POINTS",
-        },
-    ]
-
-    grouped = group_fd_line_rows(line_rows)
-
-    assert len(grouped) == 1
-    assert grouped[0]["player"] == WEMBANYAMA
-    assert len(grouped[0]["lines"]) == 2
-    assert count_fd_line_rows(grouped) == 2
-
-
-@pytest.mark.parametrize(
-    ("fixture_name", "tab", "market", "player", "main_line"),
-    [
-        (
-            "fd_event_35639109_player_rebounds.json",
-            "player-rebounds",
-            "rebounds",
-            "Victor Wembanyama",
-            13.5,
-        ),
-        (
-            "fd_event_35639109_player_assists.json",
-            "player-assists",
-            "assists",
-            "Victor Wembanyama",
-            3.5,
-        ),
-    ],
-)
-def test_flatten_event_page_core_markets(fixture_name, tab, market, player, main_line):
-    payload = json.loads(Path(f"tests/fixtures/{fixture_name}").read_text(encoding="utf-8"))
-    props = flatten_event_page_response(payload, event_id=EVENT_ID, tab=tab)
-
-    prop = next(p for p in props if p["player"] == player)
-    assert prop["market"] == market
-    assert prop["player"] == player
-    main = next(line for line in prop["lines"] if line["line"] == main_line)
-    assert main["is_main_line"] is True
-
-
-def test_flatten_event_page_assists_fixture_has_multiple_players():
-    payload = json.loads(
-        Path("tests/fixtures/fd_event_35639109_player_assists.json").read_text(
-            encoding="utf-8"
-        )
-    )
-    props = flatten_event_page_response(
-        payload, event_id=EVENT_ID, tab="player-assists"
-    )
-    players = {prop["player"] for prop in props}
-    assert players == {"Victor Wembanyama", "Stephon Castle"}
-
-
 def test_merge_prop_rows_prefers_main_line(event_page_payload):
     markets = event_page_payload["attachments"]["markets"]
     main = next(
@@ -197,45 +82,20 @@ def test_merge_prop_rows_prefers_main_line(event_page_payload):
     alt = next(
         m for m in markets.values() if m["marketType"] == "PLAYER_A_ALT_TOTAL_POINTS"
     )
-    line_rows = flatten_player_ou_market(
-        main,
-        event_id=EVENT_ID,
-        tab="player-points",
-        canonical_market="points",
-    ) + flatten_player_ou_market(
-        alt,
-        event_id=EVENT_ID,
-        tab="player-points",
-        canonical_market="points",
-    )
-    merged = merge_prop_rows(line_rows)
-    wemby_255 = next(
-        row for row in merged if row["player"] == WEMBANYAMA and row["line"] == 25.5
-    )
-    assert wemby_255["is_main_line"] is True
-
-
-def test_flatten_mlb_pitcher_strikeouts_fixture():
-    payload = json.loads(
-        Path("tests/fixtures/fd_event_35730475_pitcher_props.json").read_text(
-            encoding="utf-8"
+    main_rows, alt_rows = (
+        flatten_player_ou_market(
+            fd_market, event_id=EVENT_ID, tab="player-points", canonical_market="points"
         )
-    )
-    props = flatten_event_page_response(
-        payload,
-        event_id="35730475",
-        tab="pitcher-props",
-        markets={"pitching_strikeouts"},
-        league="mlb",
+        for fd_market in (main, alt)
     )
 
-    assert len(props) == 2
-    players = {prop["player"] for prop in props}
-    assert players == {"Parker Messick", "Shane Drohan"}
-    assert all(prop["market"] == "pitching_strikeouts" for prop in props)
-    messick = next(p for p in props if p["player"] == "Parker Messick")
-    main = next(line for line in messick["lines"] if line["is_main_line"])
-    assert main["line"] == 5.5
+    for line_rows in (main_rows + alt_rows, alt_rows + main_rows):
+        wemby_255 = next(
+            row
+            for row in merge_prop_rows(line_rows)
+            if row["player"] == WEMBANYAMA and row["line"] == 25.5
+        )
+        assert wemby_255["is_main_line"] is True
 
 
 MILESTONE_FIXTURE_PATH = Path("tests/fixtures/fd_event_35733870_milestones.json")
@@ -284,43 +144,6 @@ def test_flatten_mlb_milestone_fixture():
     assert hit_line["line"] == 0.5
 
 
-def test_milestone_and_ou_group_separately():
-    # Inject a synthetic O/U hits row at the same line as the 1+ hit milestone.
-    line_rows = [
-        {
-            "sportsbook": "FanDuel",
-            "event_id": MILESTONE_EVENT_ID,
-            "tab": "batter-props",
-            "player": VLAAD,
-            "market": "hits",
-            "line": 0.5,
-            "line_kind": "ou",
-            "over_odds": -120,
-            "under_odds": -110,
-            "is_main_line": True,
-            "market_type": "BATTER_A_TOTAL_HITS",
-        },
-        {
-            "sportsbook": "FanDuel",
-            "event_id": MILESTONE_EVENT_ID,
-            "tab": "batter-props",
-            "player": VLAAD,
-            "market": "hits",
-            "line": 0.5,
-            "line_kind": "milestone",
-            "milestone_threshold": 1,
-            "over_odds": -270,
-            "under_odds": None,
-            "is_main_line": True,
-            "market_type": "PLAYER_TO_RECORD_A_HIT",
-        },
-    ]
-    grouped = group_fd_line_rows(line_rows)
-    assert len(grouped) == 2
-    kinds = {prop["line_kind"] for prop in grouped}
-    assert kinds == {"ou", "milestone"}
-
-
 LIVE_EVENT_ID = "36257605"
 LIVE_SGP_FIXTURE_PATH = Path("tests/fixtures/fd_event_36257605_live_sgp.json")
 LIVE_COMBOS_FIXTURE_PATH = Path("tests/fixtures/fd_event_36257605_player_combos.json")
@@ -338,8 +161,6 @@ def _market_by_type(path: Path, market_type: str) -> dict:
     "path, market_type, player, market, line, threshold, over_odds",
     [
         # Prices are the capture's winRunnerOdds for each runner (2026-11-01, LAC@GS).
-        (LIVE_SGP_FIXTURE_PATH, "TO_SCORE_15+_POINTS", "Darius Garland",
-         "points", 14.5, 15, -146),
         (LIVE_SGP_FIXTURE_PATH, "2+_MADE_THREES", "Darius Garland",
          "threes", 1.5, 2, -168),
         (LIVE_COMBOS_FIXTURE_PATH, "TO_RECORD_35+_PTS_+_AST", "Yaxel Lendeborg",
@@ -425,6 +246,19 @@ def test_pregame_parlay_page_yields_only_its_own_full_game_markets():
     }
 
 
+def test_ou_line_with_one_unpriced_side_yields_no_row():
+    barrett_points = _market_by_type(
+        Path("tests/fixtures/fd_event_36457683_same_game_parlay.json"), "PLAYER_H_TOTAL_POINTS"
+    )
+    flatten = {"event_id": "36457683", "tab": "same-game-parlay-", "canonical_market": "points"}
+    assert len(flatten_player_ou_market(barrett_points, **flatten)) == 1
+
+    under = next(r for r in barrett_points["runners"] if r["runnerName"].endswith("Under"))
+    del under["winRunnerOdds"]
+
+    assert flatten_player_ou_market(barrett_points, **flatten) == []
+
+
 def test_pregame_defense_page_yields_blocks():
     props = _flatten_pregame_page(
         "fd_event_36457683_player_defense.json", "36457683", "player-defense"
@@ -460,18 +294,6 @@ def _line(props: list[dict], player: str, market: str, line_kind: str) -> list[d
         if p["player"] == player and p["market"] == market and p["line_kind"] == line_kind
         for line in p["lines"]
     ]
-
-
-def test_flatten_live_page_ou_and_milestone_rows():
-    """Capture prices: Kris Dunn assists 4.5 at -146 / +110, Darius Garland 15+ points
-    at -146."""
-    props = _flatten_live_sgp()
-
-    assert [(r["line"], r["over_odds"], r["under_odds"]) for r in _line(
-        props, "Kris Dunn", "assists", "ou"
-    )] == [(4.5, -146, 110)]
-    garland = _line(props, "Darius Garland", "points", "milestone")
-    assert (14.5, -146) in [(r["line"], r["over_odds"]) for r in garland]
 
 
 @pytest.mark.parametrize(

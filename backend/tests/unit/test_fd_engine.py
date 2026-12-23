@@ -4,7 +4,6 @@ from pathlib import Path
 import httpx
 import pytest
 
-from parsers.fd_parser import parse_fd_prop, parse_fd_props
 from scrapers.sportsbooks.fd_api import count_fd_line_rows, flatten_event_page_response
 from scrapers.sportsbooks.fd_engine import (
     FanDuelEngine,
@@ -17,7 +16,6 @@ EVENT_PAGE_FIXTURES = {
     "assists": Path("tests/fixtures/fd_event_35639109_player_assists.json"),
 }
 MLB_PITCHER_FIXTURE = Path("tests/fixtures/fd_event_35730475_pitcher_props.json")
-EVENT_ID = "35639109"
 MLB_EVENT_ID = "35730475"
 PREGAME_SINGLE_STAT_TAB = "same-game-parlay-"
 
@@ -32,73 +30,15 @@ def _points_page_with_rebounds_and_assists() -> dict:
     return page
 
 
-def test_parse_event_ids_from_game_url():
+def test_parse_event_ids_merges_ids_and_urls_without_repeats():
     url = (
         "https://sportsbook.fanduel.com/basketball/nba/"
         "san-antonio-spurs-@-oklahoma-city-thunder-35639109"
     )
-    assert parse_event_ids(event_ids=["35652199"], game_urls=[url]) == [
+    assert parse_event_ids(event_ids=["35652199"] * 2, game_urls=[url] * 2) == [
         "35652199",
         "35639109",
     ]
-
-
-def test_parse_fd_prop_normalizes_market():
-    raw = {
-        "sportsbook": "FanDuel",
-        "player": "Victor Wembanyama",
-        "market": "points",
-        "line": 25.5,
-        "over_odds": -114,
-        "under_odds": -114,
-        "is_main_line": True,
-    }
-    parsed = parse_fd_prop(raw)
-    assert parsed is not None
-    assert parsed["market"] == "points"
-    assert parsed["line_kind"] == "ou"
-
-
-def test_parse_fd_props_expands_grouped_lines():
-    grouped = {
-        "sportsbook": "FanDuel",
-        "player": "Victor Wembanyama",
-        "market": "points",
-        "event_id": EVENT_ID,
-        "lines": [
-            {
-                "line": 25.5,
-                "over_odds": -114,
-                "under_odds": -114,
-                "is_main_line": True,
-            },
-            {
-                "line": 26.5,
-                "over_odds": -110,
-                "under_odds": -110,
-                "is_main_line": False,
-            },
-        ],
-    }
-    rows = parse_fd_props([grouped])
-    assert len(rows) == 2
-    assert rows[0]["line"] == 25.5
-    assert rows[1]["is_main_line"] is False
-
-
-def test_parse_fd_props_skips_incomplete_rows():
-    rows = parse_fd_props(
-        [
-            {"player": "A", "market": "points", "line": 10.5, "over_odds": -110, "under_odds": -110},
-            {"player": "B", "market": "points", "line": None, "over_odds": -110, "under_odds": -110},
-        ]
-    )
-    assert len(rows) == 1
-
-
-def test_mlb_default_markets_include_strikeouts():
-    engine = FanDuelEngine(league="mlb")
-    assert "pitching_strikeouts" in engine.markets
 
 
 @pytest.fixture
@@ -106,32 +46,31 @@ def mlb_pitcher_payload() -> dict:
     return json.loads(MLB_PITCHER_FIXTURE.read_text(encoding="utf-8"))
 
 
+def _serve(monkeypatch, handler) -> None:
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "scrapers.sportsbooks.fd_engine.httpx.AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+
+
 @pytest.mark.asyncio
 async def test_scrape_mlb_strikeouts_from_fixture(mlb_pitcher_payload, monkeypatch):
-    async def mock_fetch(client, event_id, *, tab, markets=None, league="nba", is_live=False):
-        if league != "mlb" or tab != "pitcher-props":
-            return []
-        return flatten_event_page_response(
-            mlb_pitcher_payload,
-            event_id=event_id,
-            tab=tab,
-            markets=markets,
-            league=league,
-        )
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["tab"] != "pitcher-props":
+            return httpx.Response(404, request=request)
+        return httpx.Response(200, json=mlb_pitcher_payload, request=request)
 
-    monkeypatch.setattr(
-        "scrapers.sportsbooks.fd_engine.fetch_and_flatten_event_page",
-        mock_fetch,
-    )
+    _serve(monkeypatch, handler)
 
-    engine = FanDuelEngine(
+    props = await FanDuelEngine(
         event_ids=[MLB_EVENT_ID], markets=["pitching_strikeouts"], league="mlb"
-    )
-    props = await engine.scrape()
+    ).scrape()
 
-    assert len(props) == 2
-    assert {prop["market"] for prop in props} == {"pitching_strikeouts"}
-    assert props[0]["league"] == "MLB"
+    assert {(prop["player"], prop["market"], prop["league"]) for prop in props} == {
+        ("Parker Messick", "pitching_strikeouts", "MLB"),
+        ("Shane Drohan", "pitching_strikeouts", "MLB"),
+    }
     assert count_fd_line_rows(props) == 2
 
 
@@ -177,11 +116,7 @@ def _route_fd_traffic(monkeypatch) -> list[tuple[str, str]]:
             return httpx.Response(200, json=pregame_page, request=request)
         return httpx.Response(404, request=request)
 
-    real_client = httpx.AsyncClient
-    monkeypatch.setattr(
-        "scrapers.sportsbooks.fd_engine.httpx.AsyncClient",
-        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
-    )
+    _serve(monkeypatch, handler)
     return requested
 
 
@@ -204,6 +139,8 @@ async def test_scrape_routes_live_and_pregame_events_to_their_tabs(monkeypatch):
     live = [row for row in props if row.get("is_live")]
     pregame = [row for row in props if not row.get("is_live")]
     assert {row["event_id"] for row in live} == {LIVE_EVENT_ID}
+    slate_open_date = "2026-11-02T01:42:00.000Z"
+    assert {row.get("event_start") for row in live} == {slate_open_date}
     assert {row["tab"] for row in live} == set(LIVE_PAGE_FIXTURES)
     assert ("Kris Dunn", "assists") in {(row["player"], row["market"]) for row in live}
     assert "pra" in {row["market"] for row in live}

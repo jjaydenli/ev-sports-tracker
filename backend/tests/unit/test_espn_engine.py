@@ -6,7 +6,6 @@ from typing import Any
 
 import httpx
 import pytest
-from loguru import logger
 
 from config.espn_competitions import extract_games
 from config.espn_queries import ESPN_APP_VERSION
@@ -286,17 +285,6 @@ def _mark_live(capture: dict, event_id: str) -> None:
     capture["lines"] = json.loads(
         lines[:start] + lines[start:].replace('"status": "PRE_GAME"', '"status": "IN_PLAY"', 1)
     )
-
-
-@pytest.fixture
-def warnings():
-    messages: list[str] = []
-    sink_id = logger.add(
-        lambda message: messages.append(message.record["message"]),
-        filter=lambda record: record["level"].name == "WARNING",
-    )
-    yield messages
-    logger.remove(sink_id)
 
 
 def _row_keys(props: list[dict]) -> set[tuple]:

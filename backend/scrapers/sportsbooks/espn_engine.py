@@ -193,20 +193,22 @@ class ESPNEngine(BaseScraper):
         event_ids: set[str],
         drawers: list[dict[str, str]],
     ) -> list[dict[str, Any]]:
-        results = await asyncio.gather(
-            *(
-                self._scrape_league_drawer(api, semaphore, event_ids=event_ids, drawer=drawer)
+        results = await self.block_ledger.gather(
+            [
+                (
+                    f"espn {self.league.upper()} drawer {drawer['group_id']}",
+                    self._scrape_league_drawer(
+                        api, semaphore, event_ids=event_ids, drawer=drawer
+                    ),
+                )
                 for drawer in drawers
-            ),
-            return_exceptions=True,
+            ],
+            fatal=ESPNAuthError,
         )
         rows: list[dict[str, Any]] = []
         missing: list[str] = []
         for drawer, result in zip(drawers, results, strict=True):
-            if isinstance(result, ESPNAuthError):
-                raise result
-            if isinstance(result, BaseException):
-                logger.error(f"espn drawer fetch failed: {result}")
+            if result is None:
                 continue
             drawer_rows, market_missing = result
             rows.extend(drawer_rows)
@@ -235,7 +237,7 @@ class ESPNEngine(BaseScraper):
         sections = await fetch_event_prop_sections(
             api, canonical_url=game.get("canonical_url", ""), league=self.league
         )
-        drawer_tasks = []
+        drawer_jobs = []
         seen_group_ids: set[str] = set()
         for section in sections:
             drawers = await fetch_section_drawers(api, section_id=section["section_id"])
@@ -244,19 +246,17 @@ class ESPNEngine(BaseScraper):
                     continue
                 seen_group_ids.add(drawer["group_id"])
                 if canonical_market_for_drawer(drawer) in self.markets:
-                    drawer_tasks.append(
-                        self._scrape_drawer(api, semaphore, event_id=event_id, drawer=drawer)
+                    label = f"espn {self.league.upper()} event {event_id} drawer"
+                    drawer_jobs.append(
+                        (
+                            f"{label} {drawer['group_id']}",
+                            self._scrape_drawer(
+                                api, semaphore, event_id=event_id, drawer=drawer
+                            ),
+                        )
                     )
-        rows: list[dict[str, Any]] = []
-        for result in await asyncio.gather(*drawer_tasks, return_exceptions=True):
-            if isinstance(result, ESPNAuthError):
-                raise result
-            if isinstance(result, Exception):
-                logger.error(f"espn drawer fetch failed: {result}")
-                continue
-            if isinstance(result, list):
-                rows.extend(result)
-        return rows
+        results = await self.block_ledger.gather(drawer_jobs, fatal=ESPNAuthError)
+        return [row for rows in results for row in rows or []]
 
     async def scrape(self) -> list[dict[str, Any]]:
         unknown = self.markets - known_markets_for_league(self.league)
@@ -275,9 +275,11 @@ class ESPNEngine(BaseScraper):
             headers=self._client_headers,
             follow_redirects=True,
             timeout=15.0,
-            event_hooks={"response": [self.block_ledger.record]},
+            event_hooks=self.block_ledger.event_hooks,
         ) as client:
-            api = ESPNGraphQLClient(client, self._install_id or "", self._token or "")
+            api = ESPNGraphQLClient(
+                client, self._install_id or "", self._token or "", league=self.league
+            )
             games = await self._resolve_games(api)
             if not games:
                 logger.debug("No ESPN games available to scrape.")
@@ -285,28 +287,27 @@ class ESPNEngine(BaseScraper):
 
             drawers = league_drawers(self.league, self.markets)
             league_ids = {game["event_id"] for game in games if game["event_id"]} if drawers else set()
-            tasks = [
-                self._scrape_event(api, semaphore, game)
+            jobs = [
+                (
+                    f"espn {self.league.upper()} event {game['event_id']}",
+                    self._scrape_event(api, semaphore, game),
+                )
                 for game in games
                 if game["event_id"] not in league_ids
             ]
             if league_ids:
-                tasks.append(
-                    self._scrape_league_drawers(
-                        api, semaphore, event_ids=league_ids, drawers=drawers
+                jobs.append(
+                    (
+                        f"espn {self.league.upper()} league drawers",
+                        self._scrape_league_drawers(
+                            api, semaphore, event_ids=league_ids, drawers=drawers
+                        ),
                     )
                 )
-            results = await asyncio.gather(*tasks, return_exceptions=True)
+            results = await self.block_ledger.gather(jobs, fatal=ESPNAuthError)
 
-        for result in results:
-            if isinstance(result, ESPNAuthError):
-                raise result
-            if isinstance(result, Exception):
-                logger.error(f"espn scrape failed: {result}")
-                continue
-            if not isinstance(result, list):
-                continue
-            for row in result:
+        for rows in results:
+            for row in rows or []:
                 row["league"] = self.league.upper()
                 event_id = str(row.get("event_id", ""))
                 event_start = self._event_start_map.get(event_id, "")

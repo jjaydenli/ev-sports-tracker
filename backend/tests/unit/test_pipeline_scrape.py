@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 from unittest.mock import patch
 
@@ -12,6 +13,7 @@ from config.dk_subcategories import (
     DK_NBA_PREGAME_STAT_CATEGORIES,
     build_league_events_url,
     subcategories_for_league,
+    subcategory_market_labels,
 )
 from config.espn_queries import ESPN_APP_VERSION
 from core import pipeline_scrape
@@ -168,6 +170,22 @@ def _dk_slate_url(league: str) -> str:
     return _dk_league_url(league, DK_LEAGUE_SLATES[league]["slate_subcategory_id"])
 
 
+def _book_transport(monkeypatch, source: str, handler) -> None:
+    if source == "espn":
+        _use_transport(monkeypatch, handler)
+        return
+
+    async def no_sleep(_delay):
+        return None
+
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        f"scrapers.sportsbooks.{source}_engine.httpx.AsyncClient",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+    monkeypatch.setattr("scrapers.sportsbooks.dk_api.asyncio.sleep", no_sleep)
+
+
 def _dk_transport(
     monkeypatch,
     *,
@@ -189,16 +207,7 @@ def _dk_transport(
         blocked_urls.add(url)
         return httpx.Response(403, request=request, text="blocked")
 
-    real_client = httpx.AsyncClient
-    monkeypatch.setattr(
-        "scrapers.sportsbooks.dk_engine.httpx.AsyncClient",
-        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
-    )
-
-    async def no_sleep(_delay):
-        return None
-
-    monkeypatch.setattr("scrapers.sportsbooks.dk_api.asyncio.sleep", no_sleep)
+    _book_transport(monkeypatch, "dk", handler)
     return blocked_urls
 
 
@@ -217,12 +226,13 @@ async def test_dk_fully_blocked_reports_failed_not_no_events(monkeypatch, slate_
 
 
 @pytest.mark.asyncio
-async def test_dk_partly_blocked_stays_ok_and_counts_blocks(monkeypatch):
+async def test_dk_partly_blocked_stays_ok_and_counts_blocks(monkeypatch, warnings):
     points_id = DK_NBA_PREGAME_STAT_CATEGORIES["points"]
     blocked_urls = _dk_transport(monkeypatch, slate_blocked=False, ok_subcategory=points_id)
 
     result = await pipeline_scrape.scrape_dk_league("nba")
 
+    assert f"dk:NBA: {len(blocked_urls)}/{result.requests} requests failed (403)" in warnings
     assert result.status == "ok"
     assert result.prop_count > 0
     assert 0 < result.blocked_requests == len(blocked_urls) < result.requests
@@ -315,6 +325,167 @@ async def test_espn_coverage_entry_names_the_missing_market(monkeypatch):
     assert entry["status"] == "ok"
     assert "Assists milestones" in entry["missing_markets"]
     assert ASSISTS_OU_GROUP_ID not in entry["missing_markets"]
+
+
+def _fail(kind: str, request: httpx.Request) -> httpx.Response:
+    if kind == "no reply":
+        raise httpx.ConnectError("", request=request)
+    if kind == "JSONDecodeError":
+        return httpx.Response(200, request=request, text="<html>")
+    return httpx.Response(int(kind), request=request, text="x")
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("source", "kind"),
+    [
+        ("fd", "400"),
+        ("fd", "no reply"),
+        ("fd", "JSONDecodeError"),
+        ("dk", "JSONDecodeError"),
+        ("espn", "JSONDecodeError"),
+    ],
+)
+async def test_failed_game_list_reports_failed_with_its_cause(monkeypatch, source, kind):
+    _book_transport(monkeypatch, source, lambda request: _fail(kind, request))
+
+    result = await pipeline_scrape.scrape_source_league(source, "nba")
+
+    assert (result.status, result.reason) == ("failed", None)
+    assert kind in result.error
+
+
+def _is_game_list(source: str, request: httpx.Request) -> bool:
+    if source == "dk":
+        return str(request.url) == _dk_slate_url("nba")
+    if source == "fd":
+        return request.url.params.get("page") == "CUSTOM"
+    return request.url.params["operationName"] == "CompetitionPageSectionLinesTabNode"
+
+
+_GAME_LISTS = {
+    "dk": "dk_league_nba_live_events.json",
+    "fd": "fd_league_nba_live.json",
+    "espn": "espn_lines_games.json",
+}
+
+
+def _names_of_failed_page(source: str, request: httpx.Request) -> set[str]:
+    if source == "dk":
+        tab = re.search(r"subCategoryId eq '(\d+)'", request.url.params["marketsQuery"]).group(1)
+        return {subcategory_market_labels()[tab]}
+    if source == "fd":
+        return {request.url.params["eventId"], request.url.params["tab"]}
+    return {json.loads(request.url.params["variables"])["competitionDrawerInput"]["groupId"]}
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("kind", ["500", "no reply", "JSONDecodeError"])
+@pytest.mark.parametrize("source", ["dk", "fd", "espn"])
+async def test_every_prop_page_failing_reports_failed_and_logs_each_page(
+    monkeypatch, errors, source, kind
+):
+    game_list = json.loads(
+        Path(f"tests/fixtures/{_GAME_LISTS[source]}").read_text(encoding="utf-8")
+    )
+    failed_pages: dict[str, set[str]] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if _is_game_list(source, request):
+            return httpx.Response(200, json=game_list, request=request)
+        failed_pages[str(request.url)] = _names_of_failed_page(source, request)
+        return _fail(kind, request)
+
+    _book_transport(monkeypatch, source, handler)
+
+    result = await pipeline_scrape.scrape_source_league(source, "nba")
+
+    assert result.status == "failed"
+    pages = len(failed_pages)
+    assert result.error == f"{pages}/{pages + 1} requests failed ({kind})"
+    unnamed = [
+        names
+        for names in failed_pages.values()
+        if not any(all(name in line for name in {*names, "NBA", kind}) for line in errors)
+    ]
+    assert unnamed == []
+
+
+@pytest.mark.asyncio
+async def test_mixed_failures_are_counted_by_cause_and_any_block_is_blocked(monkeypatch):
+    game_list = json.loads(
+        Path(f"tests/fixtures/{_GAME_LISTS['fd']}").read_text(encoding="utf-8")
+    )
+    pages_by_kind: dict[str, set[str]] = {"403": set(), "no reply": set()}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if _is_game_list("fd", request):
+            return httpx.Response(200, json=game_list, request=request)
+        kind = "403" if request.url.params["tab"] == "player-defense" else "no reply"
+        pages_by_kind[kind].add(str(request.url))
+        return _fail(kind, request)
+
+    _book_transport(monkeypatch, "fd", handler)
+
+    result = await pipeline_scrape.scrape_fd_league("nba")
+
+    blocked, unanswered = len(pages_by_kind["403"]), len(pages_by_kind["no reply"])
+    assert 0 < blocked < unanswered
+    failed = blocked + unanswered
+    assert (result.status, result.reason) == ("failed", "blocked")
+    assert result.error == (
+        f"{failed}/{failed + 1} requests failed (no reply x{unanswered}, 403 x{blocked})"
+    )
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("unreadable", ["EventPage", "EventDrawerContent"])
+async def test_espn_per_game_league_with_unreadable_pages_reports_failed(monkeypatch, unreadable):
+    replies = {
+        operation: json.loads(Path(f"tests/fixtures/{name}").read_text(encoding="utf-8"))
+        for operation, name in {
+            "CompetitionPageSectionLinesTabNode": "espn_lines_games.json",
+            "EventPage": "espn_event_page.json",
+            "EventSection": "espn_event_section_pitcher.json",
+        }.items()
+    }
+    unreadable_pages: set[str] = set()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        operation = request.url.params["operationName"]
+        if operation == unreadable:
+            unreadable_pages.add(str(request.url))
+            return _fail("JSONDecodeError", request)
+        return httpx.Response(200, json=replies[operation], request=request)
+
+    _use_transport(monkeypatch, handler)
+
+    result = await pipeline_scrape.scrape_espn_league("mlb")
+
+    assert unreadable_pages
+    assert result.status == "failed"
+    assert "JSONDecodeError" in result.error
+
+
+@pytest.mark.asyncio
+async def test_espn_answering_without_a_section_reports_failed(monkeypatch):
+    reply = {
+        "data": {"competitionSection": None},
+        "errors": [
+            {
+                "message": "section_not_found",
+                "locations": [{"line": 1, "column": 641}],
+                "path": ["competitionSection"],
+                "extensions": {"service": "sportsbook"},
+            }
+        ],
+    }
+    _use_transport(monkeypatch, lambda request: httpx.Response(200, json=reply, request=request))
+
+    result = await pipeline_scrape.scrape_espn_league("nba")
+
+    assert (result.status, result.reason, result.requests) == ("failed", None, 1)
+    assert "section_not_found" in result.error
 
 
 def _dk_capture_edited_to_no_events() -> dict:

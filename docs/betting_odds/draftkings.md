@@ -220,7 +220,7 @@ The slate decides each game: `NOT_STARTED` takes pregame-tab rows, `STARTED`/`IN
 
 DraftKings serves markets through Akamai on `sportsbook-nash.draftkings.com`. Blocks show up as **403 Access Denied** (HTML), not JSON rate-limit bodies. The scraper treats 403/429 as **transient** and retries with backoff while a global semaphore limits in-flight market GETs.
 
-A response hook (`BlockLedger`, shared in `block_ledger.py`) records each URL's final status, so a request still 403/429 after its retries counts as blocked. The `dk:<league>` entry in `scrape_coverage.json` carries `requests` and `blocked_requests`, and the coverage log line appends `blocked=N/M`. A scrape with no props and any block reports `failed` with `reason: "blocked"`, not `no_events`, so a blocked IP can't pass as a night with no games.
+Request and response hooks (`BlockLedger` in `block_ledger.py`, shared by all three books) record each URL's last answer: missing, 400 and up, or a page the scraper could not read (e.g. not JSON) is failed, 403/429 is also blocked, and a request served on retry is neither. The `dk:<league>` entry in `scrape_coverage.json` carries `requests` and `blocked_requests`, and the coverage log line appends `blocked=N/M`. A scrape with no props and any failed request reports `failed`, not `no_events`, with the counts by status in `error` (`1/1 requests failed (403)`) and `reason: "blocked"` when any was 403/429.
 
 ### HTTP budget (typical NBA slate, auto-discover)
 

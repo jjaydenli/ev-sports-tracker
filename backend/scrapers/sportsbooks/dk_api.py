@@ -16,7 +16,7 @@ from config.dk_subcategories import (
     build_markets_url,
     subcategory_market_labels,
 )
-from scrapers.sportsbooks.block_ledger import BLOCKED_STATUSES
+from scrapers.sportsbooks.block_ledger import BLOCKED_STATUSES, BlockLedger
 from utils.formatting import normalize_odds_string
 
 DK_SPORTSBOOK = "DraftKings"
@@ -434,7 +434,8 @@ async def _fetch_json_with_retries(
             last_status = exc.response.status_code
             body = exc.response.text[:500]
             logger.error(
-                f"draftkings api blocked request: {exc.response.status_code} — {body}"
+                f"draftkings api blocked request: {exc.response.status_code} — "
+                f"{label} — {body}"
             )
             return None
         except httpx.RequestError as exc:
@@ -442,7 +443,7 @@ async def _fetch_json_with_retries(
                 delay = DK_MARKETS_RETRY_DELAYS_SEC[attempt - 1]
                 await asyncio.sleep(delay)
                 continue
-            logger.error(f"draftkings api request failed: {exc}")
+            logger.error(f"draftkings api request failed: no reply: {exc!r} — {label}")
             return None
 
     logger.error(
@@ -594,7 +595,7 @@ def _market_tabs(
 
 async def _fetch_league_tab_rows(
     client: httpx.AsyncClient,
-    league_id: str,
+    league: str,
     market: str,
     prop_subcategory_id: str,
     flatten: Flattener,
@@ -602,8 +603,10 @@ async def _fetch_league_tab_rows(
     label = _prop_subcategory_market_label(prop_subcategory_id)
     payload = await _fetch_json_with_retries(
         client,
-        build_league_events_url(league_id, prop_subcategory_id),
-        f"{label} (league)",
+        build_league_events_url(
+            DK_LEAGUE_SLATES[league]["league_id"], prop_subcategory_id
+        ),
+        f"{league.upper()} {label}",
     )
     if not payload:
         return []
@@ -626,24 +629,20 @@ async def fetch_league_all_markets(
     *,
     stat_categories: dict[str, str],
     milestone_categories: dict[str, str],
+    ledger: BlockLedger,
 ) -> list[dict[str, Any]]:
     """Fetch each O/U and milestone tab once for the league; rows for every event DK lists."""
-    slate = DK_LEAGUE_SLATES.get(league)
-    if not slate:
+    if league not in DK_LEAGUE_SLATES:
         return []
-    results = await asyncio.gather(
-        *(
-            _fetch_league_tab_rows(client, slate["league_id"], market, sid, flatten)
+    results = await ledger.gather(
+        [
+            (
+                f"draftkings {league.upper()} {_prop_subcategory_market_label(sid)}",
+                _fetch_league_tab_rows(client, league, market, sid, flatten),
+            )
             for market, sid, flatten in _market_tabs(
                 markets, stat_categories, milestone_categories
             )
-        ),
-        return_exceptions=True,
+        ]
     )
-    props: list[dict[str, Any]] = []
-    for result in results:
-        if isinstance(result, BaseException):
-            logger.error(f"draftkings league tab fetch failed for {league}: {result}")
-            continue
-        props.extend(result)
-    return props
+    return [row for rows in results for row in rows or []]

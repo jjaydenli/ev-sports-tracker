@@ -16,9 +16,7 @@ from config.espn_markets import (
 def test_every_configured_league_has_sections_and_mapped_markets():
     mapped = set(ESPN_OU_GROUP_TO_MARKET.values()) | set(ESPN_MILESTONE_LABEL_TO_MARKET.values())
     problems = []
-    for league, slate in ESPN_LEAGUE_SLATES.items():
-        if not slate["canonical_url"]:
-            continue
+    for league in ESPN_LEAGUE_SLATES:
         if not ESPN_PROP_SECTION_SLUGS_BY_LEAGUE.get(league):
             problems.append(f"{league}: no prop section slugs")
         markets = ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE.get(league)
@@ -53,9 +51,9 @@ _PER_GAME_LEAGUES = {
 
 def test_every_league_with_markets_is_fetched_league_wide():
     problems = []
-    for league, slate in ESPN_LEAGUE_SLATES.items():
+    for league in ESPN_LEAGUE_SLATES:
         markets = ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE.get(league)
-        if not slate["canonical_url"] or not markets:
+        if not markets:
             continue
         league_wide = bool(league_drawers(league, markets))
         if league_wide and league in _PER_GAME_LEAGUES:

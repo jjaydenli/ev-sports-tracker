@@ -24,8 +24,6 @@ ESPN_PROP_SECTION_SLUGS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
         "player-combos",
         "player-defense",
     ),
-    # WNBA TBD until its own capture (decision 8).
-    "wnba": (),
 }
 
 # Literal O/U drawer groupId -> canonical market key (identity-mapped in market_maps).
@@ -129,7 +127,6 @@ ESPN_NBA_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
 ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
     "mlb": ESPN_MLB_DEFAULT_SCRAPE_MARKETS,
     "nba": ESPN_NBA_DEFAULT_SCRAPE_MARKETS,
-    "wnba": (),
 }
 
 

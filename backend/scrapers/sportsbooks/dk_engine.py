@@ -92,7 +92,7 @@ class DraftKingsEngine(BaseScraper):
             follow_redirects=True,
             timeout=15.0,
             limits=HTTPX_LIMITS,
-            event_hooks={"response": [self.block_ledger.record]},
+            event_hooks=self.block_ledger.event_hooks,
         ) as client:
             pregame_task = (
                 None
@@ -104,6 +104,7 @@ class DraftKingsEngine(BaseScraper):
                         markets_to_scrape,
                         stat_categories=scrape_categories,
                         milestone_categories=self.milestone_categories,
+                        ledger=self.block_ledger,
                     )
                 )
             )
@@ -119,6 +120,7 @@ class DraftKingsEngine(BaseScraper):
                         list(live_ou),
                         stat_categories=live_ou,
                         milestone_categories=live_milestone,
+                        ledger=self.block_ledger,
                     )
                     if live_event_ids and live_ou
                     else []

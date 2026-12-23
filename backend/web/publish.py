@@ -9,8 +9,9 @@ one line (verdict, then raw rows per source) and never a prop. When
 ``GITHUB_STEP_SUMMARY`` is set, it also appends the verdict, a failed-sources table and
 any missing markets to the run's summary.
 
-Exits 1 when the POST fails, or after a successful POST when any DFS source or book in
-the coverage failed, so the workflow run goes red and GitHub emails the owner.
+Exits 1 when the POST fails, or after a successful POST when a DFS source failed, or a
+book failed in a league where a DFS source has props, so the workflow run goes red and
+GitHub emails the owner. Every failed source is in the summary either way.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from core.pipeline_artifacts import (
     EV_OUTPUT_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     failed_sources,
+    failures_missing_from_board,
     format_coverage_summary,
     load_wrapped_board,
     utc_now_iso,
@@ -215,9 +217,9 @@ def main(
     failure = post_run(payload, api_url=api_url, token=token, transport=transport)
     coverage = payload["coverage"]
     sources = coverage.get("sources") or {}
-    failed = failed_sources(
-        sources, [*(coverage.get("dfs") or []), *(coverage.get("books") or [])]
-    )
+    dfs_sources = coverage.get("dfs") or []
+    book_sources = coverage.get("books") or []
+    failed = failed_sources(sources, [*dfs_sources, *book_sources])
     verdict = run_verdict(payload, failure=failure, failed=failed)
     parts = [verdict, format_coverage_summary(sources)]
     if dropped:
@@ -228,7 +230,11 @@ def main(
     if step_summary:
         with open(step_summary, "a", encoding="utf-8") as handle:
             handle.write(format_step_summary(verdict, sources, failed))
-    return 1 if failure is not None or failed else 0
+    if failure is not None or failures_missing_from_board(
+        sources, dfs_sources, book_sources
+    ):
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

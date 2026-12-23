@@ -382,8 +382,9 @@ _FD_FAILED_NO_REASON = {
         (_PARTIAL_DK_BLOCK, []),
         (_OFF_SEASON, []),
         (_FD_FAILED_NO_REASON, ["fd:NBA"]),
+        ({**_HEALTHY_SOURCES, **_AUTH_FAILURE}, ["betr:NBA"]),
     ],
-    ids=["partial-dk-block", "off-season", "fd-failed-no-reason"],
+    ids=["partial-dk-block", "off-season", "fd-failed-no-reason", "betr-alone-failed"],
 )
 def test_main_fails_the_run_after_posting_when_a_source_failed(
     tmp_path: Path,
@@ -456,6 +457,22 @@ _VERDICT_CASES = [
         "| source | league | error |\n| --- | --- | --- |\n"
         "| betr | WNBA | Offline user session not found |\n"
         "| dk | NBA | blocked |\n",
+    ),
+    (
+        "book-failed-where-betr-has-no-props",
+        {
+            **_HEALTHY_SOURCES,
+            "betr:MLB": {"source": "betr", "league": "MLB", "status": "no_events", "prop_count": 0},
+            "dk:MLB": {"source": "dk", "league": "MLB", "status": "failed", "prop_count": 0,
+                       "error": "1/1 requests failed (500)"},
+            "fd:MLB": {"source": "fd", "league": "MLB", "status": "ok", "prop_count": 12},
+        },
+        _THREE_ROWS,
+        [_status(200)],
+        0,
+        "### board updated: 3 rows, 1 source missing\n\n"
+        "| source | league | error |\n| --- | --- | --- |\n"
+        "| dk | MLB | 1/1 requests failed (500) |\n",
     ),
     (
         "market-missing",

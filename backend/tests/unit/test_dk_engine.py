@@ -141,8 +141,10 @@ async def test_scrape_rejects_unknown_markets(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_live_only_sends_slate_and_live_tabs_no_pregame_tabs(monkeypatch):
-    requested = _patch_league_transport(monkeypatch, _live_capture_edited_to_every_game_started())
+async def test_live_only_sends_no_pregame_tabs_beside_a_pregame_game(monkeypatch):
+    slate = _fixture("dk_league_nba_live_events.json")
+    assert "NOT_STARTED" in {event["status"] for event in slate["events"]}
+    requested = _patch_league_transport(monkeypatch, slate)
 
     props = await DraftKingsEngine(markets=["points"], live_only=True).scrape()
 

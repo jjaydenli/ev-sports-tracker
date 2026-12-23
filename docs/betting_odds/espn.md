@@ -9,8 +9,10 @@ The product is **TheScore Bet / ESPN BET**; code identifiers use **`espn`** (`es
 queries (GET)** — not the FanDuel/DK REST shape the original scaffold assumed. Scrape → parse →
 normalize → board-visible on `espn_normalized.json` /
 `unified_master_board.json`. O/U player props plus milestone rungs (`line_kind: milestone`,
-line = N − 0.5). A league with no props and a blocked request (final 403/429) reports
-`failed`/`blocked`, like DK.
+line = N − 0.5). No props and any failed request reports `failed`, not `no_events`, as for every
+book ([draftkings.md](draftkings.md) § *Scrape performance and rate limits*). So does a games
+reply with no section: an unknown Lines section id answers HTTP 200 with
+`competitionSection: null`, while a league with no games still returns its section (2026-12-23).
 
 ## Transport — GraphQL persisted queries (GET)
 
@@ -114,7 +116,7 @@ group-id → canonical: [`config/espn_markets.py`](../../backend/config/espn_mar
 | League | Slate config | Markets |
 |--------|--------------|---------|
 | **MLB** (shipped) | `ESPN_LEAGUE_SLATES["mlb"]` (canonicalUrl + Lines section id) | pitching_strikeouts, hits, total_bases, rbi, home_runs (O/U) |
-| **WNBA** (registered) | `ESPN_LEAGUE_SLATES["wnba"]` — canonicalUrl/section ids TBD after its own capture | TBD |
+| **WNBA** (not registered) | none until its canonicalUrl and section id are captured; reads `skipped`/`not_configured` | none |
 | **NBA** (shipped) | `ESPN_LEAGUE_SLATES["nba"]` | points, rebounds, assists, threes, pra, pts+reb, pts+ast, reb+ast (O/U + milestones); steals, blocks, stl+blk (milestones). Live O/U drawers vary by game |
 
 **Adding a league:** a slate entry, its markets, and its milestone `groupId`s in

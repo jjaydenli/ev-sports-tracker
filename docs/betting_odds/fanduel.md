@@ -131,6 +131,8 @@ Present on pregame event-page JSON but **ignored** by `flatten_event_page_respon
 
 ### Pipeline flow
 
+The league page goes first; no games means no further request. Requests are not retried. A failed event page is logged with its league, event and tab, and the other pages' rows are kept. No props and any failed request reports `failed`, not `no_events` (rule: [draftkings.md](draftkings.md) § *Scrape performance and rate limits*).
+
 1. **Fixture / live fetch:** `GET /api/event-page` → e.g. `fd_event_36457683_same_game_parlay.json`.
 2. **Flatten:** `flatten_event_page_response`: main + alt O/U and milestone rows → grouped props, held in memory.
 3. **EV:** `fd_normalized.json` → `resolve_multi_book_sharp_quote` — FD prices the Betr line in the same order as every sharp book ([draftkings.md](draftkings.md) § *Line alignment*) and enters the average with weight `SHARP_BOOK_WEIGHTS_FD` (default 1.0). `pipeline_runner` scrapes Betr + DK + FD in parallel; use `--skip-fd` / `--skip-dk` to reuse existing normalized boards.

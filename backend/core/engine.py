@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from functools import cache
 
 from loguru import logger
 
@@ -92,6 +93,7 @@ def _book_odds_from_resolved(
     return dk_over, dk_under, fd_over, fd_under, espn_over, espn_under
 
 
+@cache
 def normalize_player_name(name: str) -> str:
     """Return the name as compared across books, never for display.
 

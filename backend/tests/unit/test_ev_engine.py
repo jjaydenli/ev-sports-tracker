@@ -4,7 +4,6 @@ from core.engine import (
     _favored_no_vig,
     build_prop_key,
     find_ev_opportunities,
-    normalize_player_name,
 )
 from utils.math_utils import BETR_STANDARD_BREAKEVEN_ODDS, american_to_implied
 
@@ -56,12 +55,82 @@ def test_favored_no_vig_picks_higher_probability_side():
     assert prob == 0.52
 
 
-def test_build_prop_key_normalizes_player_casing():
-    lower = build_prop_key(_betr_prop("shai gilgeous-alexander", "points", 29.5))
-    mixed = build_prop_key(_betr_prop("Shai Gilgeous-Alexander", "points", 29.5))
+_LUKA_BETR = {
+    "sportsbook": "Betr",
+    "player": "Luka Dončić",
+    "market": "points",
+    "line": 33.5,
+    "prop_type": "standard",
+    "over_odds": -120,
+    "under_odds": -120,
+    "league": "NBA",
+    "event_start": "2026-12-22T03:00Z",
+}
+_LUKA_DK = {
+    "sportsbook": "DraftKings",
+    "player": "Luka Doncic",
+    "market": "points",
+    "line": 33.5,
+    "line_kind": "ou",
+    "over_odds": -109,
+    "under_odds": -117,
+    "league": "NBA",
+    "event_start": "2026-12-22T03:10:00.0000000Z",
+}
+_PORTIS_BETR = {
+    **_LUKA_BETR,
+    "player": "Bobby Portis Jr.",
+    "line": 6.5,
+    "event_start": "2026-12-22T00:30Z",
+}
+_PORTIS_FD = {
+    "sportsbook": "FanDuel",
+    "player": "Bobby Portis",
+    "market": "points",
+    "line": 6.5,
+    "line_kind": "ou",
+    "over_odds": -122,
+    "under_odds": -104,
+    "league": "NBA",
+    "event_start": "2026-12-22T00:40:00.000Z",
+}
 
-    assert lower == mixed
-    assert normalize_player_name("  Shai   Gilgeous-Alexander ") == "shai gilgeous-alexander"
+
+def _renamed(betr_name: str, dk_name: str) -> tuple[dict, dict]:
+    return {**_LUKA_BETR, "player": betr_name}, {**_LUKA_DK, "player": dk_name}
+
+
+@pytest.mark.parametrize(
+    ("betr", "book", "prefix"),
+    [
+        pytest.param(_LUKA_BETR, _LUKA_DK, "dk", id="accent"),
+        pytest.param(_PORTIS_BETR, _PORTIS_FD, "fd", id="suffix"),
+        pytest.param(*_renamed("A.J. Green", "AJ Green"), "dk", id="edited-dots"),
+        pytest.param(
+            *_renamed("De'Andre Hunter", "DeAndre Hunter"), "dk", id="edited-straight-apostrophe"
+        ),
+        pytest.param(
+            *_renamed("De’Andre Hunter", "DeAndre Hunter"), "dk", id="edited-curly-apostrophe"
+        ),
+        pytest.param(
+            *_renamed("Collin Murray-Boyles", "Collin Murray Boyles"), "dk", id="edited-hyphen"
+        ),
+        *(
+            pytest.param(
+                *_renamed(f"Bobby Portis {suffix}", "Bobby Portis"), "dk", id=f"edited-{suffix}"
+            )
+            for suffix in ("Sr.", "II", "III", "IV")
+        ),
+    ],
+)
+def test_player_spelled_differently_by_book_is_priced(betr, book, prefix):
+    books = {"dk": [], "fd": []} | {prefix: [book]}
+
+    rows = find_ev_opportunities([betr], books["dk"], fanduel_props=books["fd"])
+
+    assert [
+        (row["player"], row[f"{prefix}_over_odds"], row[f"{prefix}_under_odds"]) for row in rows
+    ] == [(betr["player"], book["over_odds"], book["under_odds"])]
 
 
 def test_build_prop_key_includes_league_when_present():

@@ -74,6 +74,7 @@ def test_list_unmatched_betr_includes_reason_and_key():
     unmatched = list_unmatched_betr_props(betr, dk)
 
     assert len(unmatched) == 1
+    assert unmatched[0]["player"] == "No Match"
     assert unmatched[0]["reason"] == "no_dk_market"
     assert unmatched[0]["dk_lines_available"] == []
     assert unmatched[0]["match_key"] == "no match|assists|5.5"

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass
 
 from loguru import logger
@@ -47,6 +49,9 @@ from utils.math_utils import (
 
 DEFAULT_SHARP_SPORTSBOOK = "DraftKings"
 
+_NAME_PUNCTUATION = str.maketrans({".": None, "'": None, "’": None, "-": " "})
+_NAME_SUFFIX = re.compile(r" (jr|sr|ii|iii|iv)$")
+
 
 @dataclass(frozen=True)
 class DFSSide:
@@ -88,8 +93,14 @@ def _book_odds_from_resolved(
 
 
 def normalize_player_name(name: str) -> str:
-    """Normalize player names for cross-book matching."""
-    return " ".join(name.strip().lower().split())
+    """Return the name as compared across books, never for display.
+
+    Ignores case, accents, dots, apostrophes, hyphens and a trailing Jr, Sr, II, III or IV.
+    """
+    decomposed = unicodedata.normalize("NFKD", name)
+    unaccented = "".join(char for char in decomposed if not unicodedata.combining(char))
+    words = unaccented.lower().translate(_NAME_PUNCTUATION).split()
+    return _NAME_SUFFIX.sub("", " ".join(words))
 
 
 def build_prop_key(prop: dict) -> str:

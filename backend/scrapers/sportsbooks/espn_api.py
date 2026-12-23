@@ -82,6 +82,7 @@ class ESPNGraphQLClient:
     client: httpx.AsyncClient
     install_id: str
     token: str
+    league: str = ""
     _refresh_lock: asyncio.Lock = field(default_factory=asyncio.Lock, init=False)
     _refreshed: bool = field(default=False, init=False)
     _stopped: bool = field(default=False, init=False)
@@ -108,13 +109,20 @@ class ESPNGraphQLClient:
             if exc.response.status_code == 401:
                 raise ESPNAuthError("theScore Bet rejected a token it just issued (401)") from exc
             logger.error(
-                f"espn {operation_name} failed: {exc.response.status_code} — "
+                f"espn {self._describe(operation_name, variables)} failed: "
+                f"{exc.response.status_code} — "
                 f"{exc.response.text[:300]}"
             )
             return None
         except httpx.RequestError as exc:
-            logger.error(f"espn {operation_name} request failed: {exc}")
+            logger.error(
+                f"espn {self._describe(operation_name, variables)} request failed: "
+                f"no reply: {exc!r}"
+            )
             return None
+
+    def _describe(self, operation_name: str, variables: dict[str, Any]) -> str:
+        return f"{self.league.upper()} {operation_name} {json.dumps(variables)}"
 
     async def _get(self, operation_name: str, variables: dict[str, Any]) -> httpx.Response:
         return await self.client.get(
@@ -160,7 +168,10 @@ class ESPNGraphQLClient:
             return
         self._stopped = True
         if status in BLOCKED_STATUSES:
-            logger.error(f"theScore Bet is blocking us ({status}): sending nothing more this run")
+            logger.error(
+                f"theScore Bet is blocking us ({status}) {self.league.upper()}: "
+                "sending nothing more this run"
+            )
 
 
 # --- fetch chain (CompetitionPage → drawer content) --------------------------
@@ -182,7 +193,7 @@ async def fetch_lines_section_id(api: ESPNGraphQLClient, league: str) -> str | N
 
 
 async def fetch_games(api: ESPNGraphQLClient, section_id: str) -> list[dict[str, Any]]:
-    """Fetch the Lines-section games list (pre-game events)."""
+    """Fetch the Lines-section games list; raises when the server answers without the section."""
     payload = await api.request(
         "CompetitionPageSectionLinesTabNode",
         {
@@ -197,6 +208,11 @@ async def fetch_games(api: ESPNGraphQLClient, section_id: str) -> list[dict[str,
     )
     if not payload:
         return []
+    if (payload.get("data") or {}).get("competitionSection") is None:
+        raise RuntimeError(
+            f"theScore Bet answered without game list {section_id}: "
+            f"{json.dumps(payload.get('errors'))[:300]}"
+        )
     return extract_games(payload)
 
 

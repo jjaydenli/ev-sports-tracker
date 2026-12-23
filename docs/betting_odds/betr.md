@@ -25,7 +25,7 @@ The parser maps `OVER`/`MORE` → over and `UNDER`/`LESS` → under. Unlisted si
 
 ## Wide fetch policy
 
-The scraper requests app-parity analytical fields on each slate pull and stores them on `betr_master_board.json` (snake_case). Normalization only interprets `allowed_options` today; other fields are reserved for later work:
+The scraper requests app-parity analytical fields on each slate pull and stores them on each raw prop (snake_case). Normalization only interprets `allowed_options` today; other fields are reserved for later work:
 
 | Raw field | Future use |
 |-----------|------------|

@@ -294,6 +294,25 @@ def failed_sources(
     )
 
 
+def failures_missing_from_board(
+    sources: dict[str, dict],
+    dfs_sources: tuple[str, ...] | list[str],
+    book_sources: tuple[str, ...] | list[str],
+) -> list[str]:
+    """The failed coverage keys that cost the board prices: every DFS failure, and a book's
+    only where a DFS source has props to price."""
+    missing: list[str] = []
+    for league, entries in _entries_by_league(sources).items():
+        dfs_has_props = any(
+            source in dfs_sources and entry.get("status") == "ok" for source, entry in entries
+        )
+        counted = [*dfs_sources, *(book_sources if dfs_has_props else ())]
+        missing += failed_sources(
+            {f"{source}:{league}": entry for source, entry in entries}, counted
+        )
+    return missing
+
+
 def unscraped_leagues(
     sources: dict[str, dict],
     dfs_sources: tuple[str, ...] | list[str],

@@ -49,11 +49,12 @@ async def fetch_league_events(
     except httpx.HTTPStatusError as exc:
         body = exc.response.text[:500]
         logger.error(
-            f"fanduel league api blocked request: {exc.response.status_code} — {body}"
+            f"fanduel {league.upper()} league api blocked request: "
+            f"{exc.response.status_code} — {body}"
         )
         return None
     except httpx.RequestError as exc:
-        logger.error(f"fanduel league api request failed: {exc}")
+        logger.error(f"fanduel {league.upper()} league api request failed: no reply: {exc!r}")
         return None
 
 
@@ -81,9 +82,11 @@ async def fetch_event_page(
     event_id: str,
     *,
     tab: str = "player-points",
+    league: str = "",
 ) -> dict[str, Any] | None:
     """Fetch FanDuel per-event markets for one tab (increment 2)."""
     url = build_event_page_url(event_id, tab=tab)
+    page = f"{league.upper()} event {event_id} tab {tab}".strip()
     try:
         response = await client.get(url, headers=FD_BASE_HEADERS, timeout=15.0)
         response.raise_for_status()
@@ -91,11 +94,12 @@ async def fetch_event_page(
     except httpx.HTTPStatusError as exc:
         body = exc.response.text[:500]
         logger.error(
-            f"fanduel event-page blocked request: {exc.response.status_code} — {body}"
+            f"fanduel event-page blocked request: {exc.response.status_code} — "
+            f"{page} — {body}"
         )
         return None
     except httpx.RequestError as exc:
-        logger.error(f"fanduel event-page request failed: {exc}")
+        logger.error(f"fanduel event-page request failed: no reply: {exc!r} — {page}")
         return None
 
 
@@ -446,7 +450,7 @@ async def fetch_and_flatten_event_page(
     is_live: bool = False,
 ) -> list[dict[str, Any]]:
     """Fetch one event-page tab and return grouped O/U master-board props."""
-    payload = await fetch_event_page(client, event_id, tab=tab)
+    payload = await fetch_event_page(client, event_id, tab=tab, league=league)
     if not payload:
         return []
     return flatten_event_page_response(

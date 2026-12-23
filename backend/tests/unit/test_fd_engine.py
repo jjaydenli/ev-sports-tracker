@@ -195,3 +195,23 @@ async def test_scrape_keeps_only_the_requested_market(monkeypatch):
     ]
     lines_in_capture = 8
     assert count_fd_line_rows(props) == lines_in_capture
+
+
+@pytest.mark.asyncio
+async def test_one_unreadable_page_is_logged_and_the_other_pages_rows_survive(monkeypatch, errors):
+    good, bad = "36262178", "36262177"
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["eventId"] == good:
+            return httpx.Response(200, json=_points_page_with_rebounds_and_assists())
+        return httpx.Response(200, text="<html>")
+
+    _serve(monkeypatch, handler)
+
+    props = await FanDuelEngine(event_ids=[bad, good], markets=["rebounds"]).scrape()
+
+    assert {prop["event_id"] for prop in props} == {good}
+    lines_in_capture = 8
+    assert count_fd_line_rows(props) == lines_in_capture
+    (line,) = errors
+    assert bad in line

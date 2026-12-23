@@ -25,11 +25,15 @@ what a night with no games looks like. An empty board logged a green success lin
 - **Coverage records why a run stopped.** An auth failure writes `scrape_coverage.json` with each
   `betr:<league>` entry `failed`, `reason: "auth"`. A scheduled run can read the reason instead of
   parsing logs.
-- **A DraftKings block is counted from final responses, not attempts.** A response hook on the
-  scrape client (`BlockLedger`) keeps the last status per URL. A request that 403s and then
-  succeeds on retry is served; one still 403/429 after the retry budget is blocked. Using the
-  client the engine already owns means no fetch function signature changes.
-- **No props plus any block is `failed`, `reason: "blocked"`.** A partial block stays `ok`, with
+- **Failures are counted from final answers, not attempts, for every book.** Request and response
+  hooks on each scrape client (`BlockLedger`) keep the last answer per URL. A request that 403s and
+  then succeeds on retry is served; one with no reply, still 400 or up, or a page that could not be
+  read, failed. One counter covers all three books, where raising in each engine would need the rule
+  three times.
+- **No props plus any failed request is `failed`, never `no_events`.** `error` gives the counts by
+  status, and `reason` is `"blocked"` when any was 403/429. The accepted cost: a quiet night with
+  one failed page also reads `failed`. theScore Bet can answer 200 without the game list, which no
+  status shows, so that raises. A partial block stays `ok`, with
   `requests` and `blocked_requests` in coverage and `blocked=N/M` on the summary line, so a drop in
   DraftKings props can be told apart from games ending.
 - **An empty board is a warning with a reason.** Either nothing reached `--min-ev`, or no Betr prop
@@ -39,15 +43,13 @@ what a night with no games looks like. An empty board logged a green success lin
   ran there failed (`unscraped_leagues`). Judged per league, so one league's empty answer never hides
   another's failure. Any other run with nothing to price writes an empty, same-run
   `ev_opportunities.json` and exits 0 (`empty`), so `./loop` keeps going on an empty slate. A run
-  with rows exits 0 whatever failed; `web.publish` turns it red when any DFS source or book
-  failed, so a failure still emails the owner. The local board's failed-sources line is looser on
-  purpose: it names any failed book in a league where Betr has props, because it tells the reader
-  which prices are missing, not whether the run failed.
+  with rows exits 0 whatever failed; `web.publish` turns it red when a DFS source
+  failed, or a book failed in a league where a DFS source has props, so a failure that costs prices
+  emails the owner. The site's failed-sources line uses the same rule. Any other failed book, such as
+  one in an off-season league, is listed in the step summary only.
 
 ## Non-goals
 
-- Block counting for FanDuel or ESPN. Neither has shown an IP block; their coverage fields stay
-  `null`.
 - Canonicalizing DraftKings team codes. EV rows take `game` from the Betr prop, so a sharp book's
   `game` string only reaches its normalized board JSON.
 
@@ -57,10 +59,11 @@ what a night with no games looks like. An empty board logged a green success lin
 |------|--------|
 | `backend/core/engine.py` | `_pick_side`, one append per prop |
 | `backend/core/pipeline_runner.py` | auth before wipe, auth-failure coverage, `blocked=N/M` in the summary, the per-league exit rule |
-| `backend/core/pipeline_artifacts.py` | `unscraped_leagues` |
+| `backend/core/pipeline_artifacts.py` | `unscraped_leagues`, `failures_missing_from_board` |
 | `backend/core/ev_pipeline.py` | `_empty_board_reason` |
-| `backend/core/pipeline_scrape.py`, `core/scrape_result.py` | `blocked` status mapping, `requests` / `blocked_requests` |
-| `backend/scrapers/block_ledger.py`, `sportsbooks/dk_api.py`, `dk_engine.py` | `BlockLedger` and its hook |
+| `backend/core/pipeline_scrape.py`, `core/scrape_result.py` | one result builder for all books, `requests` / `blocked_requests` |
+| `backend/scrapers/sportsbooks/block_ledger.py`, the three book engines | `BlockLedger` and its hooks |
+| `backend/web/publish.py` | which failures turn the run red |
 | `backend/config/team_abbrev.py` | NBA full names in Betr's NBA codes |
 
 ## Test plan
@@ -70,6 +73,8 @@ what a night with no games looks like. An empty board logged a green success lin
   else.
 - Auth: both failure paths leave the prior `ev_opportunities.json` and normalized boards in place
   and write `reason: "auth"` coverage.
+- Each book: a 403, a 500 and no reply on the game list, or on every prop page, report `failed`
+  with the served status in `error`; an empty game list reports `no_events` after one request.
 - DraftKings: a slate block and a markets-only block both report `blocked`; a partial block stays
   `ok` with counts matching the transport's own tally. Counting any URL that ever saw a 403 fails
   the retry test.

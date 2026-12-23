@@ -28,10 +28,6 @@ ESPN_LEAGUE_SLATES: dict[str, dict[str, str]] = {
         "canonical_url": "/sport/basketball/organization/united-states/competition/nba",
         "lines_section_id": "Section:2c557d0d-18c7-40e5-890f-b59fb895b66e",
     },
-    "wnba": {
-        "canonical_url": "",
-        "lines_section_id": "",
-    },
 }
 
 

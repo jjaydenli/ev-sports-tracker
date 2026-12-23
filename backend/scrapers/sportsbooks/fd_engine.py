@@ -22,6 +22,7 @@ from config.fd_markets import (
     pregame_tab_markets_for_league,
 )
 from scrapers.base_scraper import BaseScraper
+from scrapers.sportsbooks.block_ledger import BlockLedger
 from scrapers.sportsbooks.fd_api import (
     count_fd_line_rows,
     fetch_and_flatten_event_page,
@@ -107,6 +108,7 @@ class FanDuelEngine(BaseScraper):
         self._event_start_map: dict[str, str] = {}
         self._event_game_map: dict[str, str] = {}
         self._live_event_ids: set[str] = set()
+        self.block_ledger = BlockLedger()
 
     async def authenticate(self) -> str | None:
         return None
@@ -196,11 +198,13 @@ class FanDuelEngine(BaseScraper):
 
         semaphore = asyncio.Semaphore(self.concurrency)
         all_props: list[dict[str, Any]] = []
+        self.block_ledger = BlockLedger()
 
         async with httpx.AsyncClient(
             headers=FD_BASE_HEADERS,
             follow_redirects=True,
             timeout=15.0,
+            event_hooks=self.block_ledger.event_hooks,
         ) as client:
             event_ids = await self._resolve_event_ids(client)
             if not event_ids:
@@ -223,17 +227,18 @@ class FanDuelEngine(BaseScraper):
                         is_live=fetch.is_live,
                     )
 
-            results = await asyncio.gather(
-                *(fetch_tab(fetch) for fetch in fetches), return_exceptions=True
+            results = await self.block_ledger.gather(
+                [
+                    (
+                        f"fanduel {self.league.upper()} event {fetch.event_id} tab {fetch.tab}",
+                        fetch_tab(fetch),
+                    )
+                    for fetch in fetches
+                ]
             )
 
-        for fetch, result in zip(fetches, results, strict=True):
-            if isinstance(result, Exception):
-                logger.error(f"fanduel fetch failed: {result}")
-                continue
-            if not isinstance(result, list):
-                continue
-            for row in result:
+        for fetch, rows in zip(fetches, results, strict=True):
+            for row in rows or []:
                 row["league"] = self.league.upper()
                 if fetch.is_live:
                     row["is_live"] = True
@@ -255,50 +260,3 @@ class FanDuelEngine(BaseScraper):
             f"({len(live_events)} live)"
         )
         return all_props
-
-
-FD_MASTER_BOARD_PATH = "data/processed/fd_master_board.json"
-
-
-async def run_fd_scrape(
-    output_path: str = FD_MASTER_BOARD_PATH,
-    *,
-    event_ids: list[str] | None = None,
-    game_urls: list[str] | None = None,
-    markets: list[str] | None = None,
-    league: str = DEFAULT_LEAGUE,
-) -> int:
-    """Scrape FanDuel and persist the master board; return grouped prop count."""
-    engine = FanDuelEngine(
-        event_ids=event_ids,
-        game_urls=game_urls,
-        markets=markets,
-        league=league,
-    )
-    props = await engine.run(output_path)
-    if not props:
-        raise RuntimeError(
-            "fanduel scrape returned no props — check slate, tabs, or in-play filter"
-        )
-    logger.success(
-        f"fanduel scrape: saved {len(props)} props "
-        f"({count_fd_line_rows(props)} O/U lines) to {output_path}"
-    )
-    return len(props)
-
-
-async def main(
-    event_ids: list[str] | None = None,
-    game_urls: list[str] | None = None,
-    markets: list[str] | None = None,
-):
-    """Scrape FanDuel props and persist the master board."""
-    await run_fd_scrape(
-        event_ids=event_ids,
-        game_urls=game_urls,
-        markets=markets,
-    )
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

@@ -18,6 +18,8 @@ from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES, PIPELINE_LEAGUES
 from core.ev_pipeline import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
+    ESPN_NORMALIZED,
+    FD_NORMALIZED,
     load_comparison_inputs,
 )
 from core.pipeline_artifacts import (
@@ -395,6 +397,57 @@ def test_load_comparison_inputs_rejects_an_active_source_from_an_older_run(tmp_p
         load_comparison_inputs(
             tmp_path, expected_run_id="current-run", active_sources=("betr", "dk")
         )
+
+
+@pytest.mark.parametrize(
+    ("betr_players", "book_players", "expected"),
+    [
+        pytest.param(["Cameron Johnson"], ["Cam Johnson"], ["Cameron Johnson"], id="book-shorter"),
+        pytest.param(["Nic Claxton"], ["Nicolas Claxton"], ["Nic Claxton"], id="book-longer"),
+        pytest.param(
+            ["Willson Contreras"], ["William Contreras"], ["William Contreras"], id="same-start-only"
+        ),
+        pytest.param(
+            ["William Contreras", "Willson Contreras"],
+            ["Will Contreras"],
+            ["Will Contreras"],
+            id="edited-fits-two",
+        ),
+        pytest.param(
+            ["Cameron Johnson"],
+            ["Cameron Johnson", "Cam Johnson"],
+            ["Cameron Johnson", "Cam Johnson"],
+            id="edited-book-lists-both",
+        ),
+        pytest.param(["Cameron Johnson"], ["Cam Thomas"], ["Cam Thomas"], id="other-last-name"),
+        pytest.param(
+            ["Cam Johnson", "Cameron Johnson"],
+            ["Cam Johnson"],
+            ["Cam Johnson"],
+            id="edited-betr-lists-both",
+        ),
+        pytest.param(
+            ["Cameron Dončić"],
+            ["Cam Doncic Jr."],
+            ["Cameron Dončić"],
+            id="edited-accent-and-suffix",
+        ),
+    ],
+)
+def test_loaded_book_players_take_betrs_first_name_only_when_one_fits(
+    tmp_path, betr_players, book_players, expected
+):
+    boards = {BETR_NORMALIZED: betr_players} | dict.fromkeys(
+        (DK_NORMALIZED, FD_NORMALIZED, ESPN_NORMALIZED), book_players
+    )
+    for filename, players in boards.items():
+        save_wrapped_board(
+            tmp_path / filename, run_id="run", props=[{"player": player} for player in players]
+        )
+
+    _, *books = load_comparison_inputs(tmp_path)
+
+    assert [[prop["player"] for prop in props] for props in books] == [expected] * 3
 
 
 def _assert_empty_run(tmp_path) -> None:

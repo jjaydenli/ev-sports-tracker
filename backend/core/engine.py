@@ -103,6 +103,32 @@ def normalize_player_name(name: str) -> str:
     return _NAME_SUFFIX.sub("", " ".join(words))
 
 
+def _same_player(name: str, other: str) -> bool:
+    first, _, last = name.partition(" ")
+    other_first, _, other_last = other.partition(" ")
+    return last == other_last and (first.startswith(other_first) or other_first.startswith(first))
+
+
+def use_betr_names(betr_props: list[dict], book_props: list[dict]) -> None:
+    """Rename a book's players in place to Betr's spelling when one first name shortens the other.
+
+    A player both sides already list is left alone, as is one that fits several Betr players.
+    """
+    betr_names = {normalize_player_name(prop["player"]): prop["player"] for prop in betr_props}
+    book_names = {normalize_player_name(prop["player"]) for prop in book_props}
+    only_on_betr = betr_names.keys() - book_names
+
+    renames = {}
+    for book_name in book_names - betr_names.keys():
+        matches = [name for name in only_on_betr if _same_player(name, book_name)]
+        if len(matches) == 1:
+            renames[book_name] = betr_names[matches[0]]
+
+    for prop in book_props:
+        name = normalize_player_name(prop["player"])
+        prop["player"] = renames.get(name, prop["player"])
+
+
 def build_prop_key(prop: dict) -> str:
     """Build a stable lookup key for cross-book matching."""
     player = normalize_player_name(prop["player"])

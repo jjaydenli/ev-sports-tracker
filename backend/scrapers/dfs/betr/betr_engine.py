@@ -1,4 +1,3 @@
-import asyncio
 from collections.abc import Iterator
 from typing import Any
 
@@ -267,30 +266,3 @@ class BetrEngine(BaseScraper):
             f"({live_props} live props)"
         )
         return props
-
-
-BETR_MASTER_BOARD_PATH = "data/processed/betr_master_board.json"
-
-
-async def run_betr_scrape(
-    output_path: str = BETR_MASTER_BOARD_PATH,
-    *,
-    league: str | None = None,
-) -> int:
-    """Scrape Betr and persist the master board; return prop count."""
-    logger.info("Starting Betr ingestion...")
-    engine = BetrEngine(league=league)
-    props = await engine.run(output_path)
-    if not props:
-        raise RuntimeError("betr scrape returned no props — check auth and slate")
-    logger.success(f"betr scrape: saved {len(props)} props to {output_path}")
-    return len(props)
-
-
-async def main():
-    """Orchestrate the Betr data pipeline from slate fetch to disk persistence."""
-    await run_betr_scrape()
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

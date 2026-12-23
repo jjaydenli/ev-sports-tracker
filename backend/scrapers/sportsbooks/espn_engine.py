@@ -47,7 +47,6 @@ from scrapers.sportsbooks.espn_auth import (
 )
 
 DEFAULT_CONCURRENCY = 4
-DEFAULT_LEAGUE = "mlb"
 _JITTER_SECONDS = 0.25
 _MIN_GAMES_WITH_PROPS_TO_WARN = 2
 
@@ -325,43 +324,3 @@ class ESPNEngine(BaseScraper):
             f"({count_espn_line_rows(all_props)} O/U lines) from {len(games)} games"
         )
         return all_props
-
-
-ESPN_MASTER_BOARD_PATH = "data/processed/espn_master_board.json"
-
-
-async def run_espn_scrape(
-    output_path: str = ESPN_MASTER_BOARD_PATH,
-    *,
-    markets: list[str] | None = None,
-    league: str,
-    game_urls: list[str] | None = None,
-) -> int:
-    """Scrape ESPN and persist the master board; return grouped prop count."""
-    engine = ESPNEngine(markets=markets, league=league, game_urls=game_urls)
-    props = await engine.run(output_path)
-    if not props:
-        raise RuntimeError(
-            "espn scrape returned no props — check slate, auth, or section/drawer ids"
-        )
-    logger.success(
-        f"espn scrape: saved {len(props)} props "
-        f"({count_espn_line_rows(props)} O/U lines) to {output_path}"
-    )
-    return len(props)
-
-
-async def main(
-    markets: list[str] | None = None,
-    league: str = DEFAULT_LEAGUE,
-) -> None:
-    """Scrape ESPN props and persist the master board.
-
-    ``DEFAULT_LEAGUE`` is the single in-season convenience default for the direct-run
-    CLI only (decision 8); the pipeline always passes ``league`` explicitly.
-    """
-    await run_espn_scrape(markets=markets, league=league)
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

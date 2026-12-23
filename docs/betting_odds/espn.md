@@ -7,7 +7,7 @@ The product is **TheScore Bet / ESPN BET**; code identifiers use **`espn`** (`es
 
 **Validated live 2026-06-22**; token mint revalidated 2026-12-11 (app version `26.24.0`). The real API is **GraphQL persisted
 queries (GET)** — not the FanDuel/DK REST shape the original scaffold assumed. Scrape → parse →
-normalize → board-visible on `espn_master_board.json` / `espn_normalized.json` /
+normalize → board-visible on `espn_normalized.json` /
 `unified_master_board.json`. O/U player props plus milestone rungs (`line_kind: milestone`,
 line = N − 0.5). A league with no props and a blocked request (final 403/429) reports
 `failed`/`blocked`, like DK.

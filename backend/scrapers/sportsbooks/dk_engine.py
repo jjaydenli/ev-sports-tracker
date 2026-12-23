@@ -155,29 +155,3 @@ class DraftKingsEngine(BaseScraper):
             f"({len(live_event_ids)} live) x {len(markets_to_scrape)} markets"
         )
         return all_props
-
-
-DK_MASTER_BOARD_PATH = "data/processed/dk_master_board.json"
-
-
-async def run_dk_scrape(
-    output_path: str = DK_MASTER_BOARD_PATH,
-    *,
-    league: str = DEFAULT_LEAGUE,
-) -> int:
-    """Scrape DraftKings and persist the master board; return prop count."""
-    engine = DraftKingsEngine(league=league)
-    props = await engine.run(output_path)
-    if not props:
-        raise RuntimeError("draftkings scrape returned no props — check slate and subcategories")
-    logger.success(f"draftkings scrape: saved {len(props)} props to {output_path}")
-    return len(props)
-
-
-async def main():
-    """Scrape DraftKings props and persist the master board."""
-    await run_dk_scrape()
-
-
-if __name__ == "__main__":
-    asyncio.run(main())

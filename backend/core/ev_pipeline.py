@@ -15,6 +15,7 @@ from core.engine import (
     compare_betr_vs_draftkings,
     compute_match_stats,
     list_unmatched_betr_props,
+    use_betr_names,
 )
 from core.ev_display import format_ranked_plays
 from core.ev_run_diff import (
@@ -124,6 +125,8 @@ def load_comparison_inputs(
         fd_props = fd_props or fd_from_unified
         espn_props = espn_props or espn_from_unified
 
+    for book_props in (dk_props, fd_props, espn_props):
+        use_betr_names(betr_props, book_props)
     return betr_props, dk_props, fd_props, espn_props
 
 

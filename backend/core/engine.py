@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass
+from functools import cache
 
 from loguru import logger
 
@@ -47,6 +50,9 @@ from utils.math_utils import (
 
 DEFAULT_SHARP_SPORTSBOOK = "DraftKings"
 
+_NAME_PUNCTUATION = str.maketrans({".": None, "'": None, "’": None, "-": " "})
+_NAME_SUFFIX = re.compile(r" (jr|sr|ii|iii|iv)$")
+
 
 @dataclass(frozen=True)
 class DFSSide:
@@ -87,9 +93,42 @@ def _book_odds_from_resolved(
     return dk_over, dk_under, fd_over, fd_under, espn_over, espn_under
 
 
+@cache
 def normalize_player_name(name: str) -> str:
-    """Normalize player names for cross-book matching."""
-    return " ".join(name.strip().lower().split())
+    """Return the name as compared across books, never for display.
+
+    Ignores case, accents, dots, apostrophes, hyphens and a trailing Jr, Sr, II, III or IV.
+    """
+    decomposed = unicodedata.normalize("NFKD", name)
+    unaccented = "".join(char for char in decomposed if not unicodedata.combining(char))
+    words = unaccented.lower().translate(_NAME_PUNCTUATION).split()
+    return _NAME_SUFFIX.sub("", " ".join(words))
+
+
+def _same_player(name: str, other: str) -> bool:
+    first, _, last = name.partition(" ")
+    other_first, _, other_last = other.partition(" ")
+    return last == other_last and (first.startswith(other_first) or other_first.startswith(first))
+
+
+def use_betr_names(betr_props: list[dict], book_props: list[dict]) -> None:
+    """Rename a book's players in place to Betr's spelling when one first name shortens the other.
+
+    A player both sides already list is left alone, as is one that fits several Betr players.
+    """
+    betr_names = {normalize_player_name(prop["player"]): prop["player"] for prop in betr_props}
+    book_names = {normalize_player_name(prop["player"]) for prop in book_props}
+    only_on_betr = betr_names.keys() - book_names
+
+    renames = {}
+    for book_name in book_names - betr_names.keys():
+        matches = [name for name in only_on_betr if _same_player(name, book_name)]
+        if len(matches) == 1:
+            renames[book_name] = betr_names[matches[0]]
+
+    for prop in book_props:
+        name = normalize_player_name(prop["player"])
+        prop["player"] = renames.get(name, prop["player"])
 
 
 def build_prop_key(prop: dict) -> str:

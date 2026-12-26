@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { ChipRow } from "@/components/ChipRow";
+import { Warning } from "@/components/icons";
 import { InfoTip } from "@/components/InfoTip";
 import { FiltersPopup } from "@/components/FiltersPopup";
 import { isSlashShortcut } from "@/lib/keys";
@@ -40,6 +41,7 @@ import {
   oneSidedCaveat,
   pctToAmerican,
   hitHeaderTip,
+  hitWarning,
   pickLine,
   type Prices,
   rowId,
@@ -155,14 +157,15 @@ function PlayerCell({ row }: { row: BoardRow }) {
 
 function HitCell({ row }: { row: BoardRow }) {
   const hit = num(row, F.hitPct);
-  const breakeven = num(row, F.betrBreakevenPct);
-  const tip =
-    hit === null
-      ? undefined
-      : `Hit ${formatPct(hit, 2)} · breakeven ${formatPct(breakeven, 2)} · fair ${formatOdds(pctToAmerican(hit))}`;
+  const warning = hitWarning(row);
+  const fairOdds = hit === null ? undefined : `Fair odds ${formatOdds(pctToAmerican(hit))}`;
   return (
-    <span className="mstack" data-tip={tip}>
-      <span className="hit">{formatPct(hit)}</span>
+    <span className="mstack" data-tip={warning ?? fairOdds}>
+      <span className="hit">
+        {formatPct(hit)}
+        {warning && <Warning />}
+        {warning && <span className="sr">{warning}</span>}
+      </span>
       <span className="evline">{formatSignedPct(num(row, F.evPct))} EV</span>
     </span>
   );
@@ -188,7 +191,7 @@ function BookCell({ row, book }: { row: BoardRow; book: Book }) {
   const shown = bookLine(row, book);
   if (shown === null) return <span className="none">{DASH}</span>;
   return (
-    <span className="slash" data-tip={bookTip(row, book, shown)}>
+    <span className="slash" data-tip={bookTip(row, shown) ?? undefined}>
       {shown.gapLine !== null && <span className="gapline">{shown.gapLine}</span>}
       <OddsPair prices={shown.prices} side={str(row, F.side)} />
     </span>
@@ -197,7 +200,7 @@ function BookCell({ row, book }: { row: BoardRow; book: Book }) {
 
 function Detail({ row }: { row: BoardRow }) {
   const why = whySentence(row);
-  const caveat = oneSidedCaveat(row);
+  const caveat = hitWarning(row) ?? oneSidedCaveat(row);
   const side = str(row, F.side);
   const books = PRICED_BOOKS.flatMap((book) => {
     const shown = bookLine(row, book);

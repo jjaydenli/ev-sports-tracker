@@ -17,6 +17,7 @@ import {
   formatList,
   formatPacificTime,
   hitHeaderTip,
+  hitWarning,
   lineSourceWords,
   pickLine,
   refreshGaps,
@@ -118,7 +119,7 @@ describe("hitHeaderTip", () => {
   // -120 implies 120 / 220 = 54.5454...%, shown to two places.
   it("states Betr's payout and breakeven from the lowest breakeven on the board", () => {
     const rows = [{ [F.betrBreakevenPct]: 57.1 }, { [F.betrBreakevenPct]: 54.5455 }];
-    expect(hitHeaderTip(rows)).toBe("Betr pays -120 on every pick. Breakeven 54.55%.");
+    expect(hitHeaderTip(rows)).toBe("Betr pays -120 · breakeven 54.55%");
   });
 
   it("has no tip when no row carries a breakeven", () => {
@@ -172,11 +173,19 @@ describe("bookLine", () => {
 });
 
 describe("bookTip", () => {
-  it("names the missing line, then the nearest one and its prices", () => {
+  const row = { [F.line]: 20.5 };
+
+  it("says a different line is the nearest one to Betr's", () => {
     const gap = { gapLine: 21.5, prices: { over: -125, under: -106 } };
-    expect(bookTip({ [F.line]: 20.5 }, FD, gap)).toBe(
-      "FanDuel has no 20.5. Nearest line 21.5: over -125, under -106",
-    );
+    expect(bookTip(row, gap)).toBe("Nearest line to 20.5");
+  });
+
+  it("adds only the vig at Betr's line, and nothing when it is unknown", () => {
+    const impliedPctAtMinus110 = (110 / 210) * 100;
+    const vig = (2 * impliedPctAtMinus110 - 100).toFixed(1);
+    const bothSides = { gapLine: null, prices: { over: -110, under: -110 } };
+    expect(bookTip(row, bothSides)).toBe(`${vig}% vig`);
+    expect(bookTip(row, { gapLine: null, prices: { over: -290, under: null } })).toBeNull();
   });
 });
 
@@ -196,6 +205,69 @@ describe("bookChance", () => {
 
   it("stays blank on a board scraped before the field existed", () => {
     expect(bookChance({ [F.line]: 4.5 }, FD, gap)).toBe("");
+  });
+});
+
+describe("hitWarning", () => {
+  const DERRICK_WHITE = {
+    [F.line]: 7.5,
+    [F.dkOver]: -290,
+    [F.fdOver]: -102,
+    [F.fdUnder]: -130,
+    [F.espnOver]: -500,
+    [F.hitPctByBook]: { DraftKings: 69.49, FanDuel: 47.18, ESPN: 78.86 },
+  };
+  const BURRIES_TWO_PRICES_ONE_CHANCE = {
+    [F.line]: 18.5,
+    [F.hitPctByBook]: { FanDuel: 55.89 },
+    [F.ladderRungs]: {
+      FanDuel: [{ line: 19.5, over_odds: -108, under_odds: -122, nearest: true }],
+      ESPN: [{ line: 19.5, over_odds: -120, under_odds: null, nearest: true }],
+    },
+  };
+  const WATSON_ONE_BOOK = {
+    [F.line]: 21.5,
+    [F.hitPctByBook]: { DraftKings: 55.51 },
+    [F.ladderRungs]: {
+      DraftKings: [{ line: 20.5, over_odds: -125, under_odds: -105, nearest: true }],
+    },
+  };
+  const KUMINGA_LINES_DIFFER = {
+    [F.line]: 15.5,
+    [F.hitPctByBook]: { FanDuel: 57.1, ESPN: 59.11 },
+    [F.ladderRungs]: {
+      FanDuel: [{ line: 16.5, over_odds: -110, under_odds: -120, nearest: true }],
+      ESPN: [{ line: 14.5, over_odds: -250, under_odds: null, nearest: true }],
+    },
+  };
+
+  it("gives the lowest and highest chance when books disagree", () => {
+    expect(hitWarning(DERRICK_WHITE)).toBe("Sportsbooks disagree: 47% to 79%.");
+  });
+
+  it.each([
+    { high: 70.1, low: 60.1, warns: false },
+    { high: 66.4, low: 56.4, warns: false },
+    { high: 70.11, low: 60.1, warns: true },
+  ])("warns only over 10 points apart: $high and $low", ({ high, low, warns }) => {
+    const row = { ...DERRICK_WHITE, [F.hitPctByBook]: { DraftKings: high, FanDuel: low } };
+    expect(hitWarning(row) !== null).toBe(warns);
+  });
+
+  it("warns when a third of the sportsbooks or fewer show a price", () => {
+    expect(hitWarning(WATSON_ONE_BOOK)).toBe("Priced by only 1 of 3 sportsbooks.");
+  });
+
+  it("counts the prices shown, not the chances used", () => {
+    expect(hitWarning(BURRIES_TWO_PRICES_ONE_CHANCE)).toBeNull();
+  });
+
+  it("trusts different nearest lines whose chances agree at Betr's line", () => {
+    expect(hitWarning(KUMINGA_LINES_DIFFER)).toBeNull();
+  });
+
+  it("stays quiet on a board scraped before the chances existed", () => {
+    expect(hitWarning({ ...DERRICK_WHITE, [F.hitPctByBook]: undefined })).toBeNull();
   });
 });
 

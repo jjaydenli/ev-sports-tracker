@@ -37,6 +37,15 @@ export function Magnifier() {
   );
 }
 
+export function Warning() {
+  return (
+    <svg className="shaky" viewBox="0 0 12 12" {...ICON_PROPS}>
+      <path d="M6 1.4 11 10.4H1Z" />
+      <path d="M6 4.6v2.6M6 8.8v.1" />
+    </svg>
+  );
+}
+
 /** A row's check circle: a tick, a dash (`mixed`, the All row) or an × (`hide`, a hidden pick). */
 export function Tick({ mixed = false, hide = false }: { mixed?: boolean; hide?: boolean }) {
   return (

@@ -127,17 +127,18 @@ def _format_ev_pct(snapshot: dict) -> str:
     return f"{text}%" if text else ""
 
 
-def _visible_moves(entries: list[dict]) -> list[dict]:
+def _visible_moves(entries: list[dict]) -> list[tuple[dict, dict]]:
     moved = [
         entry
         for entry in entries
         if _format_ev_pct(entry["previous"]) != _format_ev_pct(entry["current"])
     ]
-    return sorted(moved, key=lambda entry: -abs(entry["ev_delta"]))
+    moved.sort(key=lambda entry: -abs(entry["ev_delta"]))
+    return [(entry["previous"], entry["current"]) for entry in moved]
 
 
 def format_run_diff_summary(diff: dict[str, Any] | None, *, previous_count: int) -> str:
-    """The ``run diff`` block: the biggest EV% moves up and down, in aligned columns."""
+    """The ``run diff`` block: the best new props and the biggest EV% moves, in aligned columns."""
     if not diff or not diff.get("has_previous"):
         return ""
 
@@ -147,11 +148,16 @@ def format_run_diff_summary(diff: dict[str, Any] | None, *, previous_count: int)
         for label, key in (("new", "new"), ("dropped", "removed"))
         if diff.get(key)
     )
+    new_by_ev = sorted(diff.get("new") or [], key=lambda row: -float(row.get("ev") or 0))
+    no_previous: dict[str, Any] = {}
+    buckets = (
+        ("new", [(no_previous, row) for row in new_by_ev]),
+        ("up", _visible_moves(diff.get("improved") or [])),
+        ("down", _visible_moves(diff.get("fell") or [])),
+    )
     rows: list[tuple[str, ...]] = []
-    for label, key in (("up", "improved"), ("down", "fell")):
-        moves = _visible_moves(diff.get(key) or [])
-        for index, entry in enumerate(moves[:_MOVES_SHOWN_PER_BUCKET]):
-            current = entry["current"]
+    for label, moves in buckets:
+        for index, (previous, current) in enumerate(moves[:_MOVES_SHOWN_PER_BUCKET]):
             rows.append(
                 (
                     label if index == 0 else "",
@@ -159,8 +165,8 @@ def format_run_diff_summary(diff: dict[str, Any] | None, *, previous_count: int)
                     format_side(current.get("side")),
                     format_market(current.get("market")),
                     format_line(current.get("line")) or "",
-                    _format_ev_pct(entry["previous"]),
-                    "→",
+                    _format_ev_pct(previous),
+                    "→" if previous else "",
                     _format_ev_pct(current),
                 )
             )

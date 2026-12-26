@@ -351,10 +351,12 @@ export function lineSourceWords(row: BoardRow): string {
   return LINE_SOURCE_WORDS[source]?.replace("{books}", books) ?? source;
 }
 
+const SIDE_WORDS: Record<string, string> = { over: "Over", under: "Under" };
+
 /** "Under 6.5": the pick's side spelled out and Betr's line. */
 export function pickLine(row: BoardRow): string {
   const side = str(row, F.side);
-  const word = side === "over" ? "Over" : side === "under" ? "Under" : "";
+  const word = side === null ? "" : (SIDE_WORDS[side] ?? side);
   return `${word} ${num(row, F.line) ?? DASH}`.trim();
 }
 

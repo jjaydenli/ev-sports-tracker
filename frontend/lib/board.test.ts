@@ -79,6 +79,10 @@ describe("pickLine", () => {
     expect(pickLine({ [F.side]: "over", [F.line]: 24.5 })).toBe("Over 24.5");
   });
 
+  it("names both sides on a coin flip", () => {
+    expect(pickLine({ [F.side]: "O/U", [F.line]: 4.5 })).toBe("O/U 4.5");
+  });
+
   it("shows only the line when the side is missing", () => {
     expect(pickLine({ [F.line]: 6.5 })).toBe("6.5");
   });

@@ -169,17 +169,17 @@ function HitCell({ row }: { row: BoardRow }) {
 }
 
 /** "+105/-135" with the picked side bold; over always first. A missing side is a muted dash. */
-function OddsPair({ prices, pickOver }: { prices: Prices; pickOver: boolean }) {
-  const side = (price: number | null, picked: boolean) => (
+function OddsPair({ prices, side }: { prices: Prices; side: string | null }) {
+  const priceText = (price: number | null, picked: boolean) => (
     <span className={picked ? (price === null ? "on none" : "on") : undefined}>
       {formatOdds(price)}
     </span>
   );
   return (
     <>
-      {side(prices.over, pickOver)}
+      {priceText(prices.over, side === "over")}
       <span className="sep">/</span>
-      {side(prices.under, !pickOver)}
+      {priceText(prices.under, side === "under")}
     </>
   );
 }
@@ -190,7 +190,7 @@ function BookCell({ row, book }: { row: BoardRow; book: Book }) {
   return (
     <span className="slash" data-tip={bookTip(row, book, shown)}>
       {shown.gapLine !== null && <span className="gapline">{shown.gapLine}</span>}
-      <OddsPair prices={shown.prices} pickOver={str(row, F.side) === "over"} />
+      <OddsPair prices={shown.prices} side={str(row, F.side)} />
     </span>
   );
 }
@@ -209,8 +209,8 @@ function Detail({ row }: { row: BoardRow }) {
         {why ? (
           <>
             <span className={why.verdict === "+EV" ? "verdict good" : "verdict"}>{why.verdict}</span>
-            Fair chance of the {side ?? "pick"} is <b>{why.fair}</b>; Betr needs <b>{why.need}</b>{" "}
-            to break even.
+            Fair chance of {side === "O/U" ? "either side" : `the ${side ?? "pick"}`} is{" "}
+            <b>{why.fair}</b>; Betr needs <b>{why.need}</b> to break even.
           </>
         ) : (
           "Not enough prices to call this one."
@@ -226,7 +226,7 @@ function Detail({ row }: { row: BoardRow }) {
                 {book.name}
               </span>
               <span className="slash">
-                <OddsPair prices={shown.prices} pickOver={side === "over"} />
+                <OddsPair prices={shown.prices} side={side} />
               </span>
               <span className="booknote">{bookNote(shown)}</span>
               <span className="bookchance">{bookChance(row, book, shown)}</span>

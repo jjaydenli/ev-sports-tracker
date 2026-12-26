@@ -42,6 +42,7 @@ import {
   hitHeaderTip,
   pickLine,
   type Prices,
+  rowId,
   str,
   type TeamNames,
   whySentence,
@@ -62,11 +63,7 @@ import {
 } from "@/lib/filters";
 import { parseQuery, type SearchEntry, searchEntry, searchHits } from "@/lib/search";
 
-/**
- * A board row with a stable id (its index on the board), so sorting cannot reuse keys, and
- * its search words, built once per board load.
- */
-type Prop = { id: number; row: BoardRow; search: SearchEntry };
+type Prop = { id: string; row: BoardRow; search: SearchEntry };
 
 type SortKey = "player" | "hit";
 
@@ -386,7 +383,7 @@ export function BoardTable({
   teamNames: TeamNames;
   emptyText?: string;
 }) {
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
@@ -409,7 +406,7 @@ export function BoardTable({
 
   const columns = useMemo(() => columnsFor(rows), [rows]);
   const props = useMemo(
-    () => rows.map((row, id): Prop => ({ id, row, search: searchEntry(row, teamNames) })),
+    () => rows.map((row): Prop => ({ id: rowId(row), row, search: searchEntry(row, teamNames) })),
     [rows, teamNames],
   );
   const query = useMemo(() => parseQuery(filters.text), [filters.text]);

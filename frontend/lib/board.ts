@@ -106,6 +106,10 @@ export function leagueOf(row: BoardRow): string {
   return (str(row, F.league) ?? "").toUpperCase();
 }
 
+export function rowId(row: BoardRow): string {
+  return JSON.stringify([leagueOf(row), row[F.player], row[F.market], row[F.line], row[F.side]]);
+}
+
 export const DASH = "–";
 
 export function formatOdds(value: number | null): string {

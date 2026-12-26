@@ -557,10 +557,12 @@ async def fetch_league_events(
 
 
 def split_markets_by_event(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """Split a league tab payload into one markets payload per DK ``eventId``."""
+    """Split a league tab payload into one payload of open markets per DK ``eventId``."""
     market_event: dict[str, str] = {}
     by_event: dict[str, dict[str, Any]] = {}
     for market in payload.get("markets") or []:
+        if market.get("isSuspended"):
+            continue
         market_id, event_id = market.get("id"), market.get("eventId")
         if not (market_id and event_id):
             continue

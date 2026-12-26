@@ -85,7 +85,7 @@ Regex: trailing `-{eventId}` — [`parse_event_id_from_url`](../../backend/confi
 
 - **Discovery:** slate `attachments.events` has no `inPlay`, but `attachments.markets[*].inPlay` is true on every market of a live event (suspended ones included). `extract_live_event_ids` = `extract_event_ids` ∩ events with any in-play market. The competition filter matters: simulated games (competition `12687908`) are in play too.
 - **Tabs differ by state.** On a live event, `same-game-parlay-` carries only game markets and the per-stat tabs are gone. Single stats move to `live-sgp`; combos stay on `player-combos`. Pregame, `live-sgp` holds game lines only. Live steals and blocks: not probed yet.
-- **Live O/U is main line only** (2 runners, no `ALT_`). Non-`OPEN` markets are skipped on live pages: suspended markets keep priced `ACTIVE` runners, but the price isn't real.
+- **Live O/U is main line only** (2 runners, no `ALT_`). Non-`OPEN` markets are skipped, live and pregame: suspended markets keep priced `ACTIVE` runners, but the price isn't real.
 - **Routing (`fd_engine`):** live events take live tabs only and their rows get `is_live`; pregame events take the pregame tabs; `live_only` skips pregame events. Explicit `event_ids` have no slate, so they stay pregame-only. A league with no registry entry (MLB) is skipped under `--live-only` (`no_live_support`).
 
 ### Market catalog

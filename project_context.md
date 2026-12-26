@@ -102,7 +102,7 @@ ev-sports-tracker/
     │   ├── pipeline_timing.py, pipeline_runner.py  # exclusive processed-dir lock
     ├── web/                            # app (board API), models, store (board_runs; FileBoardStore + last-board snapshot), publish (scrape-job poster), local_board (local-only app: disk board, page-started ./ev or ./loop, stop, shutdown)
     ├── archive/dabble/
-    ├── data/raw|processed/             # gitignored; .pipeline_run.lock for single-writer ./ev; processed/last_good_board/ (local board)
+    ├── data/raw|processed/             # gitignored; .pipeline_run.lock for single-writer ./ev; processed/last_good_board/ (local board, run diff)
     └── tests/                          # fixtures, integration, unit
 ```
 

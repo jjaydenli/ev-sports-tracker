@@ -22,6 +22,7 @@ from core.ev_pipeline import (
     FD_NORMALIZED,
     load_comparison_inputs,
 )
+from core.ev_run_diff import EV_DIFF_FILENAME
 from core.pipeline_artifacts import (
     EV_OUTPUT_FILENAME,
     LAST_GOOD_BOARD_DIRNAME,
@@ -626,6 +627,38 @@ def test_run_refresh_saves_every_completed_board_even_an_empty_one(
     assert rows == [] and second_run_id != first_run_id
     second = {name: (tmp_path / name).read_bytes() for name in names}
     assert {name: (saved / name).read_bytes() for name in names} == second
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_scraping_run_diffs_its_own_leagues_against_the_last_completed_run(
+    mock_preflight, mock_scrape, tmp_path
+):
+    players = {"betr": 2, "dk": 2}
+
+    async def scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if source not in players:
+            return _no_events(source, league)
+        return _one_ev_row_per_player(source, league, players[source])
+
+    async def failed(source: str, league: str, **_kwargs) -> ScrapeResult:
+        return ScrapeResult(source=source, league=league, status="failed", error="down")
+
+    diff_path = tmp_path / EV_DIFF_FILENAME
+    mock_scrape.side_effect = scrape
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA", "MLB"), top_n=None) == 0
+    assert not diff_path.exists()
+
+    mock_scrape.side_effect = failed
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA", "MLB"), top_n=None) == 1
+
+    players = {"betr": 3, "dk": 3}
+    mock_scrape.side_effect = scrape
+    assert run_refresh(data_dir=tmp_path, leagues=("NBA",), top_n=None) == 0
+
+    diff = json.loads(diff_path.read_text(encoding="utf-8"))
+    assert [row["player"] for row in diff["new"]] == ["Player 2"]
+    assert diff["removed"] == []
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)

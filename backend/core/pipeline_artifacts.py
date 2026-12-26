@@ -15,7 +15,7 @@ from typing import Any
 from loguru import logger
 
 from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES, PIPELINE_LEAGUES
-from core.ev_run_diff import EV_DIFF_FILENAME, EV_PREVIOUS_FILENAME
+from core.ev_run_diff import EV_DIFF_FILENAME
 
 SCRAPE_COVERAGE_FILENAME = "scrape_coverage.json"
 PIPELINE_RUN_LOCK_FILENAME = ".pipeline_run.lock"
@@ -46,7 +46,6 @@ NORMALIZED_BY_SOURCE: dict[str, str] = {
 
 EV_ARTIFACTS: tuple[str, ...] = (
     EV_OUTPUT_FILENAME,
-    EV_PREVIOUS_FILENAME,
     EV_DIFF_FILENAME,
     MATCH_REPORT_FILENAME,
     UNMATCHED_BETR_FILENAME,
@@ -155,9 +154,9 @@ def save_last_good_board(data_dir: Path) -> None:
 
     ``./ev`` calls this for every completed scrape run, empty ones too, before it
     releases the lock. The next ``./ev`` wipes both files as soon as it takes the lock,
-    and ``./loop`` starts it at once, so the copy is the only place the local board can
-    read each run's board. Each file lands whole (copy, then rename) because the local
-    board reads it mid-run.
+    and ``./loop`` starts it at once, so the copy is the only place the local board and
+    the next run's diff can read each run's board. Each file lands whole (copy, then
+    rename) because the local board reads it mid-run.
     """
     data_dir = Path(data_dir)
     saved_dir = data_dir / LAST_GOOD_BOARD_DIRNAME

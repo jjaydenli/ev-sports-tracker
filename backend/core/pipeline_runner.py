@@ -601,6 +601,7 @@ def run_refresh(
                 include_flat_lines=include_flat_lines,
                 expected_run_id=expected_run_id,
                 active_sources=active_sources,
+                diff_leagues=None if skip_scrape else league_list,
             )
         priced = (stats, scan, timer.total_elapsed())
         if skip_scrape:

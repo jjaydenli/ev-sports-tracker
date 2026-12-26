@@ -6,10 +6,8 @@ import pytest
 from core.ev_pipeline import run_ev_scan
 from core.ev_run_diff import (
     EV_DIFF_FILENAME,
-    EV_PREVIOUS_FILENAME,
     compute_run_diff,
     format_run_diff_summary,
-    rotate_ev_opportunities_file,
 )
 from core.pipeline_artifacts import load_wrapped_board
 
@@ -61,18 +59,6 @@ def test_compute_run_diff_buckets():
     assert diff["fell"][0]["id"] == "b|rebounds|5.5|under"
 
 
-def test_rotate_ev_opportunities_file(tmp_path):
-    current = tmp_path / "ev_opportunities.json"
-    current.write_text(json.dumps([{"player": "X"}]), encoding="utf-8")
-
-    rows, prior_id = rotate_ev_opportunities_file(tmp_path)
-
-    assert rows == [{"player": "X"}]
-    assert prior_id is None
-    assert not current.exists()
-    assert (tmp_path / EV_PREVIOUS_FILENAME).exists()
-
-
 def test_run_ev_scan_writes_diff_on_second_run(tmp_path):
     event_start = "2026-06-19T23:00:00.000Z"
     betr_board = [
@@ -109,12 +95,10 @@ def test_run_ev_scan_writes_diff_on_second_run(tmp_path):
     first = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert first
     assert (tmp_path / "ev_opportunities.json").exists()
-    assert not (tmp_path / EV_PREVIOUS_FILENAME).exists()
     assert not (tmp_path / EV_DIFF_FILENAME).exists()
 
     second = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert second
-    assert (tmp_path / EV_PREVIOUS_FILENAME).exists()
     assert (tmp_path / EV_DIFF_FILENAME).exists()
     _, current_opps = load_wrapped_board(tmp_path / "ev_opportunities.json")
     assert isinstance(current_opps, list)

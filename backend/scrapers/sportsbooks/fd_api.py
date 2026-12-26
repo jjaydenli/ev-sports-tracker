@@ -392,7 +392,7 @@ def flatten_event_page_response(
 
     ``is_live`` is the state the caller expects. A page whose ``inPlay`` disagrees,
     as when a game tips off between the slate and the page fetch, returns nothing.
-    On live pages, markets that aren't OPEN are skipped: a suspended price isn't real.
+    Markets that aren't OPEN are skipped: a suspended or closed price isn't real.
     """
     if event_page_in_play(payload, event_id) != is_live:
         page_state = "pregame" if is_live else "in-play"
@@ -404,7 +404,7 @@ def flatten_event_page_response(
     line_rows: list[dict[str, Any]] = []
 
     for fd_market in fd_markets.values():
-        if is_live and fd_market.get("marketStatus") != "OPEN":
+        if fd_market.get("marketStatus") != "OPEN":
             continue
         market_type = str(fd_market.get("marketType") or "")
         parsed = parse_player_ou_market_type(market_type, league=league)

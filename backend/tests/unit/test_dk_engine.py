@@ -27,6 +27,16 @@ def _fixture(name: str) -> dict:
     return json.loads(Path(f"tests/fixtures/{name}").read_text(encoding="utf-8"))
 
 
+def _open_markets_fixture(name: str) -> dict:
+    payload = _fixture(name)
+    suspended_ids = {m["id"] for m in payload["markets"] if m.get("isSuspended")}
+    return {
+        **payload,
+        "markets": [m for m in payload["markets"] if m["id"] not in suspended_ids],
+        "selections": [s for s in payload["selections"] if s["marketId"] not in suspended_ids],
+    }
+
+
 def _tab_ids(tabs: PropTabs) -> set[str]:
     return set(tabs.configured_ou.values()) | set(tabs.configured_milestone.values())
 
@@ -171,13 +181,13 @@ async def test_league_path_rows_equal_per_game_captures(monkeypatch, phase):
     expected: list[dict] = []
     for event_id in games:
         expected += flatten_markets_response(
-            _fixture(f"{per_game}_{event_id}.json"),
+            _open_markets_fixture(f"{per_game}_{event_id}.json"),
             event_id=event_id,
             market="points",
             prop_subcategory_id=tabs.ou["points"],
         )
         expected += flatten_milestone_markets_response(
-            _fixture(f"{per_game}_milestone_{event_id}.json"),
+            _open_markets_fixture(f"{per_game}_milestone_{event_id}.json"),
             event_id=event_id,
             market="points",
             prop_subcategory_id=tabs.configured_milestone["points"],

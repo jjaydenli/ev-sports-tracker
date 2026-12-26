@@ -20,7 +20,6 @@ from core.ev_display import (
     format_side,
 )
 
-EV_PREVIOUS_FILENAME = "ev_opportunities.previous.json"
 EV_DIFF_FILENAME = "ev_run_diff.json"
 
 
@@ -120,43 +119,6 @@ def compute_run_diff(
     }
 
 
-def rotate_ev_opportunities_file(
-    data_dir: Path,
-    *,
-    current_filename: str = "ev_opportunities.json",
-    previous_filename: str = EV_PREVIOUS_FILENAME,
-) -> tuple[list[dict], str | None]:
-    """
-    If current output exists, read it, rotate to previous, return prior rows.
-
-    Returns ``(previous_rows, previous_run_id)``. Empty list when no prior run.
-    """
-    current_path = data_dir / current_filename
-    if not current_path.exists():
-        return [], None
-
-    with current_path.open(encoding="utf-8") as file:
-        data = json.load(file)
-
-    if isinstance(data, list):
-        previous_rows = data
-        prior_run_id = None
-    elif isinstance(data, dict):
-        props = data.get("props")
-        previous_rows = props if isinstance(props, list) else []
-        raw_id = data.get("run_id")
-        prior_run_id = str(raw_id) if raw_id else None
-    else:
-        previous_rows = []
-        prior_run_id = None
-
-    previous_path = data_dir / previous_filename
-    if previous_path.exists():
-        previous_path.unlink()
-    current_path.rename(previous_path)
-    return previous_rows, prior_run_id
-
-
 _MOVES_SHOWN_PER_BUCKET = 5
 
 
@@ -165,17 +127,18 @@ def _format_ev_pct(snapshot: dict) -> str:
     return f"{text}%" if text else ""
 
 
-def _visible_moves(entries: list[dict]) -> list[dict]:
+def _visible_moves(entries: list[dict]) -> list[tuple[dict, dict]]:
     moved = [
         entry
         for entry in entries
         if _format_ev_pct(entry["previous"]) != _format_ev_pct(entry["current"])
     ]
-    return sorted(moved, key=lambda entry: -abs(entry["ev_delta"]))
+    moved.sort(key=lambda entry: -abs(entry["ev_delta"]))
+    return [(entry["previous"], entry["current"]) for entry in moved]
 
 
 def format_run_diff_summary(diff: dict[str, Any] | None, *, previous_count: int) -> str:
-    """The ``run diff`` block: the biggest EV% moves up and down, in aligned columns."""
+    """The ``run diff`` block: the best new props and the biggest EV% moves, in aligned columns."""
     if not diff or not diff.get("has_previous"):
         return ""
 
@@ -185,11 +148,16 @@ def format_run_diff_summary(diff: dict[str, Any] | None, *, previous_count: int)
         for label, key in (("new", "new"), ("dropped", "removed"))
         if diff.get(key)
     )
+    new_by_ev = sorted(diff.get("new") or [], key=lambda row: -float(row.get("ev") or 0))
+    no_previous: dict[str, Any] = {}
+    buckets = (
+        ("new", [(no_previous, row) for row in new_by_ev]),
+        ("up", _visible_moves(diff.get("improved") or [])),
+        ("down", _visible_moves(diff.get("fell") or [])),
+    )
     rows: list[tuple[str, ...]] = []
-    for label, key in (("up", "improved"), ("down", "fell")):
-        moves = _visible_moves(diff.get(key) or [])
-        for index, entry in enumerate(moves[:_MOVES_SHOWN_PER_BUCKET]):
-            current = entry["current"]
+    for label, moves in buckets:
+        for index, (previous, current) in enumerate(moves[:_MOVES_SHOWN_PER_BUCKET]):
             rows.append(
                 (
                     label if index == 0 else "",
@@ -197,8 +165,8 @@ def format_run_diff_summary(diff: dict[str, Any] | None, *, previous_count: int)
                     format_side(current.get("side")),
                     format_market(current.get("market")),
                     format_line(current.get("line")) or "",
-                    _format_ev_pct(entry["previous"]),
-                    "→",
+                    _format_ev_pct(previous),
+                    "→" if previous else "",
                     _format_ev_pct(current),
                 )
             )

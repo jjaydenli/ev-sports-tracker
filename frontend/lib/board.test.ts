@@ -20,6 +20,7 @@ import {
   lineSourceWords,
   pickLine,
   refreshGaps,
+  rowId,
 } from "@/lib/board";
 
 // 23:04:05 UTC on Nov 19 is 3:04:05 PM in Los Angeles (PST, UTC-8).
@@ -80,6 +81,32 @@ describe("pickLine", () => {
 
   it("shows only the line when the side is missing", () => {
     expect(pickLine({ [F.line]: 6.5 })).toBe("6.5");
+  });
+});
+
+describe("rowId", () => {
+  const prop = {
+    [F.league]: "NBA",
+    [F.player]: "Kris Dunn",
+    [F.market]: "assists",
+    [F.line]: 4.5,
+    [F.side]: "over",
+    [F.evPct]: 1.2,
+    [F.isLive]: false,
+  };
+
+  it("stays the same when a refresh moves the price or the game goes live", () => {
+    expect(rowId({ ...prop, [F.evPct]: 3.4, [F.isLive]: true })).toBe(rowId(prop));
+  });
+
+  it.each([
+    [F.league, "WNBA"],
+    [F.player, "Anthony Davis"],
+    [F.market, "blocks"],
+    [F.line, 5.5],
+    [F.side, "under"],
+  ])("differs for another %s", (key, value) => {
+    expect(rowId({ ...prop, [key]: value })).not.toBe(rowId(prop));
   });
 });
 

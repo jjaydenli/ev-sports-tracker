@@ -22,7 +22,6 @@ from core.ev_run_diff import (
     EV_DIFF_FILENAME,
     compute_run_diff,
     format_run_diff_summary,
-    rotate_ev_opportunities_file,
     write_run_diff_json,
 )
 from core.pipeline_artifacts import (
@@ -31,6 +30,7 @@ from core.pipeline_artifacts import (
     ESPN_NORMALIZED,
     EV_OUTPUT_FILENAME,
     FD_NORMALIZED,
+    LAST_GOOD_BOARD_DIRNAME,
     MATCH_REPORT_FILENAME,
     UNMATCHED_BETR_FILENAME,
     load_wrapped_board,
@@ -269,8 +269,13 @@ def run_ev_scan(
     include_flat_lines: bool = False,
     expected_run_id: str | None = None,
     active_sources: tuple[str, ...] | None = None,
+    diff_leagues: tuple[str, ...] | None = None,
 ) -> EvScan:
-    """Run the Betr vs sharp-book EV scan and optionally persist results."""
+    """Run the Betr vs sharp-book EV scan, persist it, and diff it against the previous board.
+
+    The previous board is the one on disk, or the last completed run's copy when this run
+    wiped it. ``diff_leagues`` limits the diff to those leagues' previous rows.
+    """
     data_path = Path(data_dir)
 
     if normalize_first:
@@ -300,8 +305,13 @@ def run_ev_scan(
         top_n=top_n,
         include_flat_lines=include_flat_lines,
     )
-    previous_rows, _ = rotate_ev_opportunities_file(data_path)
     output_path = data_path / EV_OUTPUT_FILENAME
+    last_completed_path = data_path / LAST_GOOD_BOARD_DIRNAME / EV_OUTPUT_FILENAME
+    previous_path = output_path if output_path.exists() else last_completed_path
+    _, previous_rows = load_wrapped_board(previous_path)
+    if diff_leagues is not None:
+        previous_rows = [row for row in previous_rows if row.get("league") in diff_leagues]
+
     save_wrapped_board(
         output_path,
         run_id=expected_run_id or "unknown",

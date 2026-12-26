@@ -43,8 +43,8 @@ time a prop crosses the `--min-ev` threshold within that run.
 5. **Table-only display.** `./ev`'s stderr is redirected to a temporary log (surfaced only on
    failure) so log noise never reaches the table view. After each run the ranked table is
    re-rendered from the persisted opportunities file via `format_ev_opportunities_table` (EV-tier
-   and stack coloring on). Rows for props not yet notified this run are highlighted (bold yellow
-   on non-Stack cells); everything else prints without highlight. Only a one-line iteration/elapsed
+   and stack coloring on). Rows for props not yet notified this run are highlighted (yellow on
+   non-Stack cells, bold for the player's best prop and dim for a weaker one); everything else prints without highlight. Only a one-line iteration/elapsed
    header is added.
 
 6. **Notify only on new matches.** Toast iff `new ∧ plus_ev ∧ (min_ev is None ∨ ev >= min_ev)`.

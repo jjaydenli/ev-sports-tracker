@@ -320,3 +320,22 @@ def test_flatten_live_page_skips_suspended_markets():
     props = _flatten_live_sgp()
     assert _line(props, "Kris Dunn", "assists", "ou"), "OPEN markets still flatten"
     assert _line(props, "Brandin Podziemski", "points", "ou") == []
+
+
+def test_flatten_pregame_page_skips_a_market_edited_to_closed():
+    payload = json.loads(
+        Path("tests/fixtures/fd_event_36457683_same_game_parlay.json").read_text(encoding="utf-8")
+    )
+    barrett_points = next(
+        market
+        for market in payload["attachments"]["markets"].values()
+        if market["marketType"] == "PLAYER_H_TOTAL_POINTS"
+    )
+    barrett_points["marketStatus"] = "CLOSED"
+
+    props = flatten_event_page_response(
+        payload, event_id="36457683", tab="same-game-parlay-", markets={"points"}, league="nba"
+    )
+
+    assert _line(props, "RJ Barrett", "points", "milestone"), "OPEN markets still flatten"
+    assert _line(props, "RJ Barrett", "points", "ou") == []

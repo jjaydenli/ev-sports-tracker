@@ -21,6 +21,7 @@ from scrapers.sportsbooks.dk_api import (
     flatten_milestone_markets_response,
     infer_canonical_market_from_dk_label,
     infer_canonical_market_from_dk_payload,
+    split_markets_by_event,
 )
 
 FIXTURE_PATH = Path("tests/fixtures/dk_markets_points_34183767.json")
@@ -32,6 +33,9 @@ NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH = Path(
 )
 MLB_LEAGUE_WITH_LIVE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_league_mlb_events_with_live.json"
+)
+NBA_LIVE_POINTS_MILESTONE_LEAGUE_FIXTURE_PATH = Path(
+    "tests/fixtures/dk_league_nba_live_points_milestone_16761.json"
 )
 EVENT_ID = "34183767"
 
@@ -126,6 +130,32 @@ def test_nba_pregame_points_milestone_capture_matches_config_and_flattens():
     assert all(p["under_odds"] is None for p in harper)
     twenty_plus = next(p for p in harper if p["milestone_threshold"] == 20)
     assert twenty_plus["over_odds"] == 143
+
+
+def test_suspended_market_gives_no_rows_and_open_markets_keep_theirs():
+    payload = json.loads(
+        NBA_LIVE_POINTS_MILESTONE_LEAGUE_FIXTURE_PATH.read_text(encoding="utf-8")
+    )
+    grant_williams_market_id = "398747120"
+    open_rungs = {
+        (selection["marketId"], selection["milestoneValue"])
+        for selection in payload["selections"]
+        if selection["marketId"] != grant_williams_market_id
+    }
+
+    rows = [
+        row
+        for event_id, event_payload in split_markets_by_event(payload).items()
+        for row in flatten_milestone_markets_response(
+            event_payload,
+            event_id=event_id,
+            market="points",
+            prop_subcategory_id="16761",
+        )
+    ]
+
+    assert "Grant Williams" not in {row["player"] for row in rows}
+    assert {(row["market_id"], row["milestone_threshold"]) for row in rows} == open_rungs
 
 
 def test_flatten_markets_response_uses_market_key_directly(points_payload):

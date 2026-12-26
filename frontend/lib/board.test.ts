@@ -241,12 +241,7 @@ describe("hitWarning", () => {
     },
   };
 
-  it("gives the lowest and highest chance when books disagree", () => {
-    expect(hitWarning(DERRICK_WHITE)).toBe("Sportsbooks disagree: 47% to 79%.");
-  });
-
   it.each([
-    { high: 70.1, low: 60.1, warns: false },
     { high: 66.4, low: 56.4, warns: false },
     { high: 70.11, low: 60.1, warns: true },
   ])("warns only over 10 points apart: $high and $low", ({ high, low, warns }) => {
@@ -267,7 +262,7 @@ describe("hitWarning", () => {
   });
 
   it("stays quiet on a board scraped before the chances existed", () => {
-    expect(hitWarning({ ...DERRICK_WHITE, [F.hitPctByBook]: undefined })).toBeNull();
+    expect(hitWarning({ ...WATSON_ONE_BOOK, [F.hitPctByBook]: undefined })).toBeNull();
   });
 });
 

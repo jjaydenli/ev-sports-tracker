@@ -198,7 +198,7 @@ function BookCell({ row, book }: { row: BoardRow; book: Book }) {
   );
 }
 
-function Detail({ row }: { row: BoardRow }) {
+export function Detail({ row }: { row: BoardRow }) {
   const why = whySentence(row);
   const caveat = hitWarning(row) ?? oneSidedCaveat(row);
   const side = str(row, F.side);

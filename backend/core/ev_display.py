@@ -109,13 +109,6 @@ _SIDE_GLYPH: dict[str, str] = {"over": "▲", "under": "▼"}
 
 @dataclass(frozen=True)
 class _Column:
-    """One EV table column. Style roles are declarative so the styler composes, never selects.
-
-    - ``credibility`` → colour-substitute Hit%/EV%/Src with mute grey on ms rows.
-    - ``ev_tier`` + ``credibility`` on EV% → grey wins over the tier ramp (mutually exclusive).
-    Stack's dim exemption lives here, not as an ``if index ==`` branch in the styler.
-    """
-
     key: str
     header: str
     width: int
@@ -142,8 +135,8 @@ _COLUMNS: tuple[_Column, ...] = (
     _Column("side", "O/U", 3),
     _Column("stat", "Stat", 7, centered=False),
     _Column("line", "Line", 4),
-    _Column("hit", "Hit%", 5, credibility=True),
-    _Column("ev", "EV%", 4, ev_tier=True, credibility=True),
+    _Column("hit", "Hit%", 5),
+    _Column("ev", "EV%", 4, ev_tier=True),
     *(_Column(book, SOURCE_LABELS[book], 11, grey_marks=True) for book in BOOK_SOURCES),
     _Column("src", "Src", 7, credibility=True),
     _Column("live", "Live", 5),
@@ -220,10 +213,6 @@ def _format_src(row: dict) -> str:
     if tier == "exact" and row.get("line_source") == "multi_book_consensus" and len(books) > 1:
         return f"exact·{len(books)}"
     return tier
-
-
-def _is_quoted_price(row: dict) -> bool:
-    return _src_tier(row) == "exact"
 
 
 def format_market(value: str | None) -> str:
@@ -428,18 +417,9 @@ def _compute_dimmed_flags(rows: list[dict]) -> list[bool]:
         by_player[row.get("player")].append(index)
 
     for indices in by_player.values():
-        if len(indices) < 2:
-            continue
-        exact_indices = [i for i in indices if _is_quoted_price(rows[i])]
-        inferred_indices = [i for i in indices if not _is_quoted_price(rows[i])]
-        champions: set[int] = set()
-        if exact_indices:
-            champions.add(_best_index_by_ev(rows, exact_indices))
-        if inferred_indices:
-            champions.add(_best_index_by_ev(rows, inferred_indices))
+        best_index = _best_index_by_ev(rows, indices)
         for i in indices:
-            if i not in champions:
-                dimmed[i] = True
+            dimmed[i] = i != best_index
     return dimmed
 
 
@@ -517,15 +497,11 @@ def _apply_cell_styles(
             continue
 
         codes: list[str] = []
-        # Intensity codes compose independently. Highlight-beats-dim is resolved in
-        # _annotate_row (dimmed cleared) so the styler never receives both; if it did,
-        # both would appear here. That is intentional: it keeps the annotate guard sensitive.
-        if style.highlight:
-            codes.append("1")
         if style.dimmed and not col.exempt_dim:
             codes.append("2")
+        elif style.highlight:
+            codes.append("1")
 
-        # Foreground: confidence-mute grey and EV tier are mutually exclusive (grey wins).
         if color_ev and style.confidence_mute and col.credibility:
             codes.append(f"38;5;{_CONFIDENCE_MUTE_GREY}")
         elif color_ev and col.ev_tier and style.ev_tier_code is not None:
@@ -553,14 +529,13 @@ def _annotate_row(
     cluster_color: int | None = None,
     dimmed: bool = False,
 ) -> RowStyle:
-    """Build RowStyle for one row. Highlight beats dim (resolved here, not in the styler)."""
-    if highlight:
-        dimmed = False
     ev_pct = row.get("ev_pct")
     ev_tier_code = (
-        _ev_tier_color_code(ev_pct) if color_ev and ev_pct is not None else None
+        _ev_tier_color_code(ev_pct)
+        if color_ev and ev_pct is not None and not dimmed
+        else None
     )
-    confidence_mute = color_ev and not _is_quoted_price(row)
+    confidence_mute = color_ev and _src_tier(row) != "exact"
     return RowStyle(
         highlight=highlight,
         dimmed=dimmed,

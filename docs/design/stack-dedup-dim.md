@@ -36,35 +36,26 @@ The EV tier colour presented those rows with exactly the same confidence as a re
    cluster grouping already relies on; no player ID exists anywhere in the pipeline to key on
    instead.
 
-3. **"Best" is selected per trust tier, not once per player.** Up to two rows stay bright: the
-   best-EV exact row and the best-EV milestone row, chosen independently, where
-   `is_exact = line_source != "milestone_exact"`. Within-tier ties break by EV, then by first
-   row.
+3. **One bright row per player: the best EV, whatever its price type.** Ties break by first row.
+   The first version kept two, the best exact row and the best milestone row, so that a weak
+   exact could not dim a stronger milestone or the reverse. Ranking by EV alone already keeps a
+   weak exact from dimming a stronger row. The accepted consequence: an estimated prop can dim a
+   player's best exact one. `Src` still shows which is which.
 
-   The rejected alternative was a single lexicographic `(is_exact, ev)` winner. Selection is
-   scoped to the rows actually on the table, and no minimum-EV gate is applied on the display
-   path, so a marginal exact can sit beside a strongly priced milestone for the same player.
-   Under tier-first ordering that weak exact would take the single bright slot on tier alone
-   and dim the stronger milestone, which is the mirror image of the problem being fixed. Giving
-   each tier its own slot kills both directions at once, with no magnitude threshold and no
-   arbitrary constant, because the split reuses the same exact-versus-milestone distinction the
-   rest of the design already rests on.
+4. **Adjusted lines are inferred, not exact.** An averaged row takes the label of its weakest
+   price, so a row with any interpolated price reads `adj`. The first version treated
+   interpolated rows as exact because they rested on a two-sided quote. Matching Betr lines
+   between book lines brought in estimates from one-sided rungs, so that no longer holds.
 
-   The accepted consequence: a mixed-tier player can show two bright rows. They read as
-   tier-labeled rather than equally confident, because a bright milestone row is necessarily
-   also grey.
+5. **The confidence mute covers Src only, and a dimmed row has no EV colour.** Src turns grey
+   on an inferred row; Hit% and EV% keep their styling. The mute originally covered all three
+   cells, when only single-book milestone rows triggered it. Once averaged and adjusted rows
+   counted as inferred, it greyed 70 of the 75 top-15 rows on five saved boards, so it hid the
+   EV colour and told rows apart no longer. Greying only rows with no two-sided price at the
+   Betr line was rejected: it still hid the colour on 32 of those 75.
 
-4. **Adjusted lines share the exact tier, by definition rather than oversight.** Interpolated
-   rows compete with real exact quotes for one bright slot and are not muted. The mute trigger
-   is specifically "no two-sided quote existed at all"; adjusted rows do have a two-sided quote,
-   interpolated across lines, which is a categorically smaller uncertainty. Muting both would
-   collapse two different data-quality signals into one grey.
-
-5. **Confidence mute is colour substitution, not a dim.** On a milestone row the three
-   credibility cells (Hit%, EV%, Src) are substituted with a flat grey. Applying the dim escape
-   or a luminance dim to EV% would collide with the tier ramp, which already encodes magnitude
-   in luminance: a dimmed bright green could read as a lower tier. Grey sits off the
-   green-to-red hue axis, so "estimated" reads as a channel distinct from "how large".
+   A dimmed row drops the EV tier colour because the ramp encodes magnitude in luminance: a
+   dimmed bright green could read as a lower tier. The whole row then reads as muted.
 
 6. **The milestone glyph is a text-presentation diamond, not the emoji.** The emoji ignored
    foreground colour on most terminals, which made the mute unrenderable on the one cell that
@@ -80,8 +71,9 @@ The EV tier colour presented those rows with exactly the same confidence as a re
 
 8. **Styling composes rather than selects.** A single annotate pass produces one `RowStyle` per
    row, replacing the parallel marker and colour lists indexed by row position. A single styling
-   pass builds every escape sequence. Highlight beating dim is resolved during annotation, so
-   the styling pass never receives both.
+   pass builds every escape sequence. Highlight and dim combine:
+   yellow means new, dim means not the player's best, so a new weaker row is dim yellow and only
+   a new best row is bold yellow.
 
 9. **Glyph grey is scoped to the glyph.** In an odds cell, only the diamond takes the mute grey;
    the odds value beside it keeps the row's own styling. Because SGR attributes accumulate,
@@ -113,8 +105,8 @@ argument, which predated the cluster pass and is superseded by the registry.
 
 ## Test plan
 
-- Guards for each layer: unconditional marker, per-player dim outside a cluster, per-tier bright
-  selection, within-tier dimming, highlight beating dim, Stack exemption from dim, a clustered
+- Guards for each layer: unconditional marker, per-player dim outside a cluster, one bright
+  row per player across price types, a new weaker row dim yellow, Stack exemption from dim, a clustered
   Stack cell keeping its swatch colour under highlight, mute firing only on milestone rows, mute
   remaining independently detectable from dim, bold plus grey never becoming bold plus tier,
   glyph substitution, and glyph grey not bleeding past the glyph.

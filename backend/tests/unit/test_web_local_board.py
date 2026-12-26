@@ -11,7 +11,9 @@ process group, are the mocked process boundaries.
 from __future__ import annotations
 
 import json
+import os
 import re
+import sys
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass, field
@@ -380,7 +382,10 @@ def test_shut_down_button_ends_the_run_then_the_servers(
     assert shutdown.calls == 1
 
 
-def test_each_run_in_the_log_opens_with_its_command_and_start_time(tmp_path: Path) -> None:
+def test_each_run_in_the_log_opens_with_its_command_and_start_time(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("PATH", str(Path(sys.executable).parent), prepend=os.pathsep)
     log_path = tmp_path / "local_run.log"
     log_path.write_text("previous run output\n")
 

@@ -6,7 +6,6 @@ from utils.math_utils import (
     american_to_implied,
     calculate_ev,
     calculate_ev_percent,
-    decimal_to_american,
     implied_prob_to_pct,
     implied_to_american,
     multiplicative_devig,
@@ -83,26 +82,6 @@ def test_implied_to_american_table_round_trip(odds: int) -> None:
 def test_implied_to_american_invalid_raises(prob: float) -> None:
     with pytest.raises(ValueError):
         implied_to_american(prob)
-
-
-# decimal_to_american — known values and fallback on bad input
-@pytest.mark.parametrize(
-    "decimal_price,expected",
-    [
-        (2.0, 100),       # even money
-        (3.0, 200),       # +200
-        (1.5, -200),      # -200
-        (1.25, -400),     # -400
-        (2.5, 150),       # +150
-    ],
-)
-def test_decimal_to_american_known_values(decimal_price: float, expected: int) -> None:
-    assert decimal_to_american(decimal_price) == expected
-
-
-def test_decimal_to_american_invalid_returns_fallback() -> None:
-    assert decimal_to_american("not-a-number") == BETR_STANDARD_BREAKEVEN_ODDS
-    assert decimal_to_american(1.0) == BETR_STANDARD_BREAKEVEN_ODDS  # ≤1.0 is invalid
 
 
 # multiplicative_devig — known-answer table

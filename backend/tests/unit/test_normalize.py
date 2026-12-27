@@ -92,11 +92,6 @@ def test_normalize_platform_unknown_raises():
         normalize_platform("unknown", [])
 
 
-def test_normalize_platform_dabble_not_in_active_pipeline():
-    with pytest.raises(ValueError, match="Unknown platform"):
-        normalize_platform("dabble", [])
-
-
 def test_normalize_all_writes_per_platform_and_unified(tmp_path):
     betr_board = [
         {
@@ -136,7 +131,6 @@ def test_normalize_all_writes_per_platform_and_unified(tmp_path):
     assert len(betr_norm) == 1
     assert (tmp_path / "dk_normalized.json").exists()
     assert (tmp_path / "unified_master_board.json").exists()
-    assert not (tmp_path / "dabble_normalized.json").exists()
 
 
 def test_normalize_all_skips_missing_platform_without_failing(tmp_path):

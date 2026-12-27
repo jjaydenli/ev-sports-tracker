@@ -6,7 +6,6 @@ Aggregate reference for fixed-payout DFS parlay breakeven odds. The EV engine us
 
 | Platform | Reference |
 |----------|-----------|
-| Dabble (archived) | [betting_odds/dabble.md](betting_odds/dabble.md) |
 | Betr | [betting_odds/betr.md](betting_odds/betr.md) |
 | DraftKings | [betting_odds/draftkings.md](betting_odds/draftkings.md) |
 | FanDuel | [betting_odds/fanduel.md](betting_odds/fanduel.md) |

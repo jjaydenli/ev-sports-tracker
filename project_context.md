@@ -4,7 +4,7 @@
 
 ## 1. Project Overview
 
-+EV sports betting engine: compares fixed-payout player props on DFS apps (primarily **Betr**) against sharp sportsbook lines (**DraftKings**, **FanDuel**, **ESPN/TheScore Bet**). Standardizes naming, calculates no-vig fair value, outputs ranked JSON opportunities. **Dabble** archived under `backend/archive/dabble/`.
++EV sports betting engine: compares fixed-payout player props on DFS apps (primarily **Betr**) against sharp sportsbook lines (**DraftKings**, **FanDuel**, **ESPN/TheScore Bet**). Standardizes naming, calculates no-vig fair value, outputs ranked JSON opportunities.
 
 ## 2. Tech Stack
 
@@ -46,10 +46,6 @@ Platform depth: [docs/betting_odds/](docs/betting_odds/). §3 is routing only �
 - **Code:** `espn_api.py`, `espn_auth.py`, `espn_engine.py`, `espn_parser.py`, `config/espn_*.py`
 - **MLB, NBA:** Pregame + live O/U + milestones (NBA: one request per market for the whole league; MLB: per game); OPEN-only guard; `_parse_odds` maps `"Even"` → `+100`.
 - **Detail:** [docs/betting_odds/espn.md](docs/betting_odds/espn.md)
-
-### Dabble (archived)
-
-`backend/archive/dabble/` · [docs/betting_odds/dabble.md](docs/betting_odds/dabble.md)
 
 ### League CLI shortcuts
 
@@ -96,12 +92,11 @@ ev-sports-tracker/
     │   └── sportsbooks/                # dk_*, fd_*, espn_* engines + apis
     ├── parsers/                        # betr, dk, fd, espn parsers + normalize.py
     ├── core/
-    │   ├── models.py, engine.py, line_adjustment.py, ladder_index.py, resolution_math.py, multi_book_resolver.py, flat_line.py
+    │   ├── engine.py, line_adjustment.py, ladder_index.py, resolution_math.py, multi_book_resolver.py, flat_line.py
     │   ├── ev_pipeline.py, ev_display.py  # ranked JSON + console table (column registry, EV% tiers, Stack/dim/ms-grey), ev_run_diff.py
     │   ├── pipeline_scrape.py, pipeline_artifacts.py, scrape_result.py
     │   ├── pipeline_timing.py, pipeline_runner.py  # exclusive processed-dir lock
     ├── web/                            # app (board API), models, store (board_runs; FileBoardStore + last-board snapshot), publish (scrape-job poster), local_board (local-only app: disk board, page-started ./ev or ./loop, stop, shutdown)
-    ├── archive/dabble/
     ├── data/raw|processed/             # gitignored; .pipeline_run.lock for single-writer ./ev; processed/last_good_board/ (local board, run diff)
     └── tests/                          # fixtures, integration, unit
 ```

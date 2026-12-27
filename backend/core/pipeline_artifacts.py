@@ -21,7 +21,7 @@ SCRAPE_COVERAGE_FILENAME = "scrape_coverage.json"
 PIPELINE_RUN_LOCK_FILENAME = ".pipeline_run.lock"
 LAST_GOOD_BOARD_DIRNAME = "last_good_board"
 
-EV_OUTPUT_FILENAME = "ev_opportunities.json"
+PRICED_BOARD_FILENAME = "priced_board.json"
 MATCH_REPORT_FILENAME = "match_report.json"
 UNMATCHED_BETR_FILENAME = "unmatched_betr.json"
 BETR_NORMALIZED = "betr_normalized.json"
@@ -45,7 +45,7 @@ NORMALIZED_BY_SOURCE: dict[str, str] = {
 }
 
 EV_ARTIFACTS: tuple[str, ...] = (
-    EV_OUTPUT_FILENAME,
+    PRICED_BOARD_FILENAME,
     EV_DIFF_FILENAME,
     MATCH_REPORT_FILENAME,
     UNMATCHED_BETR_FILENAME,
@@ -116,7 +116,7 @@ def _atomic_write_json(path: Path, payload: dict[str, Any], *, indent: int) -> N
     tmp_path = path.with_name(f".{path.name}.{os.getpid()}.tmp")
     try:
         with tmp_path.open("w", encoding="utf-8") as file:
-            json.dump(payload, file, indent=indent)
+            file.write(json.dumps(payload, indent=indent))
             file.flush()
             os.fsync(file.fileno())
         os.replace(tmp_path, path)
@@ -161,7 +161,7 @@ def save_last_good_board(data_dir: Path) -> None:
     data_dir = Path(data_dir)
     saved_dir = data_dir / LAST_GOOD_BOARD_DIRNAME
     saved_dir.mkdir(exist_ok=True)
-    for name in (SCRAPE_COVERAGE_FILENAME, EV_OUTPUT_FILENAME):
+    for name in (SCRAPE_COVERAGE_FILENAME, PRICED_BOARD_FILENAME):
         partial = saved_dir / f"{name}.partial"
         shutil.copyfile(data_dir / name, partial)
         os.replace(partial, saved_dir / name)

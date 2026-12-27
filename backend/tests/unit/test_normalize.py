@@ -92,11 +92,6 @@ def test_normalize_platform_unknown_raises():
         normalize_platform("unknown", [])
 
 
-def test_normalize_platform_dabble_not_in_active_pipeline():
-    with pytest.raises(ValueError, match="Unknown platform"):
-        normalize_platform("dabble", [])
-
-
 def test_normalize_all_writes_per_platform_and_unified(tmp_path):
     betr_board = [
         {
@@ -131,12 +126,14 @@ def test_normalize_all_writes_per_platform_and_unified(tmp_path):
 
     unified = normalize_all(tmp_path)
 
-    assert len(unified) == 2
     _, betr_norm = load_wrapped_board(tmp_path / "betr_normalized.json")
-    assert len(betr_norm) == 1
-    assert (tmp_path / "dk_normalized.json").exists()
-    assert (tmp_path / "unified_master_board.json").exists()
-    assert not (tmp_path / "dabble_normalized.json").exists()
+    _, dk_norm = load_wrapped_board(tmp_path / "dk_normalized.json")
+    _, unified_on_disk = load_wrapped_board(tmp_path / "unified_master_board.json")
+    assert [(p["sportsbook"], p["market"], p["line"]) for p in unified] == [
+        ("Betr", "points", 12.5),
+        ("DraftKings", "points", 12.5),
+    ]
+    assert betr_norm + dk_norm == unified_on_disk == unified
 
 
 def test_normalize_all_skips_missing_platform_without_failing(tmp_path):

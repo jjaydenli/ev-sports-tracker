@@ -4,7 +4,7 @@
 
 ## 1. Project Overview
 
-+EV sports betting engine: compares fixed-payout player props on DFS apps (primarily **Betr**) against sharp sportsbook lines (**DraftKings**, **FanDuel**, **ESPN/TheScore Bet**). Standardizes naming, calculates no-vig fair value, outputs ranked JSON opportunities. **Dabble** archived under `backend/archive/dabble/`.
++EV sports betting engine: compares fixed-payout player props on DFS apps (primarily **Betr**) against sharp sportsbook lines (**DraftKings**, **FanDuel**, **ESPN/TheScore Bet**). Standardizes naming, calculates no-vig fair value, outputs ranked JSON opportunities.
 
 ## 2. Tech Stack
 
@@ -46,10 +46,6 @@ Platform depth: [docs/betting_odds/](docs/betting_odds/). §3 is routing only �
 - **Code:** `espn_api.py`, `espn_auth.py`, `espn_engine.py`, `espn_parser.py`, `config/espn_*.py`
 - **MLB, NBA:** Pregame + live O/U + milestones (NBA: one request per market for the whole league; MLB: per game); OPEN-only guard; `_parse_odds` maps `"Even"` → `+100`.
 - **Detail:** [docs/betting_odds/espn.md](docs/betting_odds/espn.md)
-
-### Dabble (archived)
-
-`backend/archive/dabble/` · [docs/betting_odds/dabble.md](docs/betting_odds/dabble.md)
 
 ### League CLI shortcuts
 
@@ -96,16 +92,15 @@ ev-sports-tracker/
     │   └── sportsbooks/                # dk_*, fd_*, espn_* engines + apis
     ├── parsers/                        # betr, dk, fd, espn parsers + normalize.py
     ├── core/
-    │   ├── models.py, engine.py, line_adjustment.py, ladder_index.py, resolution_math.py, multi_book_resolver.py, flat_line.py
+    │   ├── engine.py, line_adjustment.py, ladder_index.py, resolution_math.py, multi_book_resolver.py, flat_line.py
     │   ├── ev_pipeline.py, ev_display.py  # ranked JSON + console table (column registry, EV% tiers, Stack/dim/ms-grey), ev_run_diff.py
     │   ├── pipeline_scrape.py, pipeline_artifacts.py, scrape_result.py
     │   ├── pipeline_timing.py, pipeline_runner.py  # exclusive processed-dir lock
     ├── web/                            # app (board API), models, store (board_runs; FileBoardStore + last-board snapshot), publish (scrape-job poster), local_board (local-only app: disk board, page-started ./ev or ./loop, stop, shutdown)
-    ├── archive/dabble/
     ├── data/raw|processed/             # gitignored; .pipeline_run.lock for single-writer ./ev; processed/last_good_board/ (local board, run diff)
     └── tests/                          # fixtures, integration, unit
 ```
 
-**EV data flow:** `./ev` (exclusive lock on `data/processed`) → per-league scrape (betr; dk, fd, espn; a book with no props and any failed request reads `failed`, not `no_events`) → `normalize.py` (`unified_master_board.json`) → `ev_pipeline.py` (`ev_opportunities.json`, diffs, coverage) → match-context filter → sharp resolve → consensus → ranked JSON + colored console table (`ev_display.py`); INFO shows numbered step lines, the table and one `refresh summary` block, `LOGURU_LEVEL=DEBUG` adds per-source lines. `./loop` re-runs `./ev` (no default `--min-ev`), reprints the table with new-row highlight; toasts only for new `plus_ev` rows (and `ev >=` threshold when `--min-ev` is set). Ctrl-C, Stop or a cancel ends `./ev` with `run stopped by interrupt` and exit 130 (`./loop`: `stopped on run #N`, exit 130). Live board: scheduled `./ev --top-n all --books dk,fd,espn` → `web.publish` (exit 0 + same `run_id`: `ok` with rows, `empty` without, both replace the board; anything else `failed` keeps the previous one; a failed DFS source, or a book that failed where a DFS source has props, turns the run red after posting, so GitHub emails the owner; the step summary gives the verdict and a failed-sources table; `./ev` exits 1 only with zero rows and an unscraped league) → `POST /api/runs` (a failed publish names who refused it, the API or Render before the API ran, with per-attempt seconds) → `board_runs` → `GET /api/board` → page. Local board: same page over `data/processed` via `web.local_board` (never mounted by `create_app`); Refresh/Auto-refresh spawn `./ev`/`./loop --top-n all`, each its own Stop; `./ev` copies every completed run's board, empty ones too, to `last_good_board/` before it unlocks, which the local API reads mid-run, so every Auto-refresh run reaches the page and the board survives a wipe or a failed run.
+**EV data flow:** `./ev` (exclusive lock on `data/processed`) → per-league scrape (betr; dk, fd, espn; a book with no props and any failed request reads `failed`, not `no_events`) → `normalize.py` (`unified_master_board.json`) → `ev_pipeline.py` (`priced_board.json`, diffs, coverage) → match-context filter → sharp resolve → consensus → ranked JSON + colored console table (`ev_display.py`); INFO shows numbered step lines, the table and one `refresh summary` block, `LOGURU_LEVEL=DEBUG` adds per-source lines. `./loop` re-runs `./ev` (no default `--min-ev`), reprints the table with new-row highlight; toasts only for new `plus_ev` rows (and `ev >=` threshold when `--min-ev` is set). Ctrl-C, Stop or a cancel ends `./ev` with `run stopped by interrupt` and exit 130 (`./loop`: `stopped on run #N`, exit 130). Live board: scheduled `./ev --top-n all --books dk,fd,espn` → `web.publish` (exit 0 + same `run_id`: `ok` with rows, `empty` without, both replace the board; anything else `failed` keeps the previous one; a failed DFS source, or a book that failed where a DFS source has props, turns the run red after posting, so GitHub emails the owner; the step summary gives the verdict and a failed-sources table; `./ev` exits 1 only with zero rows and an unscraped league) → `POST /api/runs` (a failed publish names who refused it, the API or Render before the API ran, with per-attempt seconds) → `board_runs` → `GET /api/board` → page. Local board: same page over `data/processed` via `web.local_board` (never mounted by `create_app`); Refresh/Auto-refresh spawn `./ev`/`./loop --top-n all`, each its own Stop; `./ev` copies every completed run's board, empty ones too, to `last_good_board/` before it unlocks, which the local API reads mid-run, so every Auto-refresh run reaches the page and the board survives a wipe or a failed run.
 
 **Console table vocabulary** (`ev_display.py`): raw `adjustment_method` never renders. `Src` collapses to a real quote (`exact`, `exact·N` = N books corroborating) or an inferred one (`ms◆` one-sided milestone, `adj` line adjusted off the ladder), unknown → `?`; an averaged row takes its weakest member's label (`adj`, then `ms◆`, then `exact·N`). `Stat` renders `MARKET_ABBREV` (betting notation, keyed on canonical markets); `O/U` renders `▲`/`▼` (`O/U` for an exact coin flip). A book cell with a grey line before its odds is that book's nearest real line, not a price at the Betr line. A column registry owns order, headers, widths and per-column style roles. `Stack` marks every row of a same-team cluster with ≥2 distinct players; a per-player dim marks non-best rows, with only the player's best EV bright, and a dimmed row drops its EV% colour. A new row is yellow, bold when it is the player's best and dim when not. Src is grey unless it reads exact; Hit% and EV% never go grey. Book identity and main-vs-alt stay in `board.json`'s `sharp_by_book`, not the terminal.

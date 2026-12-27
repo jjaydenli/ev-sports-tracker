@@ -28,10 +28,10 @@ from core.pipeline_artifacts import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
     ESPN_NORMALIZED,
-    EV_OUTPUT_FILENAME,
     FD_NORMALIZED,
     LAST_GOOD_BOARD_DIRNAME,
     MATCH_REPORT_FILENAME,
+    PRICED_BOARD_FILENAME,
     UNMATCHED_BETR_FILENAME,
     load_wrapped_board,
     save_wrapped_board,
@@ -305,8 +305,8 @@ def run_ev_scan(
         top_n=top_n,
         include_flat_lines=include_flat_lines,
     )
-    output_path = data_path / EV_OUTPUT_FILENAME
-    last_completed_path = data_path / LAST_GOOD_BOARD_DIRNAME / EV_OUTPUT_FILENAME
+    output_path = data_path / PRICED_BOARD_FILENAME
+    last_completed_path = data_path / LAST_GOOD_BOARD_DIRNAME / PRICED_BOARD_FILENAME
     previous_path = output_path if output_path.exists() else last_completed_path
     _, previous_rows = load_wrapped_board(previous_path)
     if diff_leagues is not None:

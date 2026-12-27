@@ -24,8 +24,8 @@ from core.ev_pipeline import (
 )
 from core.ev_run_diff import EV_DIFF_FILENAME
 from core.pipeline_artifacts import (
-    EV_OUTPUT_FILENAME,
     LAST_GOOD_BOARD_DIRNAME,
+    PRICED_BOARD_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     load_wrapped_board,
     save_wrapped_board,
@@ -207,7 +207,7 @@ def test_cli_flags_reach_the_board(
         main([*flags, "--data-dir", str(tmp_path)])
 
     assert exc.value.code == 0
-    _, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
+    _, rows = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
     assert len(rows) == expected_rows
     coverage = json.loads((tmp_path / SCRAPE_COVERAGE_FILENAME).read_text(encoding="utf-8"))
     assert (coverage["leagues"], coverage["books"]) == (expected_leagues, expected_books)
@@ -263,7 +263,7 @@ def test_run_refresh_skip_scrape_writes_ev(mock_preflight, tmp_path):
     assert code == 0
     mock_preflight.assert_not_called()
     assert (tmp_path / "match_report.json").exists()
-    output = tmp_path / "ev_opportunities.json"
+    output = tmp_path / PRICED_BOARD_FILENAME
     assert output.exists()
 
 
@@ -292,14 +292,14 @@ def test_run_refresh_full_scrape_all_leagues(mock_preflight, mock_scrape, tmp_pa
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
-def test_run_refresh_scrape_only(mock_preflight, mock_scrape, tmp_path):
-    mock_scrape.return_value = _ok_result("betr", "NBA", 1)
+def test_scrape_only_keeps_the_priced_board(mock_preflight, mock_scrape, tmp_path):
+    mock_scrape.side_effect = lambda source, league, **_kwargs: _ok_result(source, league, 1)
+    save_wrapped_board(tmp_path / PRICED_BOARD_FILENAME, run_id="prior-run", props=[])
 
-
-    code = run_refresh(data_dir=tmp_path, scrape_only=True, dfs=("betr",), books=())
+    code = run_refresh(data_dir=tmp_path, scrape_only=True, leagues=("NBA",))
 
     assert code == 0
-    assert not (tmp_path / "ev_opportunities.json").exists()
+    assert load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)[0] == "prior-run"
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
@@ -385,7 +385,7 @@ def test_run_refresh_fd_only_ignores_stale_dk_board(mock_preflight, mock_scrape,
     code = run_refresh(data_dir=tmp_path, books=("fd",), leagues=("MLB",))
 
     assert code == 0
-    assert (tmp_path / "ev_opportunities.json").exists()
+    assert (tmp_path / PRICED_BOARD_FILENAME).exists()
     _, stale_dk = load_wrapped_board(tmp_path / DK_NORMALIZED)
     assert len(stale_dk) == 1
 
@@ -454,9 +454,9 @@ def test_loaded_book_players_take_betrs_first_name_only_when_one_fits(
 def _assert_empty_run(tmp_path) -> None:
 
     coverage = json.loads((tmp_path / SCRAPE_COVERAGE_FILENAME).read_text(encoding="utf-8"))
-    board_run_id, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
+    board_run_id, rows = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
     assert (board_run_id, rows) == (coverage["run_id"], [])
-    saved_run_id, _ = load_wrapped_board(tmp_path / LAST_GOOD_BOARD_DIRNAME / EV_OUTPUT_FILENAME)
+    saved_run_id, _ = load_wrapped_board(tmp_path / LAST_GOOD_BOARD_DIRNAME / PRICED_BOARD_FILENAME)
     assert saved_run_id == coverage["run_id"]
     assert build_run_payload(tmp_path, exit_code=0)["outcome"] == "empty"
 
@@ -498,10 +498,10 @@ def test_run_refresh_fails_when_every_book_that_ran_failed(mock_preflight, mock_
         return ScrapeResult(source=source, league=league, status="failed", error="blocked")
 
     mock_scrape.side_effect = fake_scrape
-
+    save_wrapped_board(tmp_path / PRICED_BOARD_FILENAME, run_id="prior-run", props=[])
 
     assert run_refresh(data_dir=tmp_path, leagues=("NBA",)) == 1
-    assert not (tmp_path / EV_OUTPUT_FILENAME).exists()
+    assert not (tmp_path / PRICED_BOARD_FILENAME).exists()
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
@@ -572,7 +572,7 @@ def test_run_refresh_betr_auth_failure_keeps_prior_board(
 ):
     """Dead Betr auth must not wipe the last good board, and must record why it stopped."""
     _write_wrapped_normalized(tmp_path, betr_count=1, dk_count=1, run_id="prior-run")
-    save_wrapped_board(tmp_path / "ev_opportunities.json", run_id="prior-run", props=[])
+    save_wrapped_board(tmp_path / PRICED_BOARD_FILENAME, run_id="prior-run", props=[])
 
 
     with patch(
@@ -582,7 +582,7 @@ def test_run_refresh_betr_auth_failure_keeps_prior_board(
 
     assert code == 1
     mock_scrape.assert_not_awaited()
-    assert load_wrapped_board(tmp_path / "ev_opportunities.json")[0] == "prior-run"
+    assert load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)[0] == "prior-run"
     assert load_wrapped_board(tmp_path / BETR_NORMALIZED)[0] == "prior-run"
     coverage = json.loads((tmp_path / "scrape_coverage.json").read_text(encoding="utf-8"))
     assert coverage["ev"] == {"eligible": False, "previous_run_id": "prior-run"}
@@ -606,14 +606,14 @@ def test_run_refresh_saves_every_completed_board_even_an_empty_one(
 ):
 
     saved = tmp_path / LAST_GOOD_BOARD_DIRNAME
-    names = (SCRAPE_COVERAGE_FILENAME, EV_OUTPUT_FILENAME)
+    names = (SCRAPE_COVERAGE_FILENAME, PRICED_BOARD_FILENAME)
 
     async def matched(source: str, league: str, **kwargs) -> ScrapeResult:
         return _matched_nba(source, league, **kwargs)
 
     mock_scrape.side_effect = matched
     assert run_refresh(data_dir=tmp_path, top_n=None) == 0
-    first_run_id, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
+    first_run_id, rows = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
     assert len(rows) == 1
     first = {name: (tmp_path / name).read_bytes() for name in names}
     assert {name: (saved / name).read_bytes() for name in names} == first
@@ -623,7 +623,7 @@ def test_run_refresh_saves_every_completed_board_even_an_empty_one(
 
     mock_scrape.side_effect = unmatched
     assert run_refresh(data_dir=tmp_path, top_n=None) == 0
-    second_run_id, rows = load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
+    second_run_id, rows = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
     assert rows == [] and second_run_id != first_run_id
     second = {name: (tmp_path / name).read_bytes() for name in names}
     assert {name: (saved / name).read_bytes() for name in names} == second

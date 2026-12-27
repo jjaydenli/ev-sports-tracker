@@ -3,19 +3,6 @@
 BETR_STANDARD_BREAKEVEN_ODDS = -120
 
 
-def decimal_to_american(decimal_price: float) -> int:
-    """Convert decimal payout to American odds."""
-    try:
-        decimal_price = float(decimal_price)
-        if decimal_price >= 2.0:
-            return round((decimal_price - 1) * 100)
-        if decimal_price > 1.0:
-            return round(-100 / (decimal_price - 1))
-    except (ValueError, TypeError):
-        pass
-    return BETR_STANDARD_BREAKEVEN_ODDS
-
-
 def american_to_implied(odds: int) -> float:
     """Convert American odds to implied probability."""
     if odds < 0:

@@ -25,8 +25,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.pipeline_artifacts import (
-    EV_OUTPUT_FILENAME,
     LAST_GOOD_BOARD_DIRNAME,
+    PRICED_BOARD_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     pipeline_run_lock,
     save_last_good_board,
@@ -182,25 +182,26 @@ def test_last_good_board_survives_a_failed_run(
     assert body["latest_run"]["outcome"] == "failed"
 
 
-def test_mid_run_serves_the_last_board_and_run_from_memory(
+def test_mid_run_still_shows_the_failed_run_before_it(
     tmp_path: Path, board_client: TestClient, s1_ev_rows: list[dict]
 ) -> None:
     _write_ok_run(tmp_path, "run-1", s1_ev_rows)
+    _write_coverage(tmp_path, "run-2", _AUTH_FAILURE)
     board_client.get("/api/board")
-    (tmp_path / EV_OUTPUT_FILENAME).unlink()
-    (tmp_path / SCRAPE_COVERAGE_FILENAME).unlink()
     with pipeline_run_lock(tmp_path):
+        _wipe(tmp_path)
+        _write_coverage(tmp_path, "run-3", _HEALTHY_SOURCES)
         body = board_client.get("/api/board").json()
         assert _running(board_client) is True
     assert body["board"]["run_id"] == "run-1"
     assert body["board"]["props"] == s1_ev_rows
-    assert body["latest_run"]["run_id"] == "run-1"
-    assert body["latest_run"]["outcome"] == "ok"
+    assert body["latest_run"]["run_id"] == "run-2"
+    assert body["latest_run"]["outcome"] == "failed"
 
 
 def _wipe(data_dir: Path) -> None:
     """What ``./ev`` does before it scrapes, so a run stopped mid-scrape leaves this."""
-    (data_dir / EV_OUTPUT_FILENAME).unlink()
+    (data_dir / PRICED_BOARD_FILENAME).unlink()
     (data_dir / SCRAPE_COVERAGE_FILENAME).unlink()
 
 

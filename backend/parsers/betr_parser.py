@@ -49,11 +49,6 @@ def _resolve_betr_market(raw_prop: dict) -> str:
 
 
 def _parse_allowed_sides(allowed_options: list[dict]) -> tuple[bool, bool]:
-    """
-    Return (over_allowed, under_allowed) from Betr allowedOptions outcomes.
-
-    Betr uses MORE/LESS in addition to OVER/UNDER (same semantics as Dabble).
-    """
     over_allowed = False
     under_allowed = False
 

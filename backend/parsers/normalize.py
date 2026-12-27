@@ -15,7 +15,6 @@ from parsers.dk_parser import parse_dk_props
 from parsers.espn_parser import parse_espn_props
 from parsers.fd_parser import parse_fd_props
 
-# Active platforms included in normalize_all(). Dabble is archived under archive/dabble/.
 PLATFORM_CONFIG = {
     "betr": ("betr_master_board.json", "betr_normalized.json", parse_betr_props),
     "draftkings": ("dk_master_board.json", "dk_normalized.json", parse_dk_props),
@@ -68,7 +67,7 @@ def save_props(props: list[dict], output_path: str | Path) -> None:
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as file:
-        json.dump(props, file, indent=4)
+        file.write(json.dumps(props, indent=4))
 
 
 def load_and_normalize(

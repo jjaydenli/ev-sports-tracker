@@ -34,7 +34,7 @@ for p in "${changed[@]}"; do
     project_context.md) ctx=1 ;;
     README.md) readme=1 ;;
   esac
-  if [[ "$p" =~ ^backend/(scrapers|parsers|core|config|archive)/ \
+  if [[ "$p" =~ ^backend/(scrapers|parsers|core|config)/ \
      || "$p" =~ ^docs/betting_odds/ ]]; then
     arch=1
     case "$p" in

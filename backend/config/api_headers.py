@@ -4,21 +4,6 @@ import os
 
 from config.espn_queries import ESPN_APP_VERSION
 
-DABBLE_AUTH_URL = "https://api.dabble.com/sign-in"
-DABBLE_SCHEDULE_URL = (
-    "https://api.dabble.com/search/dfs/competitions/"
-    "2acf8935-8d89-455b-bb4b-dbfba9c4ae3b/props?marketGroupName=Points"
-)
-DABBLE_FIXTURE_DETAIL_URL = (
-    "https://api.dabble.com/frontend-api/sport-fixtures/details/{game_id}?filter=dfs-enabled"
-)
-
-DABBLE_BASE_HEADERS = {
-    "User-Agent": "Dabble/1000041401 CFNetwork/3860.400.51 Darwin/25.3.0",
-    "Content-Type": "application/json",
-    "Accept": "application/json",
-}
-
 CHROME_MAJOR = 159
 
 _GREASE_BRAND_CHARS = (" ", "(", ":", "-", ".", "/", ")", ";", "=", "?", "_")

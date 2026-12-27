@@ -12,24 +12,6 @@ convention and are not actually ambiguous (``hits`` / ``hits_allowed``,
 wording is already self-disambiguating and a rename would just be churn.
 """
 
-DABBLE_MARKET_MAP = {
-    "points": "points",
-    "assists": "assists",
-    "rebounds": "rebounds",
-    "steals": "steals",
-    "blocks": "blocks",
-    "turnovers": "turnovers",
-    "assists_points_rebounds": "pra",
-    "assists_points": "pts+ast",
-    "points_rebounds": "pts+reb",
-    "assists_rebounds": "reb+ast",
-    "blocks_steals": "stl+blk",
-    "three_made": "threes",
-    "double-double": "double-double",
-    "triple-double": "triple-double",
-    "fg-attempted": "fg_attempted",
-}
-
 BETR_MARKET_MAP = {
     # display labels
     "points": "points",
@@ -146,7 +128,6 @@ DK_MARKET_MAP = {
 }
 
 PLATFORM_MARKET_MAPPINGS = {
-    "dabble": DABBLE_MARKET_MAP,
     "betr": BETR_MARKET_MAP,
     "draftkings": DK_MARKET_MAP,
     "fanduel": {

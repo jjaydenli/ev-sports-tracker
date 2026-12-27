@@ -254,7 +254,7 @@ min_ev_raw    = os.environ.get('MIN_EV_VALUE', '')
 min_ev        = float(min_ev_raw) if min_ev_raw else None
 
 try:
-    with open('data/processed/ev_opportunities.json') as f:
+    with open('data/processed/priced_board.json') as f:
         data = json.load(f)
     props = data.get('props', [])
 except (FileNotFoundError, json.JSONDecodeError):

@@ -16,7 +16,7 @@ import httpx
 import pytest
 
 from core.pipeline_artifacts import (
-    EV_OUTPUT_FILENAME,
+    PRICED_BOARD_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     save_wrapped_board,
     write_scrape_coverage,
@@ -68,7 +68,7 @@ def _write_coverage(data_dir: Path, run_id: str, sources: dict[str, dict]) -> No
 
 
 def _write_board(data_dir: Path, run_id: str, rows: list[dict]) -> None:
-    save_wrapped_board(data_dir / EV_OUTPUT_FILENAME, run_id=run_id, props=rows)
+    save_wrapped_board(data_dir / PRICED_BOARD_FILENAME, run_id=run_id, props=rows)
 
 
 # (id, exit_code, coverage (run_id, sources) or None, board (run_id, has_rows) or None,

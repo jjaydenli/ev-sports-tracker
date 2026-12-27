@@ -35,7 +35,7 @@ time a prop crosses the `--min-ev` threshold within that run.
    filter (negative values include near-breakeven rows per the min-ev ADR).
 
 4. **`--min-ev` pass-through.** When set, forwarded to `./ev`, which filters
-   `ev_opportunities.json` to rows with `ev >=` threshold. When omitted, the file is unfiltered
+   `priced_board.json` to rows with `ev >=` threshold. When omitted, the file is unfiltered
    (still `--top-n`-capped). `./loop` applies its own toast eligibility on top: `plus_ev`
    (`ev > 0`) and, when `--min-ev` was passed, `ev >=` that threshold — the JSON is not assumed
    pre-filtered by a default.
@@ -89,7 +89,7 @@ time a prop crosses the `--min-ev` threshold within that run.
 
 - **`loop`** (new, repo root, executable) — the whole feature.
 - Reuses read-only: `ev` (bootstrap pattern), `core/ev_display.format_ev_table_header` /
-  `format_ev_opportunity_row`, and the persisted `data/processed/ev_opportunities.json` schema
+  `format_ev_opportunity_row`, and the persisted `data/processed/priced_board.json` schema
   (`{run_id, generated_at, props[]}`; each prop has `player, league, market, line, side, ev,
   ev_pct`).
 - Reuses pass-through: the pipeline runner's `--min-ev` and league flags.

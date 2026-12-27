@@ -25,8 +25,8 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core.pipeline_artifacts import (
-    EV_OUTPUT_FILENAME,
     LAST_GOOD_BOARD_DIRNAME,
+    PRICED_BOARD_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     pipeline_run_lock,
     save_last_good_board,
@@ -187,7 +187,7 @@ def test_mid_run_serves_the_last_board_and_run_from_memory(
 ) -> None:
     _write_ok_run(tmp_path, "run-1", s1_ev_rows)
     board_client.get("/api/board")
-    (tmp_path / EV_OUTPUT_FILENAME).unlink()
+    (tmp_path / PRICED_BOARD_FILENAME).unlink()
     (tmp_path / SCRAPE_COVERAGE_FILENAME).unlink()
     with pipeline_run_lock(tmp_path):
         body = board_client.get("/api/board").json()
@@ -200,7 +200,7 @@ def test_mid_run_serves_the_last_board_and_run_from_memory(
 
 def _wipe(data_dir: Path) -> None:
     """What ``./ev`` does before it scrapes, so a run stopped mid-scrape leaves this."""
-    (data_dir / EV_OUTPUT_FILENAME).unlink()
+    (data_dir / PRICED_BOARD_FILENAME).unlink()
     (data_dir / SCRAPE_COVERAGE_FILENAME).unlink()
 
 

@@ -42,7 +42,7 @@ what a night with no games looks like. An empty board logged a green success lin
   unscraped when a DFS source failed in it, or a DFS source has props there and every book that
   ran there failed (`unscraped_leagues`). Judged per league, so one league's empty answer never hides
   another's failure. Any other run with nothing to price writes an empty, same-run
-  `ev_opportunities.json` and exits 0 (`empty`), so `./loop` keeps going on an empty slate. A run
+  `priced_board.json` and exits 0 (`empty`), so `./loop` keeps going on an empty slate. A run
   with rows exits 0 whatever failed; `web.publish` turns it red when a DFS source
   failed, or a book failed in a league where a DFS source has props, so a failure that costs prices
   emails the owner. The site's failed-sources line uses the same rule. Any other failed book, such as
@@ -71,7 +71,7 @@ what a night with no games looks like. An empty board logged a green success lin
 - Side pick: hand-computed EV for -140/+120 (+0.0166, both orientations) and -115/-105 (-0.0346);
   -115/-115 gives one `O/U` row at 50.0%. Golden snapshots lose five losing-leg rows and nothing
   else.
-- Auth: both failure paths leave the prior `ev_opportunities.json` and normalized boards in place
+- Auth: both failure paths leave the prior `priced_board.json` and normalized boards in place
   and write `reason: "auth"` coverage.
 - Each book: a 403, a 500 and no reply on the game list, or on every prop page, report `failed`
   with the served status in `error`; an empty game list reports `no_events` after one request.

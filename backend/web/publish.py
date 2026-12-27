@@ -27,7 +27,7 @@ from typing import Any
 import httpx
 
 from core.pipeline_artifacts import (
-    EV_OUTPUT_FILENAME,
+    PRICED_BOARD_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     failed_sources,
     failures_missing_from_board,
@@ -70,7 +70,7 @@ def build_run_payload(data_dir: Path, exit_code: int) -> dict[str, Any]:
 
     coverage = json.loads(coverage_path.read_text(encoding="utf-8"))
     run_id = str(coverage["run_id"])
-    board_run_id, props = load_wrapped_board(data_dir / EV_OUTPUT_FILENAME)
+    board_run_id, props = load_wrapped_board(data_dir / PRICED_BOARD_FILENAME)
     clean_run = exit_code == 0 and board_run_id == run_id
 
     board = None

@@ -96,7 +96,7 @@ minute-level keys.
 ## Behavior
 
 - No new CLI flags
-- `ev_opportunities.json` may gain optional `sharp_event_start` on rows (can stay on
+- `priced_board.json` may gain optional `sharp_event_start` on rows (can stay on
   `ResolvedSharpQuote` only for debug in v1)
 - Unmatched Betr props for "wrong date" sharp lines drop silently — same as prior debug-drop
   behavior, but earlier in the pipeline

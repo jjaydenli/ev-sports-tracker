@@ -40,7 +40,7 @@ from core.ev_run_diff import build_opportunity_row_id, format_run_diff_summary
 from core.pipeline_artifacts import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
-    EV_OUTPUT_FILENAME,
+    PRICED_BOARD_FILENAME,
     SCRAPE_COVERAGE_FILENAME,
     all_pipeline_artifacts,
     artifacts_for_sources,
@@ -431,7 +431,7 @@ def run_refresh(
             with step("normalize saved boards"):
                 normalize_all(data_path)
         else:
-            prior_ev_path = data_path / "ev_opportunities.json"
+            prior_ev_path = data_path / PRICED_BOARD_FILENAME
             prior_run_id, _ = load_wrapped_board(prior_ev_path)
 
             # Before any wipe: a dead token must leave the last good board on disk.
@@ -550,7 +550,7 @@ def run_refresh(
                     "no props to price "
                     f"(dfs_ok={dfs_ok}, books_ok={books_ok}); publishing an empty board"
                 )
-                save_wrapped_board(data_path / EV_OUTPUT_FILENAME, run_id=run_id, props=[])
+                save_wrapped_board(data_path / PRICED_BOARD_FILENAME, run_id=run_id, props=[])
                 save_last_good_board(data_path)
                 return 0
 
@@ -608,7 +608,7 @@ def run_refresh(
             return 0
         if not scan.opportunities and unscraped:
             logger.error(f"no rows and couldn't scrape: {', '.join(unscraped)}")
-            (data_path / EV_OUTPUT_FILENAME).unlink(missing_ok=True)
+            (data_path / PRICED_BOARD_FILENAME).unlink(missing_ok=True)
             return 1
         save_last_good_board(data_path)
         return 0
@@ -738,7 +738,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=_top_n_arg,
         default=15,
         metavar="N",
-        help="max ranked rows written to ev_opportunities.json, or 'all'",
+        help="max ranked rows written to priced_board.json, or 'all'",
     )
     ev_out.add_argument(
         "--include-flat-lines",

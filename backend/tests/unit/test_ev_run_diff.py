@@ -9,7 +9,7 @@ from core.ev_run_diff import (
     compute_run_diff,
     format_run_diff_summary,
 )
-from core.pipeline_artifacts import load_wrapped_board
+from core.pipeline_artifacts import PRICED_BOARD_FILENAME, load_wrapped_board
 
 
 def _opp(
@@ -94,13 +94,13 @@ def test_run_ev_scan_writes_diff_on_second_run(tmp_path):
 
     first = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert first
-    assert (tmp_path / "ev_opportunities.json").exists()
+    assert (tmp_path / PRICED_BOARD_FILENAME).exists()
     assert not (tmp_path / EV_DIFF_FILENAME).exists()
 
     second = run_ev_scan(tmp_path, normalize_first=False).opportunities
     assert second
     assert (tmp_path / EV_DIFF_FILENAME).exists()
-    _, current_opps = load_wrapped_board(tmp_path / "ev_opportunities.json")
+    _, current_opps = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
     assert isinstance(current_opps, list)
 
     diff_payload = json.loads((tmp_path / EV_DIFF_FILENAME).read_text(encoding="utf-8"))

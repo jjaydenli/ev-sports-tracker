@@ -84,7 +84,7 @@ Runs all configured leagues (NBA, MLB, WNBA): parallel scrape → normalize → 
 
 | File | Contents |
 |------|----------|
-| `ev_opportunities.json` | Ranked plays, best EV first (default top 15) |
+| `priced_board.json` | Priced props, best EV first (default top 15) |
 | `ev_run_diff.json` | New / removed / improved vs previous run |
 | `match_report.json` | Match rates by league and source |
 | `scrape_coverage.json` | Per-source scrape status |

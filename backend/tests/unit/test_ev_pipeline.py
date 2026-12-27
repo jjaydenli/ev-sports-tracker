@@ -7,7 +7,7 @@ from loguru import logger
 
 from core.ev_pipeline import run_ev_scan
 from core.pipeline_artifacts import (
-    EV_OUTPUT_FILENAME,
+    PRICED_BOARD_FILENAME,
     load_wrapped_board,
     save_wrapped_board,
 )
@@ -70,11 +70,11 @@ def test_run_ev_scan_interrupted_write_leaves_a_readable_board(tmp_path, monkeyp
         run_id=run_id,
         props=[_prop("DraftKings", "Test Player", -140, 120)],
     )
-    save_wrapped_board(tmp_path / EV_OUTPUT_FILENAME, run_id="run-1", props=[])
+    save_wrapped_board(tmp_path / PRICED_BOARD_FILENAME, run_id="run-1", props=[])
     real_dump = json.dump
 
     def dump_interrupted_on_the_board(obj, fp, *args, **kwargs):
-        if Path(fp.name).name == EV_OUTPUT_FILENAME:
+        if Path(fp.name).name == PRICED_BOARD_FILENAME:
             raise KeyboardInterrupt
         return real_dump(obj, fp, *args, **kwargs)
 
@@ -83,4 +83,4 @@ def test_run_ev_scan_interrupted_write_leaves_a_readable_board(tmp_path, monkeyp
         run_ev_scan(tmp_path, normalize_first=False, expected_run_id=run_id)
     monkeypatch.undo()
 
-    load_wrapped_board(tmp_path / EV_OUTPUT_FILENAME)
+    load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)

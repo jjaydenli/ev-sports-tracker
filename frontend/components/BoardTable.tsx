@@ -11,6 +11,7 @@ import {
 } from "react";
 
 import { ChipRow } from "@/components/ChipRow";
+import { Warning } from "@/components/icons";
 import { InfoTip } from "@/components/InfoTip";
 import { FiltersPopup } from "@/components/FiltersPopup";
 import { isSlashShortcut } from "@/lib/keys";
@@ -40,6 +41,7 @@ import {
   oneSidedCaveat,
   pctToAmerican,
   hitHeaderTip,
+  hitWarning,
   pickLine,
   type Prices,
   rowId,
@@ -155,31 +157,32 @@ function PlayerCell({ row }: { row: BoardRow }) {
 
 function HitCell({ row }: { row: BoardRow }) {
   const hit = num(row, F.hitPct);
-  const breakeven = num(row, F.betrBreakevenPct);
-  const tip =
-    hit === null
-      ? undefined
-      : `Hit ${formatPct(hit, 2)} · breakeven ${formatPct(breakeven, 2)} · fair ${formatOdds(pctToAmerican(hit))}`;
+  const warning = hitWarning(row);
+  const fairOdds = hit === null ? undefined : `Fair odds ${formatOdds(pctToAmerican(hit))}`;
   return (
-    <span className="mstack" data-tip={tip}>
-      <span className="hit">{formatPct(hit)}</span>
+    <span className="mstack" data-tip={warning ?? fairOdds}>
+      <span className="hit">
+        {formatPct(hit)}
+        {warning && <Warning />}
+        {warning && <span className="sr">{warning}</span>}
+      </span>
       <span className="evline">{formatSignedPct(num(row, F.evPct))} EV</span>
     </span>
   );
 }
 
 /** "+105/-135" with the picked side bold; over always first. A missing side is a muted dash. */
-function OddsPair({ prices, pickOver }: { prices: Prices; pickOver: boolean }) {
-  const side = (price: number | null, picked: boolean) => (
+function OddsPair({ prices, side }: { prices: Prices; side: string | null }) {
+  const priceText = (price: number | null, picked: boolean) => (
     <span className={picked ? (price === null ? "on none" : "on") : undefined}>
       {formatOdds(price)}
     </span>
   );
   return (
     <>
-      {side(prices.over, pickOver)}
+      {priceText(prices.over, side === "over")}
       <span className="sep">/</span>
-      {side(prices.under, !pickOver)}
+      {priceText(prices.under, side === "under")}
     </>
   );
 }
@@ -188,16 +191,16 @@ function BookCell({ row, book }: { row: BoardRow; book: Book }) {
   const shown = bookLine(row, book);
   if (shown === null) return <span className="none">{DASH}</span>;
   return (
-    <span className="slash" data-tip={bookTip(row, book, shown)}>
+    <span className="slash" data-tip={bookTip(row, shown) ?? undefined}>
       {shown.gapLine !== null && <span className="gapline">{shown.gapLine}</span>}
-      <OddsPair prices={shown.prices} pickOver={str(row, F.side) === "over"} />
+      <OddsPair prices={shown.prices} side={str(row, F.side)} />
     </span>
   );
 }
 
-function Detail({ row }: { row: BoardRow }) {
+export function Detail({ row }: { row: BoardRow }) {
   const why = whySentence(row);
-  const caveat = oneSidedCaveat(row);
+  const caveat = hitWarning(row) ?? oneSidedCaveat(row);
   const side = str(row, F.side);
   const books = PRICED_BOOKS.flatMap((book) => {
     const shown = bookLine(row, book);
@@ -209,8 +212,8 @@ function Detail({ row }: { row: BoardRow }) {
         {why ? (
           <>
             <span className={why.verdict === "+EV" ? "verdict good" : "verdict"}>{why.verdict}</span>
-            Fair chance of the {side ?? "pick"} is <b>{why.fair}</b>; Betr needs <b>{why.need}</b>{" "}
-            to break even.
+            Fair chance of {side === "O/U" ? "either side" : `the ${side ?? "pick"}`} is{" "}
+            <b>{why.fair}</b>; Betr needs <b>{why.need}</b> to break even.
           </>
         ) : (
           "Not enough prices to call this one."
@@ -226,7 +229,7 @@ function Detail({ row }: { row: BoardRow }) {
                 {book.name}
               </span>
               <span className="slash">
-                <OddsPair prices={shown.prices} pickOver={side === "over"} />
+                <OddsPair prices={shown.prices} side={side} />
               </span>
               <span className="booknote">{bookNote(shown)}</span>
               <span className="bookchance">{bookChance(row, book, shown)}</span>

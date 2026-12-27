@@ -351,10 +351,12 @@ export function lineSourceWords(row: BoardRow): string {
   return LINE_SOURCE_WORDS[source]?.replace("{books}", books) ?? source;
 }
 
+const SIDE_WORDS: Record<string, string> = { over: "Over", under: "Under" };
+
 /** "Under 6.5": the pick's side spelled out and Betr's line. */
 export function pickLine(row: BoardRow): string {
   const side = str(row, F.side);
-  const word = side === "over" ? "Over" : side === "under" ? "Under" : "";
+  const word = side === null ? "" : (SIDE_WORDS[side] ?? side);
   return `${word} ${num(row, F.line) ?? DASH}`.trim();
 }
 
@@ -366,7 +368,7 @@ export function hitHeaderTip(rows: BoardRow[]): string | undefined {
   const pcts = rows.map((row) => num(row, F.betrBreakevenPct)).filter((p) => p !== null);
   if (pcts.length === 0) return undefined;
   const pct = Math.min(...pcts);
-  return `Betr pays ${formatOdds(pctToAmerican(pct))} on every pick. Breakeven ${formatPct(pct, 2)}.`;
+  return `Betr pays ${formatOdds(pctToAmerican(pct))} · breakeven ${formatPct(pct, 2)}`;
 }
 
 export type MatchupPart = { text: string; own: boolean };
@@ -426,21 +428,20 @@ export function vigWords(prices: Prices): string | null {
   return hold === null ? null : `${hold.toFixed(1)}% vig`;
 }
 
-export function bookTip(row: BoardRow, book: Book, { gapLine, prices }: BookLine): string {
-  const odds = `over ${formatOdds(prices.over)}, under ${formatOdds(prices.under)}`;
-  if (gapLine !== null) {
-    return `${book.name} has no ${num(row, F.line) ?? DASH}. Nearest line ${gapLine}: ${odds}`;
-  }
-  const vig = vigWords(prices);
-  return `${book.name}: ${odds}` + (vig === null ? "" : ` · ${vig}`);
+export function bookTip(row: BoardRow, { gapLine, prices }: BookLine): string | null {
+  return gapLine === null ? vigWords(prices) : `Nearest line to ${num(row, F.line) ?? DASH}`;
 }
 
 export function bookNote({ gapLine, prices }: BookLine): string {
   return gapLine === null ? (vigWords(prices) ?? "") : `nearest line ${gapLine}`;
 }
 
+function chancesByBook(row: BoardRow): Record<string, number> | undefined {
+  return row[F.hitPctByBook] as Record<string, number> | undefined;
+}
+
 export function bookChance(row: BoardRow, book: Book, { gapLine }: BookLine): string {
-  const chances = row[F.hitPctByBook] as Record<string, number> | undefined;
+  const chances = chancesByBook(row);
   if (!chances) return "";
   const line = num(row, F.line) ?? DASH;
   const pct = chances[sharpKey(book)];
@@ -448,10 +449,31 @@ export function bookChance(row: BoardRow, book: Book, { gapLine }: BookLine): st
   return `${gapLine === null ? "" : "est. "}${formatPct(pct)} at ${line}`;
 }
 
+const DISAGREE_OVER_POINTS = 10;
+const TOO_FEW_BOOKS_SHARE = 1 / 3;
+
+export function hitWarning(row: BoardRow): string | null {
+  const chances = Object.values(chancesByBook(row) ?? {});
+  if (chances.length === 0) return null;
+
+  const lowest = Math.min(...chances);
+  const highest = Math.max(...chances);
+  const pointsApart = Number((highest - lowest).toFixed(2));
+  if (pointsApart > DISAGREE_OVER_POINTS) {
+    return `Sportsbooks disagree: ${formatPct(lowest, 0)} to ${formatPct(highest, 0)}.`;
+  }
+
+  const booksWithAPrice = PRICED_BOOKS.filter((book) => bookLine(row, book) !== null).length;
+  if (booksWithAPrice <= PRICED_BOOKS.length * TOO_FEW_BOOKS_SHARE) {
+    return `Priced by only ${booksWithAPrice} of ${PRICED_BOOKS.length} sportsbooks.`;
+  }
+  return null;
+}
+
 /** One-sided prices make the fair probability an estimate; say so when the row flags it. */
 export function oneSidedCaveat(row: BoardRow): string | null {
   return bool(row, F.notTrueDevig) || bool(row, F.undisclosedVigCaveat)
-    ? "One-sided price: the fair probability is an estimate, not a true de-vig."
+    ? "One-sided price, so this is an estimate."
     : null;
 }
 

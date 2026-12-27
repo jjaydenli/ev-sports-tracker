@@ -71,14 +71,16 @@ def test_run_ev_scan_interrupted_write_leaves_a_readable_board(tmp_path, monkeyp
         props=[_prop("DraftKings", "Test Player", -140, 120)],
     )
     save_wrapped_board(tmp_path / PRICED_BOARD_FILENAME, run_id="run-1", props=[])
-    real_dump = json.dump
+    real_open = Path.open
 
-    def dump_interrupted_on_the_board(obj, fp, *args, **kwargs):
-        if Path(fp.name).name == PRICED_BOARD_FILENAME:
+    def open_interrupted_on_the_board(path, mode="r", *args, **kwargs):
+        file = real_open(path, mode, *args, **kwargs)
+        if path.name == PRICED_BOARD_FILENAME and "w" in mode:
+            file.close()
             raise KeyboardInterrupt
-        return real_dump(obj, fp, *args, **kwargs)
+        return file
 
-    monkeypatch.setattr(json, "dump", dump_interrupted_on_the_board)
+    monkeypatch.setattr(Path, "open", open_interrupted_on_the_board)
     with contextlib.suppress(KeyboardInterrupt):
         run_ev_scan(tmp_path, normalize_first=False, expected_run_id=run_id)
     monkeypatch.undo()

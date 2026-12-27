@@ -67,7 +67,7 @@ def save_props(props: list[dict], output_path: str | Path) -> None:
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as file:
-        json.dump(props, file, indent=4)
+        file.write(json.dumps(props, indent=4))
 
 
 def load_and_normalize(

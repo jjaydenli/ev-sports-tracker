@@ -292,14 +292,14 @@ def test_run_refresh_full_scrape_all_leagues(mock_preflight, mock_scrape, tmp_pa
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
-def test_run_refresh_scrape_only(mock_preflight, mock_scrape, tmp_path):
-    mock_scrape.return_value = _ok_result("betr", "NBA", 1)
+def test_scrape_only_keeps_the_priced_board(mock_preflight, mock_scrape, tmp_path):
+    mock_scrape.side_effect = lambda source, league, **_kwargs: _ok_result(source, league, 1)
+    save_wrapped_board(tmp_path / PRICED_BOARD_FILENAME, run_id="prior-run", props=[])
 
-
-    code = run_refresh(data_dir=tmp_path, scrape_only=True, dfs=("betr",), books=())
+    code = run_refresh(data_dir=tmp_path, scrape_only=True, leagues=("NBA",))
 
     assert code == 0
-    assert not (tmp_path / PRICED_BOARD_FILENAME).exists()
+    assert load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)[0] == "prior-run"
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
@@ -498,7 +498,7 @@ def test_run_refresh_fails_when_every_book_that_ran_failed(mock_preflight, mock_
         return ScrapeResult(source=source, league=league, status="failed", error="blocked")
 
     mock_scrape.side_effect = fake_scrape
-
+    save_wrapped_board(tmp_path / PRICED_BOARD_FILENAME, run_id="prior-run", props=[])
 
     assert run_refresh(data_dir=tmp_path, leagues=("NBA",)) == 1
     assert not (tmp_path / PRICED_BOARD_FILENAME).exists()

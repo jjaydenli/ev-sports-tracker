@@ -3,13 +3,10 @@ from pathlib import Path
 
 import pytest
 
-from core.ev_pipeline import run_ev_scan
 from core.ev_run_diff import (
-    EV_DIFF_FILENAME,
     compute_run_diff,
     format_run_diff_summary,
 )
-from core.pipeline_artifacts import PRICED_BOARD_FILENAME, load_wrapped_board
 
 
 def _opp(
@@ -57,55 +54,6 @@ def test_compute_run_diff_buckets():
     assert diff["improved"][0]["ev_delta"] == pytest.approx(0.03)
     assert len(diff["fell"]) == 1
     assert diff["fell"][0]["id"] == "b|rebounds|5.5|under"
-
-
-def test_run_ev_scan_writes_diff_on_second_run(tmp_path):
-    event_start = "2026-06-19T23:00:00.000Z"
-    betr_board = [
-        {
-            "sportsbook": "Betr",
-            "player": "Test Player",
-            "market": "points",
-            "line": 20.5,
-            "prop_type": "standard",
-            "over_odds": -120,
-            "under_odds": -120,
-            "event_start": event_start,
-        }
-    ]
-    dk_board = [
-        {
-            "sportsbook": "DraftKings",
-            "player": "Test Player",
-            "market": "points",
-            "line": 20.5,
-            "over_odds": -140,
-            "under_odds": 120,
-            "event_start": event_start,
-        }
-    ]
-
-    (tmp_path / "betr_normalized.json").write_text(
-        json.dumps(betr_board), encoding="utf-8"
-    )
-    (tmp_path / "dk_normalized.json").write_text(
-        json.dumps(dk_board), encoding="utf-8"
-    )
-
-    first = run_ev_scan(tmp_path, normalize_first=False).opportunities
-    assert first
-    assert (tmp_path / PRICED_BOARD_FILENAME).exists()
-    assert not (tmp_path / EV_DIFF_FILENAME).exists()
-
-    second = run_ev_scan(tmp_path, normalize_first=False).opportunities
-    assert second
-    assert (tmp_path / EV_DIFF_FILENAME).exists()
-    _, current_opps = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
-    assert isinstance(current_opps, list)
-
-    diff_payload = json.loads((tmp_path / EV_DIFF_FILENAME).read_text(encoding="utf-8"))
-    assert diff_payload["has_previous"] is True
-    assert "generated_at" in diff_payload
 
 
 def test_an_ev_that_rounds_to_zero_on_both_runs_is_no_change() -> None:

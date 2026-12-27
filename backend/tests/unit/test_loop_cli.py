@@ -2,8 +2,11 @@ import os
 import shutil
 import signal
 import subprocess
+import sys
 import time
 from pathlib import Path
+
+from core.pipeline_artifacts import PRICED_BOARD_FILENAME, save_wrapped_board
 
 _REPO_ROOT = Path(__file__).resolve().parents[3]
 _EXIT_ON_SIGINT = 130
@@ -51,3 +54,28 @@ def test_ctrl_c_stops_loop_with_exit_130_naming_the_run(tmp_path):
 
     assert loop.returncode == _EXIT_ON_SIGINT, stderr
     assert "loop: stopped on run #1" in stderr, stderr
+
+
+def test_loop_prints_the_board_ev_wrote(tmp_path, s1_ev_rows):
+    shutil.copy(_REPO_ROOT / "loop", tmp_path / "loop")
+    stub_ev = tmp_path / "ev"
+    stub_ev.write_text("#!/usr/bin/env bash\n")
+    stub_ev.chmod(0o755)
+    board_path = tmp_path / "backend/data/processed" / PRICED_BOARD_FILENAME
+    save_wrapped_board(board_path, run_id="run-1", props=s1_ev_rows)
+
+    min_ev_that_fires_no_toast = "9"
+    result = subprocess.run(
+        ["bash", str(tmp_path / "loop"), "--timeout", "2", "--min-ev", min_ev_that_fires_no_toast],
+        env={
+            **os.environ,
+            "PATH": f"{Path(sys.executable).parent}{os.pathsep}{os.environ['PATH']}",
+            "PYTHONPATH": str(_REPO_ROOT / "backend"),
+        },
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert s1_ev_rows[0]["player"] in result.stdout, result.stdout

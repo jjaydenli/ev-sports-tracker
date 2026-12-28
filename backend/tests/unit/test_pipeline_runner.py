@@ -191,7 +191,7 @@ def _one_ev_row_per_player(source: str, league: str, count: int) -> ScrapeResult
         (["--top-n", "1", "--books", "dk", "--leagues", "mlb", "--WNBA"], 1, ["MLB", "WNBA"], ["dk"]),
         (["--min-ev", "0.5", "--nba"], 0, ["NBA"], list(BOOK_SOURCES)),
     ],
-    ids=["live-board-flags-lift-the-default-cap", "top-n-and-leagues", "min-ev"],
+    ids=["hosted-board-flags-lift-the-default-cap", "top-n-and-leagues", "min-ev"],
 )
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")

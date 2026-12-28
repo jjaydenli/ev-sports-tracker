@@ -56,7 +56,6 @@ export const REVALIDATE_SECONDS = 300;
 
 /**
  * True when the page is the local board: `npm run dev` at the repo root sets `BOARD_LOCAL=1`.
- * Server-side only (no `NEXT_PUBLIC_` prefix), so the live board's bundle never reads it.
  */
 export function isLocalBoard(): boolean {
   return process.env.BOARD_LOCAL === "1";

@@ -33,7 +33,7 @@ function spaced(text: string): string {
 }
 
 describe("formatPacificTime", () => {
-  it("leaves seconds off by default, as the live board shows it", () => {
+  it("leaves seconds off by default, as the hosted board shows it", () => {
     expect(spaced(formatPacificTime(ISO))).toBe("Nov 19, 3:04 PM PT");
   });
 

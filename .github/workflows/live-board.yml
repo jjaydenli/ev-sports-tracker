@@ -5,7 +5,7 @@
 # 25 minutes before the :00 game clusters. GitHub's own scheduler is not used:
 # it fires runs hours late, after tip-off, when an empty slate fails the scrape.
 
-name: Live board
+name: Hosted board
 
 on:
   workflow_dispatch:

@@ -1,4 +1,4 @@
-"""The live board page reads only row keys the engine emits.
+"""The hosted board page reads only row keys the engine emits.
 
 ``frontend/lib/board-fields.json`` maps each field the page renders to its engine row
 key. The page renders a missing key as a dash, so a renamed engine key would blank a

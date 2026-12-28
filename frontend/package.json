@@ -1,5 +1,5 @@
 {
-  "name": "ev-live-board",
+  "name": "ev-hosted-board",
   "private": true,
   "scripts": {
     "dev": "next dev",

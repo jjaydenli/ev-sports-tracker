@@ -1,7 +1,6 @@
 # theScore Bet — API shape and EV hooks
 
-The product is **theScore Bet**; code identifiers use **`tsb`** (`tsb_api.py`,
-`tsb_engine.py`, `tsb_auth.py`, `tsb_parser.py`, platform key `tsb`).
+theScore Bet was ESPN BET; its client headers still send `espnbet`.
 
 ## Status
 
@@ -137,7 +136,7 @@ Mints the JWE, walks the read chain, and prints flattened O/U rows.
 ## Pipeline
 
 ```bash
-./ev --books tsb --leagues mlb          # theScore Bet-only partial scrape
+./ev --books tsb --leagues mlb           # theScore Bet-only partial scrape
 ./ev --leagues mlb                       # full run incl. theScore Bet when in BOOK_SOURCES
 ```
 

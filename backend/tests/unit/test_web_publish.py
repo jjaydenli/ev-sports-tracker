@@ -1,7 +1,7 @@
 """Scrape-job publisher: which runs carry a board, what reaches the public log, retries.
 
 Oracle: the Decision 4 rule (board only when exit 0, same ``run_id``, at least one row)
-and the publisher contract in the live-web-board design. Data dirs are written with the
+and the publisher contract in the hosted-web-board design. Data dirs are written with the
 pipeline's own ``write_scrape_coverage``/``save_wrapped_board``; HTTP goes through
 ``httpx.MockTransport``.
 """

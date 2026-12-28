@@ -87,11 +87,6 @@ export function localPillState(
   return null;
 }
 
-/**
- * Null on the live board, which never polls. On the local board, polls the run state and
- * re-renders the page when a run ends or a new board lands (each auto-refresh run),
- * whoever started it. Polling stops after Shut down.
- */
 export function useLocalRun(enabled: boolean): LocalRun | null {
   const router = useRouter();
   const [run, setRun] = useState<RunState>({

@@ -14,9 +14,9 @@ from config.pipeline_sources import dk_league_key, normalize_league
 from config.tsb_competitions import TSB_LEAGUE_SLATES
 from core.scrape_result import ScrapeResult
 from scrapers.dfs.betr.betr_engine import BetrEngine
-from scrapers.sportsbooks.dk_engine import DraftKingsEngine
-from scrapers.sportsbooks.fd_engine import FanDuelEngine
-from scrapers.sportsbooks.tsb_engine import TSBEngine
+from scrapers.sportsbooks.dk.dk_engine import DraftKingsEngine
+from scrapers.sportsbooks.fd.fd_engine import FanDuelEngine
+from scrapers.sportsbooks.tsb.tsb_engine import TSBEngine
 
 
 def _only_live(props: list[dict]) -> list[dict]:

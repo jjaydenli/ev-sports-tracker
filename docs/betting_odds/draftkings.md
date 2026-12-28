@@ -279,7 +279,7 @@ Real `./ev` runs **Betr, DK, and FanDuel scrapers in parallel**, so DK wall-cloc
 
 ## Alternate lines
 
-[`backend/scrapers/sportsbooks/dk_api.py`](../../backend/scrapers/sportsbooks/dk_api.py) ingests all Over/Under selections with a `points` value (main `MainPointLine` tag plus alternates). Each row includes `is_main_line`.
+[`backend/scrapers/sportsbooks/dk/dk_api.py`](../../backend/scrapers/sportsbooks/dk/dk_api.py) ingests all Over/Under selections with a `points` value (main `MainPointLine` tag plus alternates). Each row includes `is_main_line`.
 
 ## Line alignment (Betr vs DK)
 

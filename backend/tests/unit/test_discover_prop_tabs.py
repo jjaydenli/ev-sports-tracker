@@ -7,8 +7,9 @@ import httpx
 import pytest
 
 from config.dk_subcategories import DK_NBA_LIVE_STAT_CATEGORIES
-from scrapers.sportsbooks import dk_api, fd_api
-from scrapers.sportsbooks.dk_api import classify_tab_shape
+from scrapers.sportsbooks.dk import dk_api
+from scrapers.sportsbooks.dk.dk_api import classify_tab_shape
+from scrapers.sportsbooks.fd import fd_api
 from scripts import discover_prop_tabs as discover
 from scripts.discover_prop_tabs import (
     TabProbe,

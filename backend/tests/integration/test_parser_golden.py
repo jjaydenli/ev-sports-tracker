@@ -19,9 +19,9 @@ from parsers.dk_parser import parse_dk_props
 from parsers.fd_parser import parse_fd_props
 from parsers.tsb_parser import parse_tsb_props
 from scrapers.dfs.betr.betr_engine import extract_raw_props
-from scrapers.sportsbooks.dk_api import flatten_markets_response
-from scrapers.sportsbooks.fd_api import flatten_event_page_response
-from scrapers.sportsbooks.tsb_api import flatten_drawer_content
+from scrapers.sportsbooks.dk.dk_api import flatten_markets_response
+from scrapers.sportsbooks.fd.fd_api import flatten_event_page_response
+from scrapers.sportsbooks.tsb.tsb_api import flatten_drawer_content
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures"
 _TSB_EVENT_ID = "105477089"

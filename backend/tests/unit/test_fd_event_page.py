@@ -8,7 +8,7 @@ from config.fd_competitions import (
     count_event_page_markets,
     extract_event_page_context,
 )
-from scrapers.sportsbooks.fd_api import fetch_event_page
+from scrapers.sportsbooks.fd.fd_api import fetch_event_page
 
 EVENT_PAGE_FIXTURES = {
     "player-points": Path("tests/fixtures/fd_event_35639109_player_points.json"),

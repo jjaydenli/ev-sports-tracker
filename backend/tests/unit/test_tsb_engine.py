@@ -9,20 +9,20 @@ import pytest
 
 from config.tsb_competitions import extract_games
 from config.tsb_queries import TSB_APP_VERSION
-from scrapers.sportsbooks.tsb_api import (
+from scrapers.sportsbooks.tsb.tsb_api import (
     count_tsb_line_rows,
     flatten_drawer_content,
     flatten_milestone_drawer_content,
 )
-from scrapers.sportsbooks.tsb_auth import TSBAuthError
-from scrapers.sportsbooks.tsb_engine import TSBEngine
+from scrapers.sportsbooks.tsb.tsb_auth import TSBAuthError
+from scrapers.sportsbooks.tsb.tsb_engine import TSBEngine
 
 FIX = Path("tests/fixtures")
 PITCHER_DRAWER = FIX / "tsb_drawer_pitcher_strikeouts.json"
 EVENT_ID = "0d4827b4-814e-4761-8f15-73d0c62f5e33"
 LIVE_EVENT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 FINAL_EVENT_ID = "ffffffff-0000-1111-2222-333333333333"
-ENGINE = "scrapers.sportsbooks.tsb_engine."
+ENGINE = "scrapers.sportsbooks.tsb.tsb_engine."
 
 
 def _game(event_id: str, status: str, game: str, start_time: str) -> dict:
@@ -172,7 +172,7 @@ def _use_transport(monkeypatch, handler: Callable[[httpx.Request], Any]) -> None
     )
     monkeypatch.setattr(ENGINE + "resolve_app_version", _pinned_version)
     monkeypatch.setattr(ENGINE + "ensure_tsb_token", fake_ensure)
-    monkeypatch.setattr("scrapers.sportsbooks.tsb_api.ensure_tsb_token", fake_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb.tsb_api.ensure_tsb_token", fake_ensure)
     monkeypatch.setattr(ENGINE + "_JITTER_SECONDS", 0.0)
 
 
@@ -426,7 +426,7 @@ def _refusing_transport(
         return "install-1", mints[-1]
 
     _use_transport(monkeypatch, handler)
-    monkeypatch.setattr("scrapers.sportsbooks.tsb_api.ensure_tsb_token", mint)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb.tsb_api.ensure_tsb_token", mint)
     return reads, mints
 
 

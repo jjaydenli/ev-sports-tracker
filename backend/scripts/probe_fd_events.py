@@ -22,7 +22,7 @@ from config.fd_competitions import (  # noqa: E402
     extract_event_summaries,
     parse_event_id_from_url,
 )
-from scrapers.sportsbooks.fd_api import (  # noqa: E402
+from scrapers.sportsbooks.fd.fd_api import (  # noqa: E402
     fetch_event_page,
     fetch_league_events,
 )

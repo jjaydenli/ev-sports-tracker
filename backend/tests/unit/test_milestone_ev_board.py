@@ -29,11 +29,11 @@ from core.ladder_index import (
 from core.line_adjustment import resolve_book_sharp_quote
 from core.resolution_math import interpolate_fair_over
 from parsers.fd_parser import parse_fd_props
-from scrapers.sportsbooks.dk_api import (
+from scrapers.sportsbooks.dk.dk_api import (
     flatten_markets_response,
     flatten_milestone_markets_response,
 )
-from scrapers.sportsbooks.fd_api import flatten_event_page_response
+from scrapers.sportsbooks.fd.fd_api import flatten_event_page_response
 from utils.math_utils import (
     american_to_implied,
     multiplicative_devig,

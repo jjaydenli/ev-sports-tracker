@@ -8,8 +8,8 @@ from core.engine import (
 )
 from core.ev_pipeline import persist_match_diagnostics
 from parsers.normalize import normalize_platform
-from scrapers.sportsbooks.dk_api import flatten_milestone_markets_response
-from scrapers.sportsbooks.fd_api import flatten_event_page_response
+from scrapers.sportsbooks.dk.dk_api import flatten_milestone_markets_response
+from scrapers.sportsbooks.fd.fd_api import flatten_event_page_response
 
 _FIXTURES = Path("tests/fixtures")
 

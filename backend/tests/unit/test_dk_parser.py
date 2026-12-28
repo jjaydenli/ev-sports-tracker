@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from parsers.dk_parser import parse_dk_prop, parse_dk_props
-from scrapers.sportsbooks.dk_api import flatten_markets_response
+from scrapers.sportsbooks.dk.dk_api import flatten_markets_response
 
 _MLB_HITS_FIXTURE = Path("tests/fixtures/dk_markets_mlb_hits.json")
 

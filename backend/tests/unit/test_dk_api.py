@@ -9,9 +9,9 @@ from config.dk_subcategories import (
     DK_NBA_PREGAME_STAT_CATEGORIES,
     subcategories_for_league,
 )
-from scrapers.sportsbooks import dk_api
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from scrapers.sportsbooks.dk_api import (
+from scrapers.sportsbooks.dk import dk_api
+from scrapers.sportsbooks.dk.dk_api import (
     LIVE_EVENT_STATUSES,
     SCRAPABLE_EVENT_STATUSES,
     extract_event_ids,

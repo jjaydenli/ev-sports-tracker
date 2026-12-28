@@ -27,7 +27,7 @@ from config.tsb_markets import (
 )
 from scrapers.base_scraper import BaseScraper
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from scrapers.sportsbooks.tsb_api import (
+from scrapers.sportsbooks.tsb.tsb_api import (
     TSBGraphQLClient,
     count_tsb_line_rows,
     fetch_drawer_content,
@@ -40,7 +40,7 @@ from scrapers.sportsbooks.tsb_api import (
     flatten_milestone_drawer_content,
     split_league_drawer,
 )
-from scrapers.sportsbooks.tsb_auth import (
+from scrapers.sportsbooks.tsb.tsb_auth import (
     TSBAuthError,
     ensure_tsb_token,
     resolve_app_version,

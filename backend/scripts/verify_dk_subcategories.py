@@ -35,7 +35,7 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from config.api_headers import DK_BASE_HEADERS  # noqa: E402
 from config.dk_subcategories import subcategories_for_league  # noqa: E402
-from scrapers.sportsbooks.dk_api import (  # noqa: E402
+from scrapers.sportsbooks.dk.dk_api import (  # noqa: E402
     fetch_event_subcategory_markets,
     infer_canonical_market_from_dk_payload,
 )

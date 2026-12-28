@@ -13,7 +13,7 @@ several ops shipped with under-specified variable sets and the live run failed o
 missing required variable was discovered live via `VALIDATION_INVALID_TYPE_VARIABLE` server errors.
 Fixes:
 
-- **`Startup` mint** (`scrapers/sportsbooks/tsb_auth.py`): `latLongParams` was `null` — server
+- **`Startup` mint** (`scrapers/sportsbooks/tsb/tsb_auth.py`): `latLongParams` was `null` — server
   requires `Float!`. Set to `{accuracy:0.0, latitude:0.0, longitude:0.0}` (null-island coordinates
   pin to the `us-default` host; real coordinates trigger a geo-region 302).
 - **`CompetitionPageSectionLinesTabNode`** (`tsb_api.py::fetch_games`): added required
@@ -78,7 +78,7 @@ Add theScore Bet as a third sharp O/U sportsbook — GraphQL scrape → parse �
    `CompetitionPageSectionLinesTabNode` → games; player props are per-event below Lines.
    GET persisted queries with server-side bodies. The earlier REST assumption was wrong.
 
-3. **Separate GraphQL client:** new theScore Bet client in `scrapers/sportsbooks/tsb_api.py`, following
+3. **Separate GraphQL client:** new theScore Bet client in `scrapers/sportsbooks/tsb/tsb_api.py`, following
    Betr's `graphql_request`/`betr_auth` conventions but isolated — theScore Bet uses GET persisted queries
    vs Betr's POST. Sharing a client would introduce Betr regression risk.
 
@@ -118,9 +118,9 @@ Add theScore Bet as a third sharp O/U sportsbook — GraphQL scrape → parse �
 ## Files / modules
 
 **Rewritten (GraphQL shape):**
-- `scrapers/sportsbooks/tsb_api.py` — GraphQL persisted-query client + `fetch_*`/`flatten_*`
+- `scrapers/sportsbooks/tsb/tsb_api.py` — GraphQL persisted-query client + `fetch_*`/`flatten_*`
   (CompetitionPage → Lines section → games → per-event player props via 2-hop drawer chain)
-- `scrapers/sportsbooks/tsb_auth.py` — `ensure_tsb_token()`: `Startup` mint, JWE cache, 401
+- `scrapers/sportsbooks/tsb/tsb_auth.py` — `ensure_tsb_token()`: `Startup` mint, JWE cache, 401
   reactive re-mint with stable `install_id`
 - `parsers/tsb_parser.py` — `parse_tsb_props(raw)` → `NormalizedProp` rows
   (`formattedOdds` → American int, `points.decimalPoints` → line, `type` → over/under)

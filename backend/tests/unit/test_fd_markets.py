@@ -8,7 +8,7 @@ from config.fd_markets import (
     parse_player_milestone_market_type,
     parse_player_ou_market_type,
 )
-from scrapers.sportsbooks.fd_engine import scrape_targets_for_markets
+from scrapers.sportsbooks.fd.fd_engine import scrape_targets_for_markets
 
 
 @pytest.mark.parametrize(

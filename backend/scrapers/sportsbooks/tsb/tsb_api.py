@@ -37,7 +37,7 @@ from config.tsb_markets import (
 )
 from config.tsb_queries import persisted_query_extensions, persisted_query_hash
 from scrapers.sportsbooks.block_ledger import BLOCKED_STATUSES
-from scrapers.sportsbooks.tsb_auth import TSBAuthError, ensure_tsb_token
+from scrapers.sportsbooks.tsb.tsb_auth import TSBAuthError, ensure_tsb_token
 from utils.formatting import normalize_odds_string
 
 TSB_SPORTSBOOK = "theScore Bet"

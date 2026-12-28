@@ -1,0 +1,1 @@
+"""theScore Bet scraper package."""

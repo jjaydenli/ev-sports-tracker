@@ -1,0 +1,1 @@
+"""FanDuel scraper package."""

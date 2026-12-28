@@ -29,7 +29,7 @@ A live check has no use for the pregame half of that scrape.
 |------|--------|
 | `backend/core/pipeline_runner.py` | `--live-only` flag, `--skip-scrape` rejection, pass-through |
 | `backend/core/pipeline_scrape.py` | per-source handling, `_only_live` |
-| `backend/scrapers/sportsbooks/dk_engine.py`, `tsb_engine.py` | `live_only` skips pregame events |
+| `backend/scrapers/sportsbooks/dk/dk_engine.py`, `tsb/tsb_engine.py` | `live_only` skips pregame events |
 
 ## Test plan
 

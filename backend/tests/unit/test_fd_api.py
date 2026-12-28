@@ -10,7 +10,7 @@ from config.fd_markets import (
     parse_player_milestone_market_type,
     parse_player_ou_market_type,
 )
-from scrapers.sportsbooks.fd_api import (
+from scrapers.sportsbooks.fd.fd_api import (
     flatten_event_page_response,
     flatten_player_milestone_market,
     flatten_player_ou_market,

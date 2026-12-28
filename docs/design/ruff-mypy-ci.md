@@ -45,6 +45,10 @@ configuration: pytest settings lived in a standalone `pytest.ini`.
    separate jobs, so a lint failure doesn't cost the test result and CI stays a single required
    check.
 
+9. **Two test rules are checks, not conventions.** A test that opens a network connection fails
+   (`tests/conftest.py`), and `ruff`'s `TID251` bans `respx`, `pytest_httpx`, `factory` and
+   `faker`, so tests replay captured replies through `httpx.MockTransport`.
+
 ## Bugs the type check caught
 
 Turning the gate on surfaced two real issues, beyond style:

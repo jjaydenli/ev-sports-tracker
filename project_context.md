@@ -1,6 +1,6 @@
 # Master Project Context: Multi-Platform EV Betting Engine
 
-**Last verified:** 2026-12-25
+**Last verified:** 2026-12-28
 
 ## 1. Project Overview
 
@@ -12,7 +12,7 @@
 - **DFS:** Betr GraphQL (`betr_api.py`, `betr_auth`)
 - **Books:** DK REST (`dk_api.py`, `dk_engine.py`), FD REST (`fd_api.py`, `fd_engine.py`), theScore Bet GraphQL persisted-query (`tsb_api.py`, `tsb_auth.py`)
 - **Headers:** `config/api_headers.py` (`BETR_*`, `DK_*`, `FD_*`, `TSB_*`; Betr JWT via `settings.py`/`betr_auth`)
-- **Logging:** `loguru` · **Testing:** `pytest`, `pytest-asyncio` (offline fixtures only)
+- **Logging:** `loguru` · **Testing:** `pytest`, `pytest-asyncio` (offline fixtures only; `tests/conftest.py` fails a test that opens a connection)
 - **Hosted board:** external cron → GitHub Actions `workflow_dispatch` (scrape; the only trigger, GitHub's scheduler fires hours late) → FastAPI on Render (`backend/web/`, `psycopg`) → Postgres on Neon → Next.js on Vercel (`frontend/`, ISR)
 
 ## 3. Platform-Specific Extraction Logic

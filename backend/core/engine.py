@@ -362,16 +362,6 @@ def _match_sharp_quote(
     return _SharpMatch(resolved, reason, dk_ou, fd_ou, tsb_ou, milestone, ladder_rungs)
 
 
-def index_props_by_key(props: list[dict]) -> dict[str, dict]:
-    """Index props by matching key; first occurrence wins on duplicates."""
-    indexed: dict[str, dict] = {}
-    for prop in props:
-        key = build_prop_key(prop)
-        if key not in indexed:
-            indexed[key] = prop
-    return indexed
-
-
 def _breakeven_probability(
     dfs_prop: dict,
     *,

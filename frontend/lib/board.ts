@@ -177,8 +177,6 @@ export type Book = {
   /** Source key prefix in run health (`dk` in `dk:NBA`). */
   key: string;
   name: string;
-  /** The name the engine writes into `sharp_books`, when it differs from `name`. */
-  sharpName?: string;
   /** Path under `public/`; the monogram stands in when null. */
   logo: string | null;
   monogram?: string;
@@ -250,11 +248,6 @@ export function failedSources(run: LatestRun | null, app: Book): FailedSource[] 
     }));
 }
 
-/** A `sharp_books` entry ("ESPN") as its display name ("theScore Bet"). */
-export function sharpBookName(sharpName: string): string {
-  return BOOKS.find((book) => book.sharpName === sharpName)?.name ?? sharpName;
-}
-
 export type Prices = { over: number | null; under: number | null };
 
 export function bookPrices(row: BoardRow, book: Book): Prices {
@@ -267,8 +260,6 @@ export function bookPrices(row: BoardRow, book: Book): Prices {
 export function hasPrices({ over, under }: Prices): boolean {
   return over !== null || under !== null;
 }
-
-const sharpKey = (book: Book) => book.sharpName ?? book.name;
 
 type Rung = {
   line: number;
@@ -283,7 +274,7 @@ export function bookLine(row: BoardRow, book: Book): BookLine | null {
   const prices = bookPrices(row, book);
   if (hasPrices(prices)) return { gapLine: null, prices };
   const ladders = row[F.ladderRungs] as Record<string, Rung[]> | undefined;
-  const rung = ladders?.[sharpKey(book)]?.find(({ nearest }) => nearest);
+  const rung = ladders?.[book.name]?.find(({ nearest }) => nearest);
   if (!rung) return null;
   return { gapLine: rung.line, prices: { over: rung.over_odds, under: rung.under_odds } };
 }
@@ -347,7 +338,7 @@ function sharpBooks(row: BoardRow): string[] {
 export function lineSourceWords(row: BoardRow): string {
   const source = str(row, F.lineSource);
   if (source === null) return DASH;
-  const books = formatList(sharpBooks(row).map(sharpBookName)) || "sportsbooks";
+  const books = formatList(sharpBooks(row)) || "sportsbooks";
   return LINE_SOURCE_WORDS[source]?.replace("{books}", books) ?? source;
 }
 
@@ -444,7 +435,7 @@ export function bookChance(row: BoardRow, book: Book, { gapLine }: BookLine): st
   const chances = chancesByBook(row);
   if (!chances) return "";
   const line = num(row, F.line) ?? DASH;
-  const pct = chances[sharpKey(book)];
+  const pct = chances[book.name];
   if (pct === undefined) return `no estimate at ${line}`;
   return `${gapLine === null ? "" : "est. "}${formatPct(pct)} at ${line}`;
 }

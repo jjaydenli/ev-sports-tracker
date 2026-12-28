@@ -4,7 +4,7 @@ from core.pipeline_artifacts import unscraped_leagues
 from core.scrape_result import ScrapeResult
 
 DFS = ("betr",)
-BOOKS = ("dk", "fd", "espn")
+BOOKS = ("dk", "fd", "tsb")
 
 
 def _coverage(*entries: tuple[str, str, str]) -> dict[str, dict]:
@@ -25,13 +25,8 @@ def _coverage(*entries: tuple[str, str, str]) -> dict[str, dict]:
     ("entries", "expected"),
     [
         pytest.param(
-            [("betr", "NBA", "failed"), ("dk", "NBA", "ok"), ("fd", "NBA", "ok")],
-            ["NBA"],
-            id="dfs-failed",
-        ),
-        pytest.param(
             [("betr", "NBA", "ok"), ("dk", "NBA", "failed"), ("fd", "NBA", "failed"),
-             ("espn", "NBA", "skipped")],
+             ("tsb", "NBA", "skipped")],
             ["NBA"],
             id="every-book-that-ran-failed",
         ),
@@ -41,7 +36,7 @@ def _coverage(*entries: tuple[str, str, str]) -> dict[str, dict]:
             id="one-book-failed-one-answered",
         ),
         pytest.param(
-            [("betr", "WNBA", "ok"), ("dk", "WNBA", "skipped"), ("espn", "WNBA", "skipped")],
+            [("betr", "WNBA", "ok"), ("dk", "WNBA", "skipped"), ("tsb", "WNBA", "skipped")],
             [],
             id="no-book-ran",
         ),

@@ -29,7 +29,7 @@ def _float_env(name: str, default: float) -> float:
 # Multi-book consensus weights (equal 1.0 defaults). See core/line_adjustment.py.
 SHARP_BOOK_WEIGHTS_DK = _float_env("SHARP_BOOK_WEIGHTS_DK", 1.0)
 SHARP_BOOK_WEIGHTS_FD = _float_env("SHARP_BOOK_WEIGHTS_FD", 1.0)
-SHARP_BOOK_WEIGHTS_ESPN = _float_env("SHARP_BOOK_WEIGHTS_ESPN", 1.0)
+SHARP_BOOK_WEIGHTS_TSB = _float_env("SHARP_BOOK_WEIGHTS_TSB", 1.0)
 
 MILESTONE_CUT_DEFAULT_LIVE = _float_env("MILESTONE_CUT_DEFAULT_LIVE", 0.19)
 MILESTONE_CUT_DEFAULT_PREGAME = _float_env("MILESTONE_CUT_DEFAULT_PREGAME", 0.14)

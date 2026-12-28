@@ -35,18 +35,10 @@ FRONTEND = BOARD_FIELDS.parents[1]
 BOOKS = FRONTEND / "lib" / "books.json"
 # Every book a run's ``sources`` map can name (``<book>:<league>``); the status pill
 # names each one through the registry.
-PILL_SOURCE_BOOKS = ("betr", "dk", "fd", "espn")
+PILL_SOURCE_BOOKS = ("betr", "dk", "fd", "tsb")
 
 
 def test_every_registry_book_resolves(s1_ev_rows: list[dict]) -> None:
-    """Each ``books.json`` entry's odds names reach an engine row key, its ``sharpName`` is
-    a name the engine writes into ``sharp_books``, and its logo is a file.
-
-    Oracle: the S1 engine row, ``SHARP_BOOK_BY_NAME`` and the filesystem, not the registry
-    under test. A registry
-    walk proving one property, so one loop rather than a parametrize per book. Blind spot:
-    an ``under`` pointed at an over key still resolves (the plan's manual check 2).
-    """
     fields: dict[str, str] = json.loads(BOARD_FIELDS.read_text(encoding="utf-8"))
     books: list[dict] = json.loads(BOOKS.read_text(encoding="utf-8"))
     (row,) = s1_ev_rows
@@ -61,9 +53,8 @@ def test_every_registry_book_resolves(s1_ev_rows: list[dict]) -> None:
                 problems.append(f"{book['key']}.{side}: {name!r} is not in board-fields.json")
             elif fields[name] not in row:
                 problems.append(f"{book['key']}.{side}: {fields[name]!r} is not an engine row key")
-        sharp_name = book.get("sharpName")
-        if sharp_name is not None and sharp_name not in SHARP_BOOK_BY_NAME:
-            problems.append(f"{book['key']}.sharpName: {sharp_name!r} is not a sharp book")
+        if "over" in book and book["name"] not in SHARP_BOOK_BY_NAME:
+            problems.append(f"{book['key']}.name: {book['name']!r} is not a sharp book")
         logo = book.get("logo")
         if logo is not None and not (FRONTEND / "public" / logo.lstrip("/")).is_file():
             problems.append(f"{book['key']}.logo: {logo!r} is not a file under frontend/public/")

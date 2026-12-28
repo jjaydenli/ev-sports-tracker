@@ -153,7 +153,7 @@ PLATFORM_MARKET_MAPPINGS = {
         "pitching_strikeouts": "pitching_strikeouts",
         "rbi": "rbi",
     },
-    "espn": {
+    "tsb": {
         "points": "points",
         "rebounds": "rebounds",
         "assists": "assists",

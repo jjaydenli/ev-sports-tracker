@@ -24,14 +24,14 @@ def load_sharp_book_weights() -> dict[str, float]:
     """
     from config.settings import (
         SHARP_BOOK_WEIGHTS_DK,
-        SHARP_BOOK_WEIGHTS_ESPN,
         SHARP_BOOK_WEIGHTS_FD,
+        SHARP_BOOK_WEIGHTS_TSB,
     )
 
     return {
         "DraftKings": SHARP_BOOK_WEIGHTS_DK,
         "FanDuel": SHARP_BOOK_WEIGHTS_FD,
-        "ESPN": SHARP_BOOK_WEIGHTS_ESPN,
+        "theScore Bet": SHARP_BOOK_WEIGHTS_TSB,
     }
 
 
@@ -109,11 +109,11 @@ def resolve_multi_book_sharp_quote(
     normalize_player_name,
     dk_milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
     fd_milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
-    espn_ou_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
-    espn_milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
+    tsb_ou_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
+    tsb_milestone_ladder: dict[str, dict[float, dict[str, Any]]] | None = None,
 ) -> tuple[ResolvedSharpQuote | None, str | None]:
     """
-    Resolve DK + FanDuel (+ optional ESPN) sharp prices independently per book.
+    Resolve DK + FanDuel (+ optional theScore Bet) sharp prices independently per book.
 
     Each book prefers O/U (at the Betr line, else between two lines), else its milestone
     rungs the same way. Every book that resolves enters the average.
@@ -132,14 +132,14 @@ def resolve_multi_book_sharp_quote(
         fd_milestone_ladder,
         normalize_player_name=normalize_player_name,
     )
-    espn_quote: ResolvedSharpQuote | None = None
-    espn_reason: str | None = None
-    if espn_ou_ladder is not None or espn_milestone_ladder:
-        espn_quote, espn_reason = resolve_book_sharp_quote(
-            "ESPN",
+    tsb_quote: ResolvedSharpQuote | None = None
+    tsb_reason: str | None = None
+    if tsb_ou_ladder is not None or tsb_milestone_ladder:
+        tsb_quote, tsb_reason = resolve_book_sharp_quote(
+            "theScore Bet",
             betr_prop,
-            espn_ou_ladder or {},
-            espn_milestone_ladder,
+            tsb_ou_ladder or {},
+            tsb_milestone_ladder,
             normalize_player_name=normalize_player_name,
         )
 
@@ -149,11 +149,11 @@ def resolve_multi_book_sharp_quote(
         book_quotes={
             "DraftKings": dk_quote,
             "FanDuel": fd_quote,
-            "ESPN": espn_quote,
+            "theScore Bet": tsb_quote,
         },
     )
     if assembled is not None:
         return assembled, None
-    reasons = [reason for reason in (espn_reason, fd_reason, dk_reason) if reason]
+    reasons = [reason for reason in (tsb_reason, fd_reason, dk_reason) if reason]
     outside_lines = next((r for r in reasons if r in OUTSIDE_PRICED_LINES_REASONS), None)
     return None, outside_lines or next(iter(reasons), "no_sharp_market")

@@ -1,12 +1,12 @@
 import json
 from pathlib import Path
 
-from config.espn_competitions import ESPN_LEAGUE_SLATES, extract_section_drawers
-from config.espn_markets import (
-    ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE,
-    ESPN_MILESTONE_LABEL_TO_MARKET,
-    ESPN_OU_GROUP_TO_MARKET,
-    ESPN_PROP_SECTION_SLUGS_BY_LEAGUE,
+from config.tsb_competitions import TSB_LEAGUE_SLATES, extract_section_drawers
+from config.tsb_markets import (
+    TSB_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE,
+    TSB_MILESTONE_LABEL_TO_MARKET,
+    TSB_OU_GROUP_TO_MARKET,
+    TSB_PROP_SECTION_SLUGS_BY_LEAGUE,
     canonical_market_for_drawer,
     default_scrape_markets_for_league,
     league_drawers,
@@ -14,12 +14,12 @@ from config.espn_markets import (
 
 
 def test_every_configured_league_has_sections_and_mapped_markets():
-    mapped = set(ESPN_OU_GROUP_TO_MARKET.values()) | set(ESPN_MILESTONE_LABEL_TO_MARKET.values())
+    mapped = set(TSB_OU_GROUP_TO_MARKET.values()) | set(TSB_MILESTONE_LABEL_TO_MARKET.values())
     problems = []
-    for league in ESPN_LEAGUE_SLATES:
-        if not ESPN_PROP_SECTION_SLUGS_BY_LEAGUE.get(league):
+    for league in TSB_LEAGUE_SLATES:
+        if not TSB_PROP_SECTION_SLUGS_BY_LEAGUE.get(league):
             problems.append(f"{league}: no prop section slugs")
-        markets = ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE.get(league)
+        markets = TSB_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE.get(league)
         if not markets:
             problems.append(f"{league}: no default markets")
             continue
@@ -31,7 +31,7 @@ def test_every_configured_league_has_sections_and_mapped_markets():
 
 def test_nba_league_drawers_are_the_drawers_an_nba_game_lists():
     sections = json.loads(
-        Path("tests/fixtures/espn_nba_event_sections.json").read_text(encoding="utf-8")
+        Path("tests/fixtures/tsb_nba_event_sections.json").read_text(encoding="utf-8")
     )
     drawers = [d for section in sections.values() for d in extract_section_drawers(section)]
 
@@ -51,8 +51,8 @@ _PER_GAME_LEAGUES = {
 
 def test_every_league_with_markets_is_fetched_league_wide():
     problems = []
-    for league in ESPN_LEAGUE_SLATES:
-        markets = ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE.get(league)
+    for league in TSB_LEAGUE_SLATES:
+        markets = TSB_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE.get(league)
         if not markets:
             continue
         league_wide = bool(league_drawers(league, markets))
@@ -61,6 +61,6 @@ def test_every_league_with_markets_is_fetched_league_wide():
         elif not league_wide and league not in _PER_GAME_LEAGUES:
             problems.append(
                 f"{league}: falls back to the per-game fetch (~3x slower); add its milestone "
-                "groupIds to ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE"
+                "groupIds to TSB_MILESTONE_GROUP_IDS_BY_LEAGUE"
             )
     assert not problems, problems

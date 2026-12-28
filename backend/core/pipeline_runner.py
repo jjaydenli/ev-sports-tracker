@@ -570,7 +570,7 @@ def run_refresh(
                 if skip_scrape
                 else (*dfs_sources, *book_sources)
             )
-            betr_props, dk_props, fd_props, espn_props = load_comparison_inputs(
+            betr_props, dk_props, fd_props, tsb_props = load_comparison_inputs(
                 data_path,
                 expected_run_id=expected_run_id,
                 active_sources=active_sources,
@@ -578,10 +578,10 @@ def run_refresh(
             if not betr_props:
                 logger.error("missing betr normalized props for EV scan")
                 return 1
-            if not dk_props and not fd_props and not espn_props:
+            if not dk_props and not fd_props and not tsb_props:
                 logger.error(
                     "missing sharp book normalized props for EV scan "
-                    "(need dk, fd, and/or espn)"
+                    "(need dk, fd, and/or tsb)"
                 )
                 return 1
 
@@ -590,7 +590,7 @@ def run_refresh(
                 betr_props,
                 dk_props,
                 fd_props=fd_props or None,
-                espn_props=espn_props or None,
+                tsb_props=tsb_props or None,
                 include_flat_lines=include_flat_lines,
             )
             scan = run_ev_scan(
@@ -704,7 +704,7 @@ def build_parser() -> argparse.ArgumentParser:
         type=str,
         default=None,
         metavar="BOOKS",
-        help="comma-separated sportsbooks (dk, fd, espn); default: all configured",
+        help="comma-separated sportsbooks (dk, fd, tsb); default: all configured",
     )
 
     leagues = parser.add_argument_group("Leagues")

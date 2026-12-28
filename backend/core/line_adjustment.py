@@ -28,9 +28,9 @@ EV_ELIGIBLE_ADJUSTMENT_METHODS: frozenset[str] = frozenset(
         "fd_exact",
         "fd_alt",
         "fd_interpolated",
-        "espn_exact",
-        "espn_alt",
-        "espn_interpolated",
+        "tsb_exact",
+        "tsb_alt",
+        "tsb_interpolated",
         "milestone_exact",
         "milestone_interpolated",
         "multi_book_consensus",
@@ -88,7 +88,7 @@ def fair_probs_from_resolved(resolved: ResolvedSharpQuote) -> tuple[float, float
 
 
 def book_prefix(book: str) -> str:
-    return {"DraftKings": "dk", "FanDuel": "fd", "ESPN": "espn"}.get(book, book.lower())
+    return {"DraftKings": "dk", "FanDuel": "fd", "theScore Bet": "tsb"}.get(book, book.lower())
 
 
 def _exact_ou_method(book: str, is_alt: bool) -> str:

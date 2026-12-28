@@ -1,11 +1,11 @@
-"""ESPN (TheScore Bet) GraphQL persisted-query client + O/U drawer flatten.
+"""theScore Bet GraphQL persisted-query client + O/U drawer flatten.
 
 Transport is GraphQL **persisted queries over GET**: the client sends only
 ``operationName`` + ``variables`` + an ``extensions`` blob carrying the query's
 ``sha256Hash`` (server-side body). The read chain is CompetitionPage → Lines section →
 games → per-event prop sections → O/U drawers → drawer content (the O/U leaf), or one
 ``CompetitionDrawerContent`` per drawer for every game of a league at once. Flatten
-is pure; all I/O goes through :class:`ESPNGraphQLClient`.
+is pure; all I/O goes through :class:`TSBGraphQLClient`.
 """
 
 from __future__ import annotations
@@ -19,11 +19,11 @@ import httpx
 from loguru import logger
 
 from config.api_headers import (
-    ESPN_GRAPHQL_PERSISTED_PATH,
-    ESPN_SPORTSBOOK_API_HOST,
-    build_espn_headers,
+    TSB_GRAPHQL_PERSISTED_PATH,
+    TSB_SPORTSBOOK_API_HOST,
+    build_tsb_headers,
 )
-from config.espn_competitions import (
+from config.tsb_competitions import (
     competition_drawer_input,
     extract_event_prop_sections,
     extract_games,
@@ -31,16 +31,16 @@ from config.espn_competitions import (
     extract_section_drawers,
     strip_node_prefix,
 )
-from config.espn_markets import (
+from config.tsb_markets import (
     canonical_market_for_group_id,
     canonical_market_for_milestone_label,
 )
-from config.espn_queries import persisted_query_extensions, persisted_query_hash
+from config.tsb_queries import persisted_query_extensions, persisted_query_hash
 from scrapers.sportsbooks.block_ledger import BLOCKED_STATUSES
-from scrapers.sportsbooks.espn_auth import ESPNAuthError, ensure_espn_token
+from scrapers.sportsbooks.tsb_auth import TSBAuthError, ensure_tsb_token
 from utils.formatting import normalize_odds_string
 
-ESPN_SPORTSBOOK = "ESPN"
+TSB_SPORTSBOOK = "theScore Bet"
 LINE_KIND_OU = "ou"
 LINE_KIND_MILESTONE = "milestone"
 TOKEN_REFUSED_STATUSES = frozenset({401, 403})
@@ -53,7 +53,7 @@ _STOPPING_STATUSES = TOKEN_REFUSED_STATUSES | BLOCKED_STATUSES
 def persisted_query_url(operation_name: str) -> str:
     """Return the persisted-query GET URL (hash is the trailing path segment)."""
     return (
-        f"{ESPN_SPORTSBOOK_API_HOST}{ESPN_GRAPHQL_PERSISTED_PATH}/"
+        f"{TSB_SPORTSBOOK_API_HOST}{TSB_GRAPHQL_PERSISTED_PATH}/"
         f"{persisted_query_hash(operation_name)}"
     )
 
@@ -71,12 +71,12 @@ def persisted_query_params(
 
 
 @dataclass
-class ESPNGraphQLClient:
+class TSBGraphQLClient:
     """Authenticated persisted-query GET client for one run.
 
     The first 401/403 re-mints the token via Startup (stable install id) and retries
     once. A refusal after that, or any 429, stops the client: every later request
-    returns None without being sent. Raises ESPNAuthError when the fresh token gets a 401.
+    returns None without being sent. Raises TSBAuthError when the fresh token gets a 401.
     """
 
     client: httpx.AsyncClient
@@ -107,16 +107,16 @@ class ESPNGraphQLClient:
             return response.json()
         except httpx.HTTPStatusError as exc:
             if exc.response.status_code == 401:
-                raise ESPNAuthError("theScore Bet rejected a token it just issued (401)") from exc
+                raise TSBAuthError("theScore Bet rejected a token it just issued (401)") from exc
             logger.error(
-                f"espn {self._describe(operation_name, variables)} failed: "
+                f"tsb {self._describe(operation_name, variables)} failed: "
                 f"{exc.response.status_code} — "
                 f"{exc.response.text[:300]}"
             )
             return None
         except httpx.RequestError as exc:
             logger.error(
-                f"espn {self._describe(operation_name, variables)} request failed: "
+                f"tsb {self._describe(operation_name, variables)} request failed: "
                 f"no reply: {exc!r}"
             )
             return None
@@ -128,7 +128,7 @@ class ESPNGraphQLClient:
         return await self.client.get(
             persisted_query_url(operation_name),
             params=persisted_query_params(operation_name, variables),
-            headers=build_espn_headers(self.install_id, self.token),
+            headers=build_tsb_headers(self.install_id, self.token),
             timeout=15.0,
         )
 
@@ -145,14 +145,14 @@ class ESPNGraphQLClient:
                 return refused
             if not self._refreshed:
                 logger.debug(
-                    f"espn {operation_name} got {refused.status_code}; re-minting token"
+                    f"tsb {operation_name} got {refused.status_code}; re-minting token"
                 )
                 self._refreshed = True
                 try:
-                    _, self.token = await ensure_espn_token(
+                    _, self.token = await ensure_tsb_token(
                         client=self.client, force_refresh=True
                     )
-                except ESPNAuthError:
+                except TSBAuthError:
                     self._stopped = True
                     raise
                 retried = await self._get(operation_name, variables)
@@ -177,9 +177,9 @@ class ESPNGraphQLClient:
 # --- fetch chain (CompetitionPage → drawer content) --------------------------
 
 
-async def fetch_lines_section_id(api: ESPNGraphQLClient, league: str) -> str | None:
+async def fetch_lines_section_id(api: TSBGraphQLClient, league: str) -> str | None:
     """Resolve the default Lines section id for a league via CompetitionPage."""
-    from config.espn_competitions import competition_canonical_url, lines_section_id
+    from config.tsb_competitions import competition_canonical_url, lines_section_id
 
     cached = lines_section_id(league)
     if cached:
@@ -192,7 +192,7 @@ async def fetch_lines_section_id(api: ESPNGraphQLClient, league: str) -> str | N
     return extract_lines_section_id(payload)
 
 
-async def fetch_games(api: ESPNGraphQLClient, section_id: str) -> list[dict[str, Any]]:
+async def fetch_games(api: TSBGraphQLClient, section_id: str) -> list[dict[str, Any]]:
     """Fetch the Lines-section games list; raises when the server answers without the section."""
     payload = await api.request(
         "CompetitionPageSectionLinesTabNode",
@@ -217,7 +217,7 @@ async def fetch_games(api: ESPNGraphQLClient, section_id: str) -> list[dict[str,
 
 
 async def fetch_event_prop_sections(
-    api: ESPNGraphQLClient,
+    api: TSBGraphQLClient,
     *,
     canonical_url: str,
     league: str,
@@ -230,7 +230,7 @@ async def fetch_event_prop_sections(
 
 
 async def fetch_section_drawers(
-    api: ESPNGraphQLClient,
+    api: TSBGraphQLClient,
     *,
     section_id: str,
 ) -> list[dict[str, str]]:
@@ -258,7 +258,7 @@ def _event_ref_from_drawer_id(drawer_id: str) -> str | None:
 
 
 async def fetch_drawer_content(
-    api: ESPNGraphQLClient,
+    api: TSBGraphQLClient,
     *,
     drawer_id: str,
     group_id: str,
@@ -287,7 +287,7 @@ async def fetch_drawer_content(
 
 
 async def fetch_league_drawer_content(
-    api: ESPNGraphQLClient, *, league: str, group_id: str
+    api: TSBGraphQLClient, *, league: str, group_id: str
 ) -> dict[str, Any] | None:
     """Fetch one drawer across every game of a league; see ``split_league_drawer``."""
     return await api.request(
@@ -363,7 +363,7 @@ def split_league_drawer(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
                 continue
             cards_by_event.setdefault(event_id, []).append(card)
     if unplaced:
-        logger.debug(f"espn {drawer.get('id')}: skipped {unplaced} cards that name no game")
+        logger.debug(f"tsb {drawer.get('id')}: skipped {unplaced} cards that name no game")
     return {
         event_id: {
             "data": {"eventDrawer": {"drawerChildren": [{"marketplaceShelfChildren": cards}]}}
@@ -430,7 +430,7 @@ def flatten_drawer_content(
                 prop = grouped.get(key)
                 if prop is None:
                     prop = {
-                        "sportsbook": ESPN_SPORTSBOOK,
+                        "sportsbook": TSB_SPORTSBOOK,
                         "event_id": event_id,
                         "tab": section_slug,
                         "player": player,
@@ -455,7 +455,7 @@ def flatten_drawer_content(
     return list(grouped.values())
 
 
-def count_espn_line_rows(props: list[dict[str, Any]]) -> int:
+def count_tsb_line_rows(props: list[dict[str, Any]]) -> int:
     """Count O/U line rows across grouped (or legacy flat) master-board props."""
     total = 0
     for prop in props:
@@ -539,7 +539,7 @@ def flatten_milestone_drawer_content(
                     seen.add(key)
                     rows.append(
                         {
-                            "sportsbook": ESPN_SPORTSBOOK,
+                            "sportsbook": TSB_SPORTSBOOK,
                             "event_id": event_id,
                             "tab": section_slug,
                             "player": player,
@@ -581,7 +581,7 @@ def flatten_milestone_drawer_content(
                     seen.add(key)
                     rows.append(
                         {
-                            "sportsbook": ESPN_SPORTSBOOK,
+                            "sportsbook": TSB_SPORTSBOOK,
                             "event_id": event_id,
                             "tab": section_slug,
                             "player": player,

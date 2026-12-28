@@ -5522,9 +5522,9 @@
    "event_start": "2026-12-16T04:10:00.000Z"
   }
  ],
- "espn": [
+ "tsb": [
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "points",
    "line": 24.5,
@@ -5542,7 +5542,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "points",
    "line": 29.5,
@@ -5560,7 +5560,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "points",
    "line": 34.5,
@@ -5578,7 +5578,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "points",
    "line": 39.5,
@@ -5596,7 +5596,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "points",
    "line": 44.5,
@@ -5614,7 +5614,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "points",
    "line": 9.5,
@@ -5632,7 +5632,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "points",
    "line": 14.5,
@@ -5650,7 +5650,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "points",
    "line": 19.5,
@@ -5668,7 +5668,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "points",
    "line": 24.5,
@@ -5686,7 +5686,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "points",
    "line": 32.5,
@@ -5704,7 +5704,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "points",
    "line": 8.5,
@@ -5722,7 +5722,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "rebounds",
    "line": 9.5,
@@ -5740,7 +5740,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "rebounds",
    "line": 11.5,
@@ -5758,7 +5758,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "rebounds",
    "line": 13.5,
@@ -5776,7 +5776,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "rebounds",
    "line": 15.5,
@@ -5794,7 +5794,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "rebounds",
    "line": 3.5,
@@ -5812,7 +5812,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "rebounds",
    "line": 5.5,
@@ -5830,7 +5830,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "rebounds",
    "line": 7.5,
@@ -5848,7 +5848,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "rebounds",
    "line": 9.5,
@@ -5866,7 +5866,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "rebounds",
    "line": 13.5,
@@ -5884,7 +5884,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Tobias Harris",
    "market": "rebounds",
    "line": 3.5,
@@ -5902,7 +5902,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "assists",
    "line": 1.5,
@@ -5920,7 +5920,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "assists",
    "line": 3.5,
@@ -5938,7 +5938,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "assists",
    "line": 5.5,
@@ -5956,7 +5956,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "assists",
    "line": 7.5,
@@ -5974,7 +5974,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "assists",
    "line": 9.5,
@@ -5992,7 +5992,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "assists",
    "line": 3.5,
@@ -6010,7 +6010,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "threes",
    "line": 1.5,
@@ -6028,7 +6028,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "threes",
    "line": 2.5,
@@ -6046,7 +6046,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "threes",
    "line": 3.5,
@@ -6064,7 +6064,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "threes",
    "line": 4.5,
@@ -6082,7 +6082,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "threes",
    "line": 5.5,
@@ -6100,7 +6100,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "threes",
    "line": 6.5,
@@ -6118,7 +6118,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "threes",
    "line": 2.5,
@@ -6136,7 +6136,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 34.5,
@@ -6154,7 +6154,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 39.5,
@@ -6172,7 +6172,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 44.5,
@@ -6190,7 +6190,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 49.5,
@@ -6208,7 +6208,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 54.5,
@@ -6226,7 +6226,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 59.5,
@@ -6244,7 +6244,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 64.5,
@@ -6262,7 +6262,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+reb",
    "line": 34.5,
@@ -6280,7 +6280,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+reb",
    "line": 39.5,
@@ -6298,7 +6298,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+reb",
    "line": 44.5,
@@ -6316,7 +6316,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+reb",
    "line": 49.5,
@@ -6334,7 +6334,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+reb",
    "line": 54.5,
@@ -6352,7 +6352,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+reb",
    "line": 59.5,
@@ -6370,7 +6370,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 24.5,
@@ -6388,7 +6388,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 29.5,
@@ -6406,7 +6406,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 34.5,
@@ -6424,7 +6424,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 39.5,
@@ -6442,7 +6442,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 44.5,
@@ -6460,7 +6460,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 49.5,
@@ -6478,7 +6478,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 54.5,
@@ -6496,7 +6496,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 59.5,
@@ -6514,7 +6514,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "reb+ast",
    "line": 11.5,
@@ -6532,7 +6532,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "reb+ast",
    "line": 14.5,
@@ -6550,7 +6550,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "reb+ast",
    "line": 17.5,
@@ -6568,7 +6568,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "reb+ast",
    "line": 19.5,
@@ -6586,7 +6586,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pra",
    "line": 49.5,
@@ -6604,7 +6604,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+reb",
    "line": 45.5,
@@ -6622,7 +6622,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "pts+ast",
    "line": 36.5,
@@ -6640,7 +6640,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "reb+ast",
    "line": 16.5,
@@ -6658,7 +6658,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "stl+blk",
    "line": 2.5,
@@ -6676,7 +6676,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "stl+blk",
    "line": 3.5,
@@ -6694,7 +6694,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "stl+blk",
    "line": 4.5,
@@ -6712,7 +6712,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "stl+blk",
    "line": 5.5,
@@ -6730,7 +6730,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "stl+blk",
    "line": 7.5,
@@ -6748,7 +6748,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Victor Wembanyama",
    "market": "stl+blk",
    "line": 9.5,
@@ -6766,7 +6766,7 @@
    "game": "SAS@CLE"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "points",
    "line": 19.5,
@@ -6784,7 +6784,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "points",
    "line": 24.5,
@@ -6802,7 +6802,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "points",
    "line": 29.5,
@@ -6820,7 +6820,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "points",
    "line": 34.5,
@@ -6838,7 +6838,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "points",
    "line": 39.5,
@@ -6856,7 +6856,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "points",
    "line": 44.5,
@@ -6874,7 +6874,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "points",
    "line": 9.5,
@@ -6892,7 +6892,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "points",
    "line": 14.5,
@@ -6910,7 +6910,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "points",
    "line": 19.5,
@@ -6928,7 +6928,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "points",
    "line": 24.5,
@@ -6946,7 +6946,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "points",
    "line": 29.5,
@@ -6964,7 +6964,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "points",
    "line": 25.5,
@@ -6982,7 +6982,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "points",
    "line": 11.5,
@@ -7000,7 +7000,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "rebounds",
    "line": 5.5,
@@ -7018,7 +7018,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "rebounds",
    "line": 7.5,
@@ -7036,7 +7036,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "rebounds",
    "line": 9.5,
@@ -7054,7 +7054,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "rebounds",
    "line": 11.5,
@@ -7072,7 +7072,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "rebounds",
    "line": 13.5,
@@ -7090,7 +7090,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "rebounds",
    "line": 15.5,
@@ -7108,7 +7108,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "rebounds",
    "line": 7.5,
@@ -7126,7 +7126,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "assists",
    "line": 5.5,
@@ -7144,7 +7144,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "assists",
    "line": 7.5,
@@ -7162,7 +7162,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "assists",
    "line": 9.5,
@@ -7180,7 +7180,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "assists",
    "line": 11.5,
@@ -7198,7 +7198,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "assists",
    "line": 6.5,
@@ -7216,7 +7216,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "threes",
    "line": 1.5,
@@ -7234,7 +7234,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "threes",
    "line": 2.5,
@@ -7252,7 +7252,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "threes",
    "line": 3.5,
@@ -7270,7 +7270,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "threes",
    "line": 4.5,
@@ -7288,7 +7288,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "threes",
    "line": 5.5,
@@ -7306,7 +7306,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "threes",
    "line": 6.5,
@@ -7324,7 +7324,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "threes",
    "line": 2.5,
@@ -7342,7 +7342,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 29.5,
@@ -7360,7 +7360,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 34.5,
@@ -7378,7 +7378,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 39.5,
@@ -7396,7 +7396,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 44.5,
@@ -7414,7 +7414,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 49.5,
@@ -7432,7 +7432,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 54.5,
@@ -7450,7 +7450,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 59.5,
@@ -7468,7 +7468,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 64.5,
@@ -7486,7 +7486,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 24.5,
@@ -7504,7 +7504,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 29.5,
@@ -7522,7 +7522,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 34.5,
@@ -7540,7 +7540,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 39.5,
@@ -7558,7 +7558,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 44.5,
@@ -7576,7 +7576,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 49.5,
@@ -7594,7 +7594,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 54.5,
@@ -7612,7 +7612,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 7.5,
@@ -7630,7 +7630,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 9.5,
@@ -7648,7 +7648,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 11.5,
@@ -7666,7 +7666,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 14.5,
@@ -7684,7 +7684,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 19.5,
@@ -7702,7 +7702,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 24.5,
@@ -7720,7 +7720,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 29.5,
@@ -7738,7 +7738,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 7.5,
@@ -7756,7 +7756,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 9.5,
@@ -7774,7 +7774,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 11.5,
@@ -7792,7 +7792,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 14.5,
@@ -7810,7 +7810,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 19.5,
@@ -7828,7 +7828,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 24.5,
@@ -7846,7 +7846,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 29.5,
@@ -7864,7 +7864,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 24.5,
@@ -7882,7 +7882,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 29.5,
@@ -7900,7 +7900,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 34.5,
@@ -7918,7 +7918,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 39.5,
@@ -7936,7 +7936,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 44.5,
@@ -7954,7 +7954,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 49.5,
@@ -7972,7 +7972,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 54.5,
@@ -7990,7 +7990,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "reb+ast",
    "line": 9.5,
@@ -8008,7 +8008,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "reb+ast",
    "line": 11.5,
@@ -8026,7 +8026,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "reb+ast",
    "line": 14.5,
@@ -8044,7 +8044,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "reb+ast",
    "line": 17.5,
@@ -8062,7 +8062,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "reb+ast",
    "line": 19.5,
@@ -8080,7 +8080,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pra",
    "line": 40.5,
@@ -8098,7 +8098,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+reb",
    "line": 33.5,
@@ -8116,7 +8116,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+reb",
    "line": 14.5,
@@ -8134,7 +8134,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "pts+ast",
    "line": 32.5,
@@ -8152,7 +8152,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Cameron Johnson",
    "market": "pts+ast",
    "line": 13.5,
@@ -8170,7 +8170,7 @@
    "game": "DEN@POR"
   },
   {
-   "sportsbook": "ESPN",
+   "sportsbook": "theScore Bet",
    "player": "Deni Avdija",
    "market": "reb+ast",
    "line": 14.5,

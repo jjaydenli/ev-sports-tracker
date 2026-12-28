@@ -66,7 +66,7 @@ Confirmed ids parked on capability — not in any `dk_subcategories.py` map.
 
 ### Live batter milestone (verified 2026-07-23)
 
-`DK_MLB_LIVE_MILESTONE_STAT_CATEGORIES` in `backend/config/dk_subcategories.py` — all 12 batter markets verified on a live KC@DET game, plus live pitcher `pitching_strikeouts` milestone (`17481`, verified 2026-07-27). Full id table in [draftkings.md](draftkings.md). Includes `batting_strikeouts` (`17490`, distinct from the pregame `17849` above) plus three markets Betr does not currently offer (`home_runs`, `stolen_bases`, `triples`) — stored for when/if Betr adds them; ESPN already has canonical `home_runs`/`stolen_bases` entries.
+`DK_MLB_LIVE_MILESTONE_STAT_CATEGORIES` in `backend/config/dk_subcategories.py` — all 12 batter markets verified on a live KC@DET game, plus live pitcher `pitching_strikeouts` milestone (`17481`, verified 2026-07-27). Full id table in [draftkings.md](draftkings.md). Includes `batting_strikeouts` (`17490`, distinct from the pregame `17849` above) plus three markets Betr does not currently offer (`home_runs`, `stolen_bases`, `triples`) — stored for when/if Betr adds them; theScore Bet already has canonical `home_runs`/`stolen_bases` entries.
 
 ## Live batter + pitcher O/U
 

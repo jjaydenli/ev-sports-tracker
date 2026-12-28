@@ -8,7 +8,7 @@ verdict logic below is shared. DraftKings has no tab listing, so its adapter swe
 numeric ids near the configured ones (ids cluster). FanDuel lists its tabs on every
 event page, so one request per event is enough; its tabs depend on the event itself,
 so pick a live game with --event-id, since --state does not filter FanDuel's slate.
-ESPN has no adapter: ``probe_espn_milestone_drawers`` already prints every drawer.
+theScore Bet has no adapter: ``probe_tsb_milestone_drawers`` already prints every drawer.
 
 Verdicts are guarded twice, because a false "absent" hides a market for a season:
 

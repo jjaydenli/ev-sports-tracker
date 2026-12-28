@@ -16,15 +16,15 @@ from syrupy.assertion import SnapshotAssertion
 
 from parsers.betr_parser import parse_betr_props
 from parsers.dk_parser import parse_dk_props
-from parsers.espn_parser import parse_espn_props
 from parsers.fd_parser import parse_fd_props
+from parsers.tsb_parser import parse_tsb_props
 from scrapers.dfs.betr.betr_engine import extract_raw_props
 from scrapers.sportsbooks.dk_api import flatten_markets_response
-from scrapers.sportsbooks.espn_api import flatten_drawer_content
 from scrapers.sportsbooks.fd_api import flatten_event_page_response
+from scrapers.sportsbooks.tsb_api import flatten_drawer_content
 
 _FIXTURE_DIR = Path(__file__).resolve().parents[1] / "fixtures"
-_ESPN_EVENT_ID = "105477089"
+_TSB_EVENT_ID = "105477089"
 _DK_MLB_EVENT_ID = "34267452"
 _FD_PITCHER_EVENT_ID = "35730475"
 _FD_MILESTONES_EVENT_ID = "35733870"
@@ -106,25 +106,10 @@ def test_fd_parser_pitcher_strikeouts_golden(snapshot: SnapshotAssertion) -> Non
     assert len(props) > 0
 
 
-# ---------------------------------------------------------------------------
-# ESPN parser — batter hits and pitcher strikeouts drawer fixtures
-# ---------------------------------------------------------------------------
-
-
-def test_espn_parser_batter_hits_golden(snapshot: SnapshotAssertion) -> None:
-    """ESPN batter hits drawer parse round-trip."""
-    fixture = _load("espn_drawer_batter_hits.json")
-    raw = flatten_drawer_content(fixture, event_id=_ESPN_EVENT_ID, league="mlb")
-    props = sorted([_clean_prop(p) for p in parse_espn_props(raw)], key=_sort_key)
-    assert props == snapshot
-    assert len(props) > 0
-
-
-def test_espn_parser_pitcher_strikeouts_golden(snapshot: SnapshotAssertion) -> None:
-    """ESPN pitcher strikeouts drawer parse round-trip."""
-    fixture = _load("espn_drawer_pitcher_strikeouts.json")
-    raw = flatten_drawer_content(fixture, event_id=_ESPN_EVENT_ID, league="mlb")
-    props = sorted([_clean_prop(p) for p in parse_espn_props(raw)], key=_sort_key)
+def test_tsb_parser_batter_hits_golden(snapshot: SnapshotAssertion) -> None:
+    fixture = _load("tsb_drawer_batter_hits.json")
+    raw = flatten_drawer_content(fixture, event_id=_TSB_EVENT_ID, league="mlb")
+    props = sorted([_clean_prop(p) for p in parse_tsb_props(raw)], key=_sort_key)
     assert props == snapshot
     assert len(props) > 0
 

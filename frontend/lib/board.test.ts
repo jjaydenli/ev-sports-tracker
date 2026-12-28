@@ -143,7 +143,7 @@ describe("bookLine", () => {
         { line: 19.5, over_odds: -270, under_odds: null, nearest: false },
         { line: 22.5, over_odds: -114, under_odds: -114, nearest: true },
       ],
-      ESPN: [
+      "theScore Bet": [
         { line: 19.5, over_odds: -240, under_odds: null, nearest: false },
         { line: 22.5, over_odds: -110, under_odds: -120, nearest: true },
       ],
@@ -157,7 +157,7 @@ describe("bookLine", () => {
     });
   });
 
-  it("finds theScore Bet's marked rung under its data name", () => {
+  it("shows the marked rung when a book has no price at Betr's line", () => {
     expect(bookLine(DOSUNMU_PTS_AST, SCORE_BET)).toEqual({
       gapLine: 22.5,
       prices: { over: -110, under: -120 },
@@ -192,7 +192,7 @@ describe("bookTip", () => {
 describe("bookChance", () => {
   const row = {
     [F.line]: 4.5,
-    [F.hitPctByBook]: { DraftKings: 74.2, ESPN: 76.8 },
+    [F.hitPctByBook]: { DraftKings: 74.2, "theScore Bet": 76.8 },
   };
   const atLine = { gapLine: null, prices: { over: -300, under: 240 } };
   const gap = { gapLine: 5.5, prices: { over: -132, under: 100 } };
@@ -214,15 +214,15 @@ describe("hitWarning", () => {
     [F.dkOver]: -290,
     [F.fdOver]: -102,
     [F.fdUnder]: -130,
-    [F.espnOver]: -500,
-    [F.hitPctByBook]: { DraftKings: 69.49, FanDuel: 47.18, ESPN: 78.86 },
+    [F.tsbOver]: -500,
+    [F.hitPctByBook]: { DraftKings: 69.49, FanDuel: 47.18, "theScore Bet": 78.86 },
   };
   const BURRIES_TWO_PRICES_ONE_CHANCE = {
     [F.line]: 18.5,
     [F.hitPctByBook]: { FanDuel: 55.89 },
     [F.ladderRungs]: {
       FanDuel: [{ line: 19.5, over_odds: -108, under_odds: -122, nearest: true }],
-      ESPN: [{ line: 19.5, over_odds: -120, under_odds: null, nearest: true }],
+      "theScore Bet": [{ line: 19.5, over_odds: -120, under_odds: null, nearest: true }],
     },
   };
   const WATSON_ONE_BOOK = {
@@ -234,10 +234,10 @@ describe("hitWarning", () => {
   };
   const KUMINGA_LINES_DIFFER = {
     [F.line]: 15.5,
-    [F.hitPctByBook]: { FanDuel: 57.1, ESPN: 59.11 },
+    [F.hitPctByBook]: { FanDuel: 57.1, "theScore Bet": 59.11 },
     [F.ladderRungs]: {
       FanDuel: [{ line: 16.5, over_odds: -110, under_odds: -120, nearest: true }],
-      ESPN: [{ line: 14.5, over_odds: -250, under_odds: null, nearest: true }],
+      "theScore Bet": [{ line: 14.5, over_odds: -250, under_odds: null, nearest: true }],
     },
   };
 
@@ -295,10 +295,10 @@ describe("lineSourceWords", () => {
     );
   });
 
-  it("names every averaged book by its display name", () => {
+  it("names every averaged book", () => {
     const row = {
       [F.lineSource]: "multi_book_consensus",
-      [F.sharpBooks]: ["DraftKings", "FanDuel", "ESPN"],
+      [F.sharpBooks]: ["DraftKings", "FanDuel", "theScore Bet"],
     };
     expect(lineSourceWords(row)).toBe(
       "Fair price at Betr's number, averaged across DraftKings, FanDuel, and theScore Bet",
@@ -309,7 +309,7 @@ describe("lineSourceWords", () => {
 describe("emptyCause", () => {
   it.each([
     ["no Betr league ok", { "betr:NBA": "no_events", "betr:WNBA": "skipped", "dk:NBA": "ok" }, "No Betr props right now"],
-    ["Betr ok, no book ok", { "betr:NBA": "ok", "dk:NBA": "no_events", "espn:NBA": "skipped" }, "No book lines posted"],
+    ["Betr ok, no book ok", { "betr:NBA": "ok", "dk:NBA": "no_events", "tsb:NBA": "skipped" }, "No book lines posted"],
     ["both ok, nothing matched", { "betr:NBA": "ok", "dk:NBA": "failed", "fd:NBA": "ok" }, "No book lines match Betr's props"],
   ])("%s", (_case, statuses, expected) => {
     expect(emptyCause(runWith("empty", statuses), BETR)).toBe(expected);

@@ -1,4 +1,4 @@
-"""ESPN (TheScore Bet) scraper — GraphQL persisted-query O/U player props.
+"""theScore Bet scraper — GraphQL persisted-query O/U player props.
 
 Lifecycle (BaseScraper): ``authenticate()`` mints the anonymous JWE once, then
 ``scrape()`` walks CompetitionPage → Lines section → games, then fetches each drawer
@@ -18,8 +18,8 @@ from typing import Any
 import httpx
 from loguru import logger
 
-from config.api_headers import espn_client_headers
-from config.espn_markets import (
+from config.api_headers import tsb_client_headers
+from config.tsb_markets import (
     canonical_market_for_drawer,
     default_scrape_markets_for_league,
     known_markets_for_league,
@@ -27,9 +27,9 @@ from config.espn_markets import (
 )
 from scrapers.base_scraper import BaseScraper
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from scrapers.sportsbooks.espn_api import (
-    ESPNGraphQLClient,
-    count_espn_line_rows,
+from scrapers.sportsbooks.tsb_api import (
+    TSBGraphQLClient,
+    count_tsb_line_rows,
     fetch_drawer_content,
     fetch_event_prop_sections,
     fetch_games,
@@ -40,9 +40,9 @@ from scrapers.sportsbooks.espn_api import (
     flatten_milestone_drawer_content,
     split_league_drawer,
 )
-from scrapers.sportsbooks.espn_auth import (
-    ESPNAuthError,
-    ensure_espn_token,
+from scrapers.sportsbooks.tsb_auth import (
+    TSBAuthError,
+    ensure_tsb_token,
     resolve_app_version,
 )
 
@@ -51,8 +51,8 @@ _JITTER_SECONDS = 0.25
 _MIN_GAMES_WITH_PROPS_TO_WARN = 2
 
 
-class ESPNEngine(BaseScraper):
-    sportsbook_name = "ESPN"
+class TSBEngine(BaseScraper):
+    sportsbook_name = "theScore Bet"
 
     def __init__(
         self,
@@ -79,20 +79,20 @@ class ESPNEngine(BaseScraper):
 
     async def authenticate(self) -> str | None:
         """Resolve the app version, then mint (or reuse) the anonymous JWE; returns the token."""
-        self._client_headers = espn_client_headers(await resolve_app_version())
+        self._client_headers = tsb_client_headers(await resolve_app_version())
         async with httpx.AsyncClient(
             headers=self._client_headers, follow_redirects=True
         ) as client:
-            self._install_id, self._token = await ensure_espn_token(client=client)
+            self._install_id, self._token = await ensure_tsb_token(client=client)
         return self._token
 
-    async def _resolve_games(self, api: ESPNGraphQLClient) -> list[dict[str, Any]]:
+    async def _resolve_games(self, api: TSBGraphQLClient) -> list[dict[str, Any]]:
         if self.explicit_game_urls:
             return [{"event_id": "", "canonical_url": url} for url in self.explicit_game_urls]
 
         section_id = await fetch_lines_section_id(api, self.league)
         if not section_id:
-            logger.debug(f"no espn Lines section for {self.league}")
+            logger.debug(f"no tsb Lines section for {self.league}")
             return []
         all_games = await fetch_games(api, section_id)
         active = [
@@ -115,7 +115,7 @@ class ESPNEngine(BaseScraper):
             logger.debug(
                 f"skipped {skipped} non-active {self.league.upper()} games (FINAL/SUSPENDED/other)"
             )
-        logger.debug(f"discovered {len(active)} {self.league.upper()} games from espn slate")
+        logger.debug(f"discovered {len(active)} {self.league.upper()} games from tsb slate")
         if self.live_only:
             return [g for g in active if self._event_live_map.get(g.get("event_id", ""))]
         return active
@@ -142,7 +142,7 @@ class ESPNEngine(BaseScraper):
 
     async def _scrape_drawer(
         self,
-        api: ESPNGraphQLClient,
+        api: TSBGraphQLClient,
         semaphore: asyncio.Semaphore,
         *,
         event_id: str,
@@ -162,7 +162,7 @@ class ESPNEngine(BaseScraper):
 
     async def _scrape_league_drawer(
         self,
-        api: ESPNGraphQLClient,
+        api: TSBGraphQLClient,
         semaphore: asyncio.Semaphore,
         *,
         event_ids: set[str],
@@ -187,7 +187,7 @@ class ESPNEngine(BaseScraper):
 
     async def _scrape_league_drawers(
         self,
-        api: ESPNGraphQLClient,
+        api: TSBGraphQLClient,
         semaphore: asyncio.Semaphore,
         *,
         event_ids: set[str],
@@ -196,14 +196,14 @@ class ESPNEngine(BaseScraper):
         results = await self.block_ledger.gather(
             [
                 (
-                    f"espn {self.league.upper()} drawer {drawer['group_id']}",
+                    f"tsb {self.league.upper()} drawer {drawer['group_id']}",
                     self._scrape_league_drawer(
                         api, semaphore, event_ids=event_ids, drawer=drawer
                     ),
                 )
                 for drawer in drawers
             ],
-            fatal=ESPNAuthError,
+            fatal=TSBAuthError,
         )
         rows: list[dict[str, Any]] = []
         missing: list[str] = []
@@ -223,13 +223,13 @@ class ESPNEngine(BaseScraper):
             logger.warning(
                 f"thescore bet {self.league.upper()}: no pregame odds for {', '.join(missing)}, "
                 f"though {games_with_props} games have props. "
-                "Its id may have changed: check config/espn_markets.py"
+                "Its id may have changed: check config/tsb_markets.py"
             )
         return rows
 
     async def _scrape_event(
         self,
-        api: ESPNGraphQLClient,
+        api: TSBGraphQLClient,
         semaphore: asyncio.Semaphore,
         game: dict[str, Any],
     ) -> list[dict[str, Any]]:
@@ -246,7 +246,7 @@ class ESPNEngine(BaseScraper):
                     continue
                 seen_group_ids.add(drawer["group_id"])
                 if canonical_market_for_drawer(drawer) in self.markets:
-                    label = f"espn {self.league.upper()} event {event_id} drawer"
+                    label = f"tsb {self.league.upper()} event {event_id} drawer"
                     drawer_jobs.append(
                         (
                             f"{label} {drawer['group_id']}",
@@ -255,13 +255,13 @@ class ESPNEngine(BaseScraper):
                             ),
                         )
                     )
-        results = await self.block_ledger.gather(drawer_jobs, fatal=ESPNAuthError)
+        results = await self.block_ledger.gather(drawer_jobs, fatal=TSBAuthError)
         return [row for rows in results for row in rows or []]
 
     async def scrape(self) -> list[dict[str, Any]]:
         unknown = self.markets - known_markets_for_league(self.league)
         if unknown:
-            logger.error(f"Unknown ESPN markets: {sorted(unknown)}")
+            logger.error(f"Unknown theScore Bet markets: {sorted(unknown)}")
             return []
         if self._token is None:
             await self.authenticate()
@@ -277,19 +277,19 @@ class ESPNEngine(BaseScraper):
             timeout=15.0,
             event_hooks=self.block_ledger.event_hooks,
         ) as client:
-            api = ESPNGraphQLClient(
+            api = TSBGraphQLClient(
                 client, self._install_id or "", self._token or "", league=self.league
             )
             games = await self._resolve_games(api)
             if not games:
-                logger.debug("No ESPN games available to scrape.")
+                logger.debug("No theScore Bet games available to scrape.")
                 return []
 
             drawers = league_drawers(self.league, self.markets)
             league_ids = {game["event_id"] for game in games if game["event_id"]} if drawers else set()
             jobs = [
                 (
-                    f"espn {self.league.upper()} event {game['event_id']}",
+                    f"tsb {self.league.upper()} event {game['event_id']}",
                     self._scrape_event(api, semaphore, game),
                 )
                 for game in games
@@ -298,13 +298,13 @@ class ESPNEngine(BaseScraper):
             if league_ids:
                 jobs.append(
                     (
-                        f"espn {self.league.upper()} league drawers",
+                        f"tsb {self.league.upper()} league drawers",
                         self._scrape_league_drawers(
                             api, semaphore, event_ids=league_ids, drawers=drawers
                         ),
                     )
                 )
-            results = await self.block_ledger.gather(jobs, fatal=ESPNAuthError)
+            results = await self.block_ledger.gather(jobs, fatal=TSBAuthError)
 
         for rows in results:
             for row in rows or []:
@@ -321,7 +321,7 @@ class ESPNEngine(BaseScraper):
                 all_props.append(row)
 
         logger.debug(
-            f"fetched {len(all_props)} espn props "
-            f"({count_espn_line_rows(all_props)} O/U lines) from {len(games)} games"
+            f"fetched {len(all_props)} tsb props "
+            f"({count_tsb_line_rows(all_props)} O/U lines) from {len(games)} games"
         )
         return all_props

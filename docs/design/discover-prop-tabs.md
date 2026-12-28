@@ -17,8 +17,8 @@ can be trusted when it says a tab is absent.
 - **A blocked request is unknown, never absent**, and it fails the run.
 - **Books plug in as adapters over one verdict.** Each adapter returns `TabProbe` rows and `summarize`
   decides. DraftKings has no tab listing, so its adapter sweeps ids near the configured ones, since ids
-  cluster. FanDuel names its tabs on every event page, so it needs one request per event. ESPN has no
-  adapter because `probe_espn_milestone_drawers` already prints every drawer.
+  cluster. FanDuel names its tabs on every event page, so it needs one request per event. theScore Bet has no
+  adapter because `probe_tsb_milestone_drawers` already prints every drawer.
 - **The sweep is bounded:** concurrency 2 by default, with a cap of 600 tabs per event.
 - **`classify_tab_shape` lives in `dk_api`, beside the selection parsing it reads.** It separates tabs
   the flatteners can read from Yes-only tabs, which fetch cleanly but flatten to zero rows.

@@ -1,5 +1,6 @@
 """What the ``./ev`` table says. Colour and layout are pinned whole by ``test_run_output_golden``."""
 
+from config.pipeline_sources import BOOK_SOURCES
 from config.team_abbrev import TEAM_ABBR_ALIASES, TEAM_FULL_NAME_TO_ABBR
 from core.ev_display import (
     EV_TABLE_HEADERS,
@@ -39,11 +40,11 @@ def test_market_labels_fit_the_column_and_name_one_market_each():
 def test_src_says_whether_the_sharp_price_is_quoted_inferred_or_adjusted():
     expected = {
         **dict.fromkeys(
-            ("exact", "dk_alt", "fd_exact", "fd_alt", "espn_exact", "espn_alt"), "exact"
+            ("exact", "dk_alt", "fd_exact", "fd_alt", "tsb_exact", "tsb_alt"), "exact"
         ),
         "milestone_exact": "ms◆",
         **dict.fromkeys(
-            ("dk_interpolated", "fd_interpolated", "espn_interpolated", "milestone_interpolated"),
+            ("dk_interpolated", "fd_interpolated", "tsb_interpolated", "milestone_interpolated"),
             "adj",
         ),
         "multi_book_consensus": "exact·3",
@@ -51,12 +52,21 @@ def test_src_says_whether_the_sharp_price_is_quoted_inferred_or_adjusted():
     unlabelled = EV_ELIGIBLE_ADJUSTMENT_METHODS - set(expected)
     assert not unlabelled, f"the engine ranks these with no expected Src label: {unlabelled}"
     for method, label in expected.items():
-        row = {"line_source": method, "sharp_books": ["DraftKings", "FanDuel", "ESPN"]}
+        row = {"line_source": method, "sharp_books": ["DraftKings", "FanDuel", "theScore Bet"]}
         assert _cells(row)["Src"] == label, method
 
     lone_book = {"line_source": "multi_book_consensus", "sharp_books": ["DraftKings"]}
     assert _cells(lone_book)["Src"] == "exact"
     assert _cells({"line_source": "some_future_method"})["Src"] == "?"
+
+
+def test_every_sportsbooks_line_sources_count_towards_ev_and_have_a_src_label():
+    labels = {"exact": "exact", "alt": "exact", "interpolated": "adj"}
+    for book in BOOK_SOURCES:
+        for kind, label in labels.items():
+            method = "exact" if (book, kind) == ("dk", "exact") else f"{book}_{kind}"
+            assert method in EV_ELIGIBLE_ADJUSTMENT_METHODS, f"{method} does not count towards EV"
+            assert _cells({"line_source": method})["Src"] == label, method
 
 
 def test_averaged_row_src_names_its_weakest_member():
@@ -91,9 +101,9 @@ def test_row_prints_each_field_under_its_header():
         "dk_under_odds": 110,
         "fd_over_odds": -125,
         "fd_under_odds": 105,
-        "espn_over_odds": -165,
-        "espn_under_odds": None,
-        "espn_milestone_one_sided": True,
+        "tsb_over_odds": -165,
+        "tsb_under_odds": None,
+        "tsb_milestone_one_sided": True,
         "line_source": "multi_book_consensus",
         "sharp_books": ["DraftKings", "FanDuel"],
         "is_live": True,
@@ -111,7 +121,7 @@ def test_row_prints_each_field_under_its_header():
         "EV%": "+3.2",
         "DraftKings": "-130/+110",
         "FanDuel": "-125/+105",
-        "ESPN BET": "-165/◆",
+        "theScore Bet": "-165/◆",
         "Src": "exact·2",
         "Live": "L",
     }
@@ -119,7 +129,7 @@ def test_row_prints_each_field_under_its_header():
 
 def test_missing_values_print_a_dash_and_ev_never_reads_minus_zero():
     cells = _cells({"player": "Test Player", "side": "over", "market": "points"})
-    blank = ("Lg", "Game", "Line", "Hit%", "EV%", "DraftKings", "FanDuel", "ESPN BET", "Live")
+    blank = ("Lg", "Game", "Line", "Hit%", "EV%", "DraftKings", "FanDuel", "theScore Bet", "Live")
     assert {header: cells[header] for header in blank} == dict.fromkeys(blank, "—")
 
     assert _cells({"ev_pct": -0.04})["EV%"] == "+0.0"

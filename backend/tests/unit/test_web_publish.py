@@ -478,8 +478,8 @@ _VERDICT_CASES = [
         "market-missing",
         {
             **_HEALTHY_SOURCES,
-            "espn:NBA": {
-                "source": "espn", "league": "NBA", "status": "ok", "prop_count": 1989,
+            "tsb:NBA": {
+                "source": "tsb", "league": "NBA", "status": "ok", "prop_count": 1989,
                 "missing_markets": ["Assists milestones", "Points(O/U)"],
             },
         },
@@ -487,7 +487,7 @@ _VERDICT_CASES = [
         [_status(200)],
         0,
         "### board updated: 3 rows\n\n"
-        "espn NBA has no pregame odds for: Assists milestones, Points(O/U)\n",
+        "tsb NBA has no pregame odds for: Assists milestones, Points(O/U)\n",
     ),
     ("no-dfs-props", _NO_DFS_PROPS, [], [_status(200)], 0, "### board updated: 0 rows\n"),
     (

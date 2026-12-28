@@ -21,7 +21,7 @@ SHARP_BOOKS: list[SharpBookConfig] = [
         milestone_fallback=True,
     ),
     SharpBookConfig(
-        "ESPN",
+        "theScore Bet",
         milestone_fallback=True,
     ),
 ]

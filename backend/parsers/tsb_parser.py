@@ -1,8 +1,8 @@
-"""Validate and canonicalize ESPN master board rows."""
+"""Validate and canonicalize theScore Bet master board rows."""
 
 from config.market_maps import get_canonical_market
 
-ESPN_SPORTSBOOK = "ESPN"
+TSB_SPORTSBOOK = "theScore Bet"
 REQUIRED_LINE_FIELDS = ("line", "over_odds", "under_odds")
 
 
@@ -16,8 +16,8 @@ def _line_entries(raw_prop: dict) -> list[dict]:
     return []
 
 
-def parse_espn_prop(raw_prop: dict) -> dict | None:
-    """Validate and normalize a single ESPN line row."""
+def parse_tsb_prop(raw_prop: dict) -> dict | None:
+    """Validate and normalize a single theScore Bet line row."""
     player = raw_prop.get("player")
     raw_market = raw_prop.get("market", "")
     line = raw_prop.get("line")
@@ -31,9 +31,9 @@ def parse_espn_prop(raw_prop: dict) -> dict | None:
         return None
 
     normalized = {
-        "sportsbook": raw_prop.get("sportsbook", ESPN_SPORTSBOOK),
+        "sportsbook": raw_prop.get("sportsbook", TSB_SPORTSBOOK),
         "player": player,
-        "market": get_canonical_market("espn", raw_market),
+        "market": get_canonical_market("tsb", raw_market),
         "line": float(line),
         "prop_type": raw_prop.get("prop_type", "standard"),
         "over_odds": raw_prop.get("over_odds"),
@@ -59,9 +59,9 @@ def parse_espn_prop(raw_prop: dict) -> dict | None:
     return normalized
 
 
-def parse_espn_props(raw_props: list[dict]) -> list[dict]:
+def parse_tsb_props(raw_props: list[dict]) -> list[dict]:
     """
-    Normalize ESPN master board props into line-level rows.
+    Normalize theScore Bet master board props into line-level rows.
 
     Grouped master-board entries (``lines`` ladder per player/market) expand to
     one normalized row per O/U line for ``build_player_market_ladder``.
@@ -69,7 +69,7 @@ def parse_espn_props(raw_props: list[dict]) -> list[dict]:
     normalized: list[dict] = []
     for raw_prop in raw_props:
         base = {
-            "sportsbook": raw_prop.get("sportsbook", ESPN_SPORTSBOOK),
+            "sportsbook": raw_prop.get("sportsbook", TSB_SPORTSBOOK),
             "player": raw_prop.get("player"),
             "market": raw_prop.get("market"),
             "line_kind": raw_prop.get("line_kind", "ou"),
@@ -89,7 +89,7 @@ def parse_espn_props(raw_props: list[dict]) -> list[dict]:
             base["is_live"] = True
         for line_row in _line_entries(raw_prop):
             merged = {**base, **line_row}
-            prop = parse_espn_prop(merged)
+            prop = parse_tsb_prop(merged)
             if prop:
                 normalized.append(prop)
     return normalized

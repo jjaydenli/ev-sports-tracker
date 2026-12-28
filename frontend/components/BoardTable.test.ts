@@ -61,7 +61,7 @@ describe("a shaky Hit %", () => {
     [F.fdOver]: -102,
     [F.fdUnder]: -130,
   };
-  const FAR_APART = { DraftKings: 69.49, FanDuel: 47.18, ESPN: 78.86 };
+  const FAR_APART = { DraftKings: 69.49, FanDuel: 47.18, "theScore Bet": 78.86 };
   const REASON = "Sportsbooks disagree: 47% to 79%.";
 
   function hitCell(chances: Record<string, number>): string {

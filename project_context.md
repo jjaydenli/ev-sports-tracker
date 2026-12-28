@@ -4,14 +4,14 @@
 
 ## 1. Project Overview
 
-+EV sports betting engine: compares fixed-payout player props on DFS apps (primarily **Betr**) against sharp sportsbook lines (**DraftKings**, **FanDuel**, **ESPN/TheScore Bet**). Standardizes naming, calculates no-vig fair value, outputs ranked JSON opportunities.
++EV sports betting engine: compares fixed-payout player props on DFS apps (primarily **Betr**) against sharp sportsbook lines (**DraftKings**, **FanDuel**, **theScore Bet**). Standardizes naming, calculates no-vig fair value, outputs ranked JSON opportunities.
 
 ## 2. Tech Stack
 
 - **Language:** Python async (`asyncio`, `httpx`)
 - **DFS:** Betr GraphQL (`betr_api.py`, `betr_auth`)
-- **Books:** DK REST (`dk_api.py`, `dk_engine.py`), FD REST (`fd_api.py`, `fd_engine.py`), ESPN GraphQL persisted-query (`espn_api.py`, `espn_auth.py`)
-- **Headers:** `config/api_headers.py` (`BETR_*`, `DK_*`, `FD_*`, `ESPN_*`; Betr JWT via `settings.py`/`betr_auth`)
+- **Books:** DK REST (`dk_api.py`, `dk_engine.py`), FD REST (`fd_api.py`, `fd_engine.py`), theScore Bet GraphQL persisted-query (`tsb_api.py`, `tsb_auth.py`)
+- **Headers:** `config/api_headers.py` (`BETR_*`, `DK_*`, `FD_*`, `TSB_*`; Betr JWT via `settings.py`/`betr_auth`)
 - **Logging:** `loguru` · **Testing:** `pytest`, `pytest-asyncio` (offline fixtures only)
 - **Live board:** external cron → GitHub Actions `workflow_dispatch` (scrape; the only trigger, GitHub's scheduler fires hours late) → FastAPI on Render (`backend/web/`, `psycopg`) → Postgres on Neon → Next.js on Vercel (`frontend/`, ISR)
 
@@ -40,12 +40,12 @@ Platform depth: [docs/betting_odds/](docs/betting_odds/). §3 is routing only �
 - **Code:** `fd_api.py`, `fd_engine.py`, `fd_parser.py`, `config/fd_markets.py`, `config/fd_competitions.py`
 - **Detail:** [docs/betting_odds/fanduel.md](docs/betting_odds/fanduel.md)
 
-### ESPN / TheScore Bet (sharp sportsbook)
+### theScore Bet (sharp sportsbook)
 
-- **Role:** Third sharp book (`espn`). GraphQL persisted queries + anonymous JWE auth; the app version is discovered from the live web bundle once per run, pinned `ESPN_APP_VERSION` as backup.
-- **Code:** `espn_api.py`, `espn_auth.py`, `espn_engine.py`, `espn_parser.py`, `config/espn_*.py`
+- **Role:** Third sharp book (`tsb`). GraphQL persisted queries + anonymous JWE auth; the app version is discovered from the live web bundle once per run, pinned `TSB_APP_VERSION` as backup.
+- **Code:** `tsb_api.py`, `tsb_auth.py`, `tsb_engine.py`, `tsb_parser.py`, `config/tsb_*.py`
 - **MLB, NBA:** Pregame + live O/U + milestones (NBA: one request per market for the whole league; MLB: per game); OPEN-only guard; `_parse_odds` maps `"Even"` → `+100`.
-- **Detail:** [docs/betting_odds/espn.md](docs/betting_odds/espn.md)
+- **Detail:** [docs/betting_odds/thescore-bet.md](docs/betting_odds/thescore-bet.md)
 
 ### League CLI shortcuts
 
@@ -53,15 +53,15 @@ Default: all leagues (NBA, MLB, WNBA). Filter with `--mlb` / `--nba` / `--wnba` 
 
 | League | Books | Filter |
 |--------|-------|--------|
-| MLB | Betr + DK/FD/ESPN (FD pregame only) | `./ev --mlb` |
+| MLB | Betr + DK/FD/theScore Bet (FD pregame only) | `./ev --mlb` |
 | WNBA | Betr + DK (FD skipped) | `./ev --wnba` |
-| NBA | Betr + DK/FD/ESPN | `./ev --nba` |
+| NBA | Betr + DK/FD/theScore Bet | `./ev --nba` |
 
-`--live-only` scrapes in-progress games only: DK and ESPN skip pregame events, Betr keeps live rows, FD scrapes NBA live games and skips leagues with no live tabs (`no_live_support`). It cannot combine with `--skip-scrape`.
+`--live-only` scrapes in-progress games only: DK and theScore Bet skip pregame events, Betr keeps live rows, FD scrapes NBA live games and skips leagues with no live tabs (`no_live_support`). It cannot combine with `--skip-scrape`.
 
 ## 4. Quantitative Modeling & Math
 
-- **Display vs matching:** `game` (AWAY@HOME) is UI-only; match gate never reads it. `config/team_abbrev.py` maps FD full names to Betr codes and aliases ESPN codes; Betr and DK strings pass through as emitted. EV rows take `game` from the Betr prop.
+- **Display vs matching:** `game` (AWAY@HOME) is UI-only; match gate never reads it. `config/team_abbrev.py` maps FD full names to Betr codes and aliases theScore Bet codes; Betr and DK strings pass through as emitted. EV rows take `game` from the Betr prop.
 - **Match keys:** `core/ladder_index.py` — `build_match_context_key` → `player|market|league|[event_hour]|[live]`; `build_player_market_key` → `player|market|[event_hour]|[live]`. `player` ignores case, accents, dots, apostrophes, hyphens and a trailing Jr/Sr/II/III/IV (`engine.normalize_player_name`); rows keep Betr's spelling. On load, `engine.use_betr_names` gives a book's player Betr's spelling when one first name shortens the other (Cam, Cameron) and exactly one Betr player missing from that book fits. Pregame: `event_hour` = UTC hour-floor when `event_start` present. Live: omit `event_hour` (`|live` suffix only). Pregame without `event_start` fails closed. Ambiguous same-key+line odds collision drops the `pm_key`. `engine.index_by_match_context` indexes each book's rows by match-context key once per scan; each Betr prop looks up its bucket, for the board and match stats alike.
 - **Market mapping:** `PLATFORM_MARKET_MAPPINGS` → `MARKETS` in `config/market_maps.py`; a stat on both sides of the ball gets explicit `batting_`/`pitching_` prefixes on both names, never one bare shared name.
 - **De-vig (O/U):** American odds → implied probs; multiplicative removal in `utils/math_utils.py`.
@@ -85,12 +85,12 @@ ev-sports-tracker/
     ├── pyproject.toml                  # deps, pytest, ruff, mypy config; lint/type CI gate
     ├── uv.lock, .python-version        # exact dep pins; Python 3.13 for uv
     ├── config/                         # headers, market_maps, sharp_books, team_abbrev, settings, *_{subcategories,markets,competitions,queries}, pipeline_sources
-    ├── scripts/                        # probe_fd_*, probe_espn_*, verify_dk_*, discover_prop_tabs
+    ├── scripts/                        # probe_fd_*, probe_tsb_*, verify_dk_*, discover_prop_tabs
     ├── utils/                          # math_utils, formatting
     ├── scrapers/
     │   ├── dfs/betr/                   # betr_api, betr_auth, betr_engine
-    │   └── sportsbooks/                # dk_*, fd_*, espn_* engines + apis
-    ├── parsers/                        # betr, dk, fd, espn parsers + normalize.py
+    │   └── sportsbooks/                # dk_*, fd_*, tsb_* engines + apis
+    ├── parsers/                        # betr, dk, fd, tsb parsers + normalize.py
     ├── core/
     │   ├── engine.py, line_adjustment.py, ladder_index.py, resolution_math.py, multi_book_resolver.py, flat_line.py
     │   ├── ev_pipeline.py, ev_display.py  # ranked JSON + console table (column registry, EV% tiers, Stack/dim/ms-grey), ev_run_diff.py
@@ -101,6 +101,6 @@ ev-sports-tracker/
     └── tests/                          # fixtures, integration, unit
 ```
 
-**EV data flow:** `./ev` (exclusive lock on `data/processed`) → per-league scrape (betr; dk, fd, espn; a book with no props and any failed request reads `failed`, not `no_events`) → `normalize.py` (`unified_master_board.json`) → `ev_pipeline.py` (`priced_board.json`, diffs, coverage) → match-context filter → sharp resolve → consensus → ranked JSON + colored console table (`ev_display.py`); INFO shows numbered step lines, the table and one `refresh summary` block, `LOGURU_LEVEL=DEBUG` adds per-source lines. `./loop` re-runs `./ev` (no default `--min-ev`), reprints the table with new-row highlight; toasts only for new `plus_ev` rows (and `ev >=` threshold when `--min-ev` is set). Ctrl-C, Stop or a cancel ends `./ev` with `run stopped by interrupt` and exit 130 (`./loop`: `stopped on run #N`, exit 130). Live board: scheduled `./ev --top-n all --books dk,fd,espn` → `web.publish` (exit 0 + same `run_id`: `ok` with rows, `empty` without, both replace the board; anything else `failed` keeps the previous one; a failed DFS source, or a book that failed where a DFS source has props, turns the run red after posting, so GitHub emails the owner; the step summary gives the verdict and a failed-sources table; `./ev` exits 1 only with zero rows and an unscraped league) → `POST /api/runs` (a failed publish names who refused it, the API or Render before the API ran, with per-attempt seconds) → `board_runs` → `GET /api/board` → page. Local board: same page over `data/processed` via `web.local_board` (never mounted by `create_app`); Refresh/Auto-refresh spawn `./ev`/`./loop --top-n all`, each its own Stop; `./ev` copies every completed run's board, empty ones too, to `last_good_board/` before it unlocks, which the local API reads mid-run, so every Auto-refresh run reaches the page and the board survives a wipe or a failed run.
+**EV data flow:** `./ev` (exclusive lock on `data/processed`) → per-league scrape (betr; dk, fd, tsb; a book with no props and any failed request reads `failed`, not `no_events`) → `normalize.py` (`unified_master_board.json`) → `ev_pipeline.py` (`priced_board.json`, diffs, coverage) → match-context filter → sharp resolve → consensus → ranked JSON + colored console table (`ev_display.py`); INFO shows numbered step lines, the table and one `refresh summary` block, `LOGURU_LEVEL=DEBUG` adds per-source lines. `./loop` re-runs `./ev` (no default `--min-ev`), reprints the table with new-row highlight; toasts only for new `plus_ev` rows (and `ev >=` threshold when `--min-ev` is set). Ctrl-C, Stop or a cancel ends `./ev` with `run stopped by interrupt` and exit 130 (`./loop`: `stopped on run #N`, exit 130). Live board: scheduled `./ev --top-n all --books dk,fd,tsb` → `web.publish` (exit 0 + same `run_id`: `ok` with rows, `empty` without, both replace the board; anything else `failed` keeps the previous one; a failed DFS source, or a book that failed where a DFS source has props, turns the run red after posting, so GitHub emails the owner; the step summary gives the verdict and a failed-sources table; `./ev` exits 1 only with zero rows and an unscraped league) → `POST /api/runs` (a failed publish names who refused it, the API or Render before the API ran, with per-attempt seconds) → `board_runs` → `GET /api/board` → page. Local board: same page over `data/processed` via `web.local_board` (never mounted by `create_app`); Refresh/Auto-refresh spawn `./ev`/`./loop --top-n all`, each its own Stop; `./ev` copies every completed run's board, empty ones too, to `last_good_board/` before it unlocks, which the local API reads mid-run, so every Auto-refresh run reaches the page and the board survives a wipe or a failed run.
 
 **Console table vocabulary** (`ev_display.py`): raw `adjustment_method` never renders. `Src` collapses to a real quote (`exact`, `exact·N` = N books corroborating) or an inferred one (`ms◆` one-sided milestone, `adj` line adjusted off the ladder), unknown → `?`; an averaged row takes its weakest member's label (`adj`, then `ms◆`, then `exact·N`). `Stat` renders `MARKET_ABBREV` (betting notation, keyed on canonical markets); `O/U` renders `▲`/`▼` (`O/U` for an exact coin flip). A book cell with a grey line before its odds is that book's nearest real line, not a price at the Betr line. A column registry owns order, headers, widths and per-column style roles. `Stack` marks every row of a same-team cluster with ≥2 distinct players; a per-player dim marks non-best rows, with only the player's best EV bright, and a dimmed row drops its EV% colour. A new row is yellow, bold when it is the player's best and dim when not. Src is grey unless it reads exact; Hit% and EV% never go grey. Book identity and main-vs-alt stay in `board.json`'s `sharp_by_book`, not the terminal.

@@ -42,7 +42,7 @@ jobs:
           LOGURU_COLORIZE: "0"
         run: |
           set +e
-          ./ev --top-n all --books dk,fd,espn --timing >"$RUNNER_TEMP/ev.log" 2>&1
+          ./ev --top-n all --books dk,fd,tsb --timing >"$RUNNER_TEMP/ev.log" 2>&1
           echo "code=$?" >> "$GITHUB_OUTPUT"
           grep -E '^(WARNING|ERROR|CRITICAL) ' "$RUNNER_TEMP/ev.log" || true
           grep -E '^ *scrape [A-Z]+ ' "$RUNNER_TEMP/ev.log" || true

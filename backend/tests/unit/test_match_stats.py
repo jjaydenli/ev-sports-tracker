@@ -211,6 +211,22 @@ def test_persist_match_diagnostics_writes_report_files(tmp_path):
     assert (tmp_path / "unmatched_betr.json").exists()
 
 
+def test_report_of_a_one_league_board_counts_every_book_in_that_league(tmp_path):
+    scenario = json.loads(
+        (_FIXTURES / "scenarios" / "s2_multi_book_consensus.json").read_text(encoding="utf-8")
+    )
+    stats = persist_match_diagnostics(
+        tmp_path,
+        scenario["betr_props"],
+        scenario["dk_props"],
+        fd_props=scenario["fd_props"],
+        tsb_props=scenario["tsb_props"],
+    )
+
+    report = json.loads((tmp_path / "match_report.json").read_text(encoding="utf-8"))
+    assert report["by_league"] == {"MLB": stats}
+
+
 def test_compute_match_stats_tsb_milestone_rung_counts_as_matched():
     betr = [
         {

@@ -25,9 +25,6 @@ from scrapers.sportsbooks.dk.dk_api import (
 )
 
 FIXTURE_PATH = Path("tests/fixtures/dk_markets_points_34183767.json")
-STEALS_MILESTONE_FIXTURE_PATH = Path(
-    "tests/fixtures/dk_markets_steals_milestone_34183767.json"
-)
 NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH = Path(
     "tests/fixtures/dk_markets_nba_pregame_points_milestone_35151198.json"
 )
@@ -46,8 +43,26 @@ def points_payload() -> dict:
 
 
 @pytest.fixture
-def steals_milestone_payload() -> dict:
-    return json.loads(STEALS_MILESTONE_FIXTURE_PATH.read_text(encoding="utf-8"))
+def points_milestone_payload() -> dict:
+    return json.loads(NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH.read_text(encoding="utf-8"))
+
+
+def _points_ou_rows(payload: dict) -> list[dict]:
+    return flatten_markets_response(
+        payload,
+        event_id=EVENT_ID,
+        market="points",
+        prop_subcategory_id=DK_NBA_PREGAME_STAT_CATEGORIES["points"],
+    )
+
+
+def _points_milestone_rows(payload: dict) -> list[dict]:
+    return flatten_milestone_markets_response(
+        payload,
+        event_id="35151198",
+        market="points",
+        prop_subcategory_id=subcategories_for_league("nba").pregame.milestone["points"],
+    )
 
 
 def test_flatten_markets_response_produces_one_row_per_player(points_payload):
@@ -96,9 +111,11 @@ def test_infer_canonical_market_from_dk_label(label, market):
 
 
 def test_infer_canonical_market_from_payload_falls_back_to_market_name(
-    steals_milestone_payload,
+    points_milestone_payload,
 ):
-    assert infer_canonical_market_from_dk_payload(steals_milestone_payload) == "steals"
+    for market in points_milestone_payload["markets"]:
+        del market["marketType"]
+    assert infer_canonical_market_from_dk_payload(points_milestone_payload) == "points"
 
 
 def test_nba_pregame_points_milestone_capture_matches_config_and_flattens():
@@ -158,6 +175,75 @@ def test_suspended_market_gives_no_rows_and_open_markets_keep_theirs():
     assert {(row["market_id"], row["milestone_threshold"]) for row in rows} == open_rungs
 
 
+@pytest.mark.parametrize(
+    ("capture", "flatten"),
+    [
+        (FIXTURE_PATH, _points_ou_rows),
+        (NBA_PREGAME_POINTS_MILESTONE_FIXTURE_PATH, _points_milestone_rows),
+    ],
+    ids=["ou", "milestone"],
+)
+def test_market_listed_twice_under_two_ids_gives_each_line_once(capture, flatten):
+    payload = json.loads(capture.read_text(encoding="utf-8"))
+    captured_rows = flatten(payload)
+    listed_market = payload["markets"][0]
+    repeat_id = f"{listed_market['id']}-repeat"
+    repeated_selections = [
+        {**selection, "marketId": repeat_id}
+        for selection in payload["selections"]
+        if selection["marketId"] == listed_market["id"]
+    ]
+    assert repeated_selections
+    payload["markets"].append({**listed_market, "id": repeat_id})
+    payload["selections"].extend(repeated_selections)
+
+    assert flatten(payload) == captured_rows
+
+
+def test_alternate_line_gets_its_own_row_beside_the_main_line(points_payload):
+    main_line, alternate_line = 29.5, 31.5
+    shai_market_id = "336952528"
+    points_payload["selections"].extend(
+        {**selection, "points": alternate_line, "tags": []}
+        for selection in list(points_payload["selections"])
+        if selection["marketId"] == shai_market_id
+    )
+
+    rows = _points_ou_rows(points_payload)
+
+    assert {
+        row["line"]: row["is_main_line"] for row in rows if row["market_id"] == shai_market_id
+    } == {main_line: True, alternate_line: False}
+
+
+def test_over_under_rows_survive_a_milestone_selection_listed_first(
+    points_payload, points_milestone_payload
+):
+    captured_rows = _points_ou_rows(points_payload)
+    points_payload["selections"].insert(0, points_milestone_payload["selections"][0])
+
+    assert _points_ou_rows(points_payload) == captured_rows
+
+
+def test_over_under_side_is_read_from_the_label_without_an_outcome_type(points_payload):
+    captured_rows = _points_ou_rows(points_payload)
+    for selection in points_payload["selections"]:
+        del selection["outcomeType"]
+
+    assert _points_ou_rows(points_payload) == captured_rows
+
+
+def test_milestone_threshold_is_read_from_points_when_the_label_has_no_plus(
+    points_milestone_payload,
+):
+    captured_rows = _points_milestone_rows(points_milestone_payload)
+    for selection in points_milestone_payload["selections"]:
+        threshold = selection["label"].removesuffix("+")
+        selection.update(label=f"{threshold} or more", points=float(threshold))
+
+    assert _points_milestone_rows(points_milestone_payload) == captured_rows
+
+
 def test_flatten_markets_response_uses_market_key_directly(points_payload):
     props = flatten_markets_response(
         points_payload,
@@ -200,6 +286,12 @@ def test_extract_event_ids_mlb_live_fixture():
     assert pregame == ["34267452"]
     assert live == ["34267999"]
     assert set(combined) == {"34267452", "34267999"}
+
+
+def test_extract_event_ids_lists_a_repeated_event_once():
+    payload = json.loads(MLB_LEAGUE_WITH_LIVE_FIXTURE_PATH.read_text(encoding="utf-8"))
+    payload["events"] *= 2
+    assert extract_event_ids(payload) == ["34267452"]
 
 
 def test_fetch_event_subcategory_markets_survives_separate_asyncio_runs(

@@ -29,8 +29,8 @@ def _fixture(name: str) -> dict:
 @pytest.mark.parametrize(
     ("fixture", "shape"),
     [
-        ("dk_markets_steals_ou_34183767.json", "ou"),
-        ("dk_markets_steals_milestone_34183767.json", "milestone"),
+        ("dk_markets_points_34183767.json", "ou"),
+        ("dk_markets_nba_pregame_points_milestone_35151198.json", "milestone"),
         ("dk_markets_double_double_live_34930762.json", "yes_only"),
     ],
 )

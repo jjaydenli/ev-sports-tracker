@@ -25,7 +25,13 @@ dev = [
 ]
 
 [tool.ruff]
-lint.extend-select = ["B", "C4", "UP", "SIM", "I"]
+lint.extend-select = ["B", "C4", "UP", "SIM", "I", "TID251"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+respx.msg = "Mock HTTP with httpx.MockTransport"
+pytest_httpx.msg = "Mock HTTP with httpx.MockTransport"
+factory.msg = "Use a captured reply from tests/fixtures, editing only the fields under test"
+faker.msg = "Use a captured reply from tests/fixtures, editing only the fields under test"
 
 [tool.mypy]
 ignore_missing_imports = true
@@ -36,4 +42,4 @@ exclude = "(?x)(^tests/)"
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "--cov=core --cov=parsers --cov=config --cov=utils"
+addopts = "--cov=core --cov=parsers --cov=config --cov=utils --cov=scrapers --cov=web"

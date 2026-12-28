@@ -14,7 +14,6 @@ from typing import Any
 
 from loguru import logger
 
-from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES, PIPELINE_LEAGUES
 from core.ev_run_diff import EV_DIFF_FILENAME
 
 SCRAPE_COVERAGE_FILENAME = "scrape_coverage.json"
@@ -207,16 +206,6 @@ def load_wrapped_board(path: Path) -> tuple[str | None, list[dict]]:
     return None, []
 
 
-def assert_run_id(path: Path, expected_run_id: str, *, label: str) -> list[dict]:
-    """Load props and fail if run_id does not match (fresh-only runs)."""
-    run_id, props = load_wrapped_board(path)
-    if run_id != expected_run_id:
-        raise ValueError(
-            f"{label} run_id mismatch: file has {run_id!r}, expected {expected_run_id!r}"
-        )
-    return props
-
-
 def write_scrape_coverage(
     path: Path,
     *,
@@ -335,8 +324,3 @@ def unscraped_leagues(
         ):
             unscraped.append(league)
     return sorted(unscraped)
-
-
-def default_full_run_sources() -> tuple[tuple[str, ...], tuple[str, ...], tuple[str, ...]]:
-    """Default dfs, books, and leagues for a full ``./ev`` run."""
-    return DFS_SOURCES, BOOK_SOURCES, PIPELINE_LEAGUES

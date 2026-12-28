@@ -3,7 +3,6 @@
 from config.market_maps import get_canonical_market
 
 TSB_SPORTSBOOK = "theScore Bet"
-REQUIRED_LINE_FIELDS = ("line", "over_odds", "under_odds")
 
 
 def _line_entries(raw_prop: dict) -> list[dict]:

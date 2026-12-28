@@ -3,6 +3,7 @@ import json
 import time
 from unittest.mock import AsyncMock
 
+import httpx
 import pytest
 
 from scrapers.dfs.betr.betr_auth import (
@@ -209,10 +210,9 @@ async def test_ensure_betr_token_password_login_when_expired(monkeypatch, tmp_pa
     assert result == fresh
 
 
-def _dead_refresh_setup(monkeypatch, tmp_path):
-    """Expired cached access token plus a refresh token Keycloak has revoked."""
+def _expired_access_token_setup(monkeypatch, tmp_path):
     expired = _make_jwt({"exp": int(time.time()) - 10, "iss": "https://auth.example.com/realms/betr"})
-    save_token_cache(expired, refresh_token="revoked-refresh", data_dir=tmp_path)
+    save_token_cache(expired, refresh_token="saved-refresh", data_dir=tmp_path)
     monkeypatch.delenv("BETR_BEARER_TOKEN", raising=False)
     monkeypatch.delenv("BETR_REFRESH_TOKEN", raising=False)
     monkeypatch.delenv("BETR_USERNAME", raising=False)
@@ -235,9 +235,24 @@ def _fake_keycloak(fresh: str = ""):
 
 
 @pytest.mark.asyncio
+async def test_refresh_saves_the_replacement_refresh_token(monkeypatch, tmp_path):
+    _expired_access_token_setup(monkeypatch, tmp_path)
+    fresh = _make_jwt({"exp": int(time.time()) + 86400})
+    reply = {"access_token": fresh, "refresh_token": "replacement-refresh"}
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=reply))
+    real_client = httpx.AsyncClient
+    monkeypatch.setattr(
+        "scrapers.dfs.betr.betr_auth.httpx.AsyncClient", lambda: real_client(transport=transport)
+    )
+
+    assert await ensure_betr_token(data_dir=tmp_path) == fresh
+    assert load_token_cache(tmp_path)["refresh_token"] == "replacement-refresh"
+
+
+@pytest.mark.asyncio
 async def test_ensure_betr_token_falls_back_to_password_when_refresh_revoked(monkeypatch, tmp_path):
     """Regression: invalid_grant on refresh used to abort the run despite valid username/password."""
-    _dead_refresh_setup(monkeypatch, tmp_path)
+    _expired_access_token_setup(monkeypatch, tmp_path)
     monkeypatch.setenv("BETR_USERNAME", "user@example.com")
     monkeypatch.setenv("BETR_PASSWORD", "secret")
     fresh = _make_jwt({"exp": int(time.time()) + 86400})
@@ -249,7 +264,7 @@ async def test_ensure_betr_token_falls_back_to_password_when_refresh_revoked(mon
 
 @pytest.mark.asyncio
 async def test_ensure_betr_token_revoked_refresh_without_password_explains_fix(monkeypatch, tmp_path):
-    _dead_refresh_setup(monkeypatch, tmp_path)
+    _expired_access_token_setup(monkeypatch, tmp_path)
     monkeypatch.setattr("scrapers.dfs.betr.betr_auth.fetch_keycloak_tokens", _fake_keycloak())
 
     with pytest.raises(BetrAuthError, match=r"Offline user session not found.*BETR_USERNAME"):
@@ -259,7 +274,7 @@ async def test_ensure_betr_token_revoked_refresh_without_password_explains_fix(m
 @pytest.mark.asyncio
 async def test_ensure_betr_token_outage_without_password_is_not_called_revoked(monkeypatch, tmp_path):
     """A Keycloak outage leaves the refresh token valid, so don't advise re-capturing it."""
-    _dead_refresh_setup(monkeypatch, tmp_path)
+    _expired_access_token_setup(monkeypatch, tmp_path)
 
     async def _unavailable(**_kwargs):
         raise BetrAuthError("keycloak token request failed: 503 — upstream unavailable")

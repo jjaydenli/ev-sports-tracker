@@ -1,6 +1,7 @@
 """Shared fixtures and mock HTTP responses."""
 
 import json
+import socket
 from pathlib import Path
 
 import pytest
@@ -9,6 +10,30 @@ from loguru import logger
 from core.engine import find_ev_opportunities
 
 _SCENARIO_DIR = Path(__file__).resolve().parent / "fixtures" / "scenarios"
+
+
+_refused_addresses: list[object] = []
+
+
+def _fail_for_reaching(address: object) -> None:
+    pytest.fail(f"test tried to reach {address}: serve a captured reply with httpx.MockTransport")
+
+
+def _refuse_connection(_socket: socket.socket, address: object) -> None:
+    _refused_addresses.append(address)
+    _fail_for_reaching(address)
+
+
+def pytest_configure() -> None:
+    socket.socket.connect = _refuse_connection
+
+
+@pytest.fixture(autouse=True)
+def _fail_on_a_hidden_connection():
+    _refused_addresses.clear()
+    yield
+    if _refused_addresses:
+        _fail_for_reaching(_refused_addresses[0])
 
 
 def _logged_messages(level: str):

@@ -199,10 +199,3 @@ def extract_section_drawers(
                 }
             )
     return drawers
-
-
-def extract_section_ou_drawers(
-    event_section_payload: dict[str, Any],
-) -> list[dict[str, str]]:
-    """Backward-compatible alias: return only O/U drawer stubs (no ``kind`` field)."""
-    return [d for d in extract_section_drawers(event_section_payload) if d["kind"] == "ou"]

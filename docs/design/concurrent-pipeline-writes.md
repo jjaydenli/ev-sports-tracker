@@ -4,7 +4,7 @@
 
 `run_refresh` wipes, scrapes, and persists board files under `data/processed`, then a
 downstream `run_ev_scan` call loads them back by `run_id` to assert freshness
-(`assert_run_id` / the `expected_run_id` check in `load_comparison_inputs`). Nothing
+(the `expected_run_id` check in `load_comparison_inputs`). Nothing
 prevented two `./ev` processes from running against the same `data/processed` directory at
 the same time. When they overlapped, each run's wipe/scrape/persist sequence interleaved
 with the other's: one process could persist its board between the other's wipe and load,

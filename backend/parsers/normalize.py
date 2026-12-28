@@ -57,40 +57,12 @@ def load_master_board(input_path: str | Path) -> list[dict]:
     return props
 
 
-def load_normalized_board(input_path: str | Path) -> tuple[str | None, list[dict]]:
-    """Load normalized board with optional run_id."""
-    return load_wrapped_board(Path(input_path))
-
-
 def save_props(props: list[dict], output_path: str | Path) -> None:
     """Persist a bare list of props (legacy / unmatched exports)."""
     path = Path(output_path)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8") as file:
         file.write(json.dumps(props, indent=4))
-
-
-def load_and_normalize(
-    platform: str,
-    input_path: str | Path,
-    output_dir: str | Path | None = None,
-) -> list[dict]:
-    """Load a master board and return normalized props."""
-    props = load_master_board(input_path)
-    if not props:
-        logger.warning(f"skipping {platform}: empty or missing input at {input_path}")
-        return []
-
-    normalized = normalize_platform(platform, props)
-    logger.info(f"normalized {len(normalized)} props for {platform}")
-
-    if output_dir is not None:
-        _, output_filename, _ = PLATFORM_CONFIG[platform]
-        output_path = Path(output_dir) / output_filename
-        save_props(normalized, output_path)
-        logger.success(f"saved {len(normalized)} props to {output_path}")
-
-    return normalized
 
 
 def merge_normalized(all_props: list[list[dict]]) -> list[dict]:

@@ -467,3 +467,19 @@ async def test_expired_token_is_refreshed_once_and_every_market_is_read(monkeypa
     assert _row_keys(props) == _per_game_row_keys(capture)
     assert len(mints) == 1
     assert set(reads) == {ASSISTS_OU_GROUP_ID, ASSISTS_MILESTONE_GROUP_ID, BLOCKS_GROUP_ID}
+
+
+@pytest.mark.asyncio
+async def test_failed_token_refresh_stops_the_requests_still_waiting(monkeypatch):
+    capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
+    reads, _ = _refusing_transport(monkeypatch, capture, lambda token, group_id: 401)
+
+    async def failing_mint(**_kwargs):
+        raise TSBAuthError("Startup refused")
+
+    monkeypatch.setattr("scrapers.sportsbooks.tsb.tsb_api.ensure_tsb_token", failing_mint)
+
+    with pytest.raises(TSBAuthError):
+        await TSBEngine(league="nba", concurrency=1).scrape()
+
+    assert len(reads) == 1

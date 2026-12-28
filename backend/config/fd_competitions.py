@@ -48,9 +48,6 @@ FD_EVENT_TAB_LABELS_BY_LEAGUE: dict[str, dict[str, str]] = {
     },
 }
 
-# Back-compat alias (NBA tabs).
-FD_EVENT_TAB_LABELS: dict[str, str] = FD_EVENT_TAB_LABELS_BY_LEAGUE["nba"]
-
 EVENT_ID_FROM_URL = re.compile(r"-(\d{6,})(?:\?|$|/)")
 
 

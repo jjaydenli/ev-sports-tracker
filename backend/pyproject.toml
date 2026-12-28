@@ -36,4 +36,4 @@ exclude = "(?x)(^tests/)"
 asyncio_mode = "auto"
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "--cov=core --cov=parsers --cov=config --cov=utils"
+addopts = "--cov=core --cov=parsers --cov=config --cov=utils --cov=scrapers --cov=web"

@@ -390,6 +390,25 @@ def test_run_refresh_fd_only_ignores_stale_dk_board(mock_preflight, mock_scrape,
     assert len(stale_dk) == 1
 
 
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
+def test_a_failed_books_old_board_does_not_stop_the_other_book_pricing(
+    mock_preflight, mock_scrape, tmp_path
+):
+    _write_stale_dk_board(tmp_path)
+
+    async def scrape_with_dk_down(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if source == "dk":
+            return ScrapeResult(source=source, league=league, status="failed", error="down")
+        return _one_ev_row_per_player(source, league, 1)
+
+    mock_scrape.side_effect = scrape_with_dk_down
+
+    assert run_refresh(data_dir=tmp_path, books=("dk", "fd"), leagues=("NBA",)) == 0
+    _, rows = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
+    assert [row["player"] for row in rows] == ["Player 0"]
+
+
 def test_load_comparison_inputs_rejects_an_active_source_from_an_older_run(tmp_path):
     _write_wrapped_normalized(tmp_path, betr_count=1, dk_count=1, run_id="current-run")
     _write_stale_dk_board(tmp_path)
@@ -631,6 +650,32 @@ def test_run_refresh_saves_every_completed_board_even_an_empty_one(
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
+def test_a_league_that_raises_fails_the_run_and_is_not_reported_as_the_last_run(
+    mock_preflight, mock_scrape, tmp_path
+):
+    async def scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
+        return _one_ev_row_per_player(source, league, 1)
+
+    mock_scrape.side_effect = scrape
+    assert run_refresh(data_dir=tmp_path, top_n=None) == 0
+    good_run_id = build_run_payload(tmp_path, exit_code=0)["run_id"]
+
+    async def scrape_crashing_on_nba(source: str, league: str, **_kwargs) -> ScrapeResult:
+        if league == "NBA":
+            raise RuntimeError("boom")
+        return _one_ev_row_per_player(source, league, 1)
+
+    mock_scrape.side_effect = scrape_crashing_on_nba
+    exit_code = run_refresh(data_dir=tmp_path, top_n=None)
+
+    assert exit_code == 1
+    crashed_run = build_run_payload(tmp_path, exit_code=exit_code)
+    assert crashed_run["outcome"] == "failed"
+    assert crashed_run["run_id"] != good_run_id
+
+
+@patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
+@patch("core.pipeline_runner._preflight_betr_auth")
 def test_scraping_run_diffs_its_own_leagues_against_the_last_completed_run(
     mock_preflight, mock_scrape, tmp_path
 ):
@@ -730,15 +775,28 @@ def test_cli_tags_debug_lines_so_the_default_run_shows_what_it_hides(monkeypatch
     ]
 
 
-def _write_priced_boards(tmp_path, players: list[str], *, dk_over: int = -140) -> None:
+def _write_priced_boards(
+    tmp_path, players: list[str], *, dk_over: int = -140, line: float = 20.5
+) -> None:
     def prop(book: str, player: str, over: int, under: int) -> dict:
-        return {"sportsbook": book, "player": player, "market": "points", "line": 20.5,
+        return {"sportsbook": book, "player": player, "market": "points", "line": line,
                 "over_odds": over, "under_odds": under, "event_start": "2026-06-19T23:00:00.000Z"}
 
     save_wrapped_board(tmp_path / BETR_NORMALIZED, run_id="test-run",
                        props=[prop("Betr", player, -120, -120) for player in players])
     save_wrapped_board(tmp_path / DK_NORMALIZED, run_id="test-run",
                        props=[prop("DraftKings", player, dk_over, 120) for player in players])
+
+
+def test_include_flat_lines_flag_puts_a_whole_number_line_on_the_board(tmp_path):
+    _write_priced_boards(tmp_path, ["Test Player"], line=20.0)
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--skip-scrape", "--include-flat-lines", "--data-dir", str(tmp_path)])
+
+    assert exc.value.code == 0
+    _, rows = load_wrapped_board(tmp_path / PRICED_BOARD_FILENAME)
+    assert [row["line"] for row in rows] == [20.0]
 
 
 class _Tty(io.StringIO):

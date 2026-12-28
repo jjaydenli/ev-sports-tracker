@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import signal
 import sys
 import time
 from collections.abc import Iterator
@@ -381,6 +382,23 @@ def test_shut_down_button_ends_the_run_then_the_servers(
     assert response.status_code == 202
     assert spawn.children[0].stopped is True
     assert shutdown.calls == 1
+
+
+def test_stop_kills_the_started_process_and_the_run_under_it(tmp_path: Path) -> None:
+    log_path = tmp_path / "local_run.log"
+    child = _spawn(["/bin/sh", "-c", "sleep 30 & echo $!; wait"], log_path=log_path)
+    deadline = time.monotonic() + 10
+    while len(log_path.read_text().splitlines()) < 2 and time.monotonic() < deadline:
+        time.sleep(0.01)
+    run_pid = int(log_path.read_text().splitlines()[1])
+
+    child.stop()
+
+    assert child.poll() == -signal.SIGTERM
+    with pytest.raises(ProcessLookupError):
+        while time.monotonic() < deadline:
+            os.kill(run_pid, 0)
+            time.sleep(0.01)
 
 
 def test_each_run_in_the_log_opens_with_its_command_and_start_time(

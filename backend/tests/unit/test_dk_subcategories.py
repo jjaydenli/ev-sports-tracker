@@ -100,6 +100,11 @@ def test_build_league_events_url_matches_captured_nba_request():
         == "$filter=leagueId eq '42648' "
         "AND clientMetadata/Subcategories/any(s: s/Id eq '4511')"
     )
+    assert (
+        params["marketsQuery"][0]
+        == "$filter=clientMetadata/subCategoryId eq '4511' "
+        "AND tags/all(t: t ne 'SportcastBetBuilder')"
+    )
 
 
 def test_nba_live_ids_agree_with_independently_captured_wnba_ids():

@@ -20,6 +20,7 @@ from scrapers.sportsbooks.tsb.tsb_auth import save_token_cache
 
 FIX = Path("tests/fixtures")
 LINES_GAMES = FIX / "tsb_lines_games.json"
+DRAWER_PITCHER_STRIKEOUTS = FIX / "tsb_drawer_pitcher_strikeouts.json"
 DRAWER_MIXED_STATUS = FIX / "tsb_drawer_live_mixed_status.json"
 EVENT_PAGE = FIX / "tsb_event_page.json"
 MILESTONE_DRAWER_SINGLES = FIX / "tsb_milestone_drawer_singles.json"
@@ -46,6 +47,16 @@ def test_extract_games_from_lines_fixture():
         "/sport/basketball/organization/united-states/competition/nba/event/"
         + NBA_LIVE_EVENT_ID
     )
+
+
+def test_extract_games_lists_a_repeated_game_once():
+    payload = _load(LINES_GAMES)
+    captured_games = extract_games(payload)
+    for shelf in payload["data"]["competitionSection"]["sectionChildren"]:
+        if shelf["__typename"] == "MarketplaceShelf":
+            shelf["marketplaceShelfChildren"] *= 2
+
+    assert extract_games(payload) == captured_games
 
 
 def test_extract_event_prop_sections_mlb():
@@ -75,6 +86,22 @@ def test_flatten_mixed_status_drawer_keeps_only_fully_open():
     line = props[0]["lines"][0]
     assert line["over_odds"] == -120
     assert line["under_odds"] == -115
+
+
+def test_flatten_drawer_skips_a_market_that_is_not_an_over_under():
+    payload = _load(DRAWER_PITCHER_STRIKEOUTS)
+    cards = payload["data"]["eventDrawer"]["drawerChildren"][0]["marketplaceShelfChildren"]
+    (cole_market,) = [
+        market
+        for card in cards
+        for market in card["markets"]
+        if market["name"] == "Gerrit Cole Total Strikeouts"
+    ]
+    cole_market["type"] = "LIST"
+
+    props = flatten_drawer_content(payload, event_id=EVENT_ID, league="mlb")
+
+    assert [prop["player"] for prop in props] == ["Framber Valdez"]
 
 
 async def test_expired_saved_token_is_replaced_by_a_newly_minted_one(tmp_path, monkeypatch):

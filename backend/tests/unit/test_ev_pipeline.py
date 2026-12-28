@@ -13,6 +13,7 @@ from core.pipeline_artifacts import (
 )
 
 _EVENT_START = "2026-06-19T23:00:00.000Z"
+THREE_BOOK_SCENARIO = Path("tests/fixtures/scenarios/s2_multi_book_consensus.json")
 
 
 def _prop(sportsbook: str, player: str, over: int, under: int) -> dict:
@@ -56,6 +57,17 @@ def test_run_ev_scan_empty_board_says_why(tmp_path, dk_player, min_ev, expected_
     warnings = [r["message"] for r in records if r["level"].name == "WARNING"]
     assert any(expected_reason in message for message in warnings), warnings
     assert not any(r["level"].name == "SUCCESS" for r in records)
+
+
+@pytest.mark.parametrize("only_book", ["fd", "tsb"])
+def test_run_ev_scan_prices_from_one_book_alone(tmp_path, only_book):
+    scenario = json.loads(THREE_BOOK_SCENARIO.read_text(encoding="utf-8"))
+    for source in ("betr", only_book):
+        save_wrapped_board(
+            tmp_path / f"{source}_normalized.json", run_id="run-1", props=scenario[f"{source}_props"]
+        )
+
+    assert run_ev_scan(tmp_path, normalize_first=False, expected_run_id="run-1").opportunities
 
 
 def test_run_ev_scan_interrupted_write_leaves_a_readable_board(tmp_path, monkeypatch):

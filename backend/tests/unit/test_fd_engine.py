@@ -77,6 +77,7 @@ async def test_scrape_mlb_strikeouts_from_fixture(mlb_pitcher_payload, monkeypat
     assert count_fd_line_rows(props) == 2
 
 
+PREGAME_SLATE_FIXTURE = Path("tests/fixtures/fd_league_nba_events.json")
 LIVE_SLATE_FIXTURE = Path("tests/fixtures/fd_league_nba_live.json")
 LIVE_EVENT_ID = "36257605"
 LIVE_EVENT_IDS = {LIVE_EVENT_ID, "36257607"}
@@ -160,6 +161,22 @@ async def test_scrape_live_only_fetches_only_live_events(monkeypatch):
     assert props
     assert {row["event_id"] for row in props} == {LIVE_EVENT_ID}
     assert all(row.get("is_live") for row in props)
+
+
+@pytest.mark.asyncio
+async def test_live_only_slate_without_a_live_game_is_not_a_problem(monkeypatch, warnings, errors):
+    slate = json.loads(PREGAME_SLATE_FIXTURE.read_text(encoding="utf-8"))
+    pages: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        pages.append(request.url.params["page"])
+        return httpx.Response(200, json=slate, request=request)
+
+    _serve(monkeypatch, handler)
+
+    assert await FanDuelEngine(league="nba", live_only=True).scrape() == []
+    assert pages == ["CUSTOM"]
+    assert warnings + errors == []
 
 
 @pytest.mark.asyncio

@@ -314,14 +314,19 @@ def _ou_row(player, line, over, under, *, event_start="2026-06-19T23:05:00.000Z"
     }
 
 
-def test_conflicting_collision_drops_pm_key_from_ladder():
+@pytest.mark.parametrize(
+    ("second_over", "second_under"),
+    [(140, 110), (-130, -105)],
+    ids=["only-over-differs", "only-under-differs"],
+)
+def test_conflicting_collision_drops_pm_key_from_ladder(second_over, second_under):
     # Two distinct players collapse to one normalized name|market|hour key; their
     # same-line quotes conflict, so the whole key is dropped rather than silently
     # resolving to whichever row wrote last.
     ladder = build_player_market_ladder(
         [
             _ou_row("Will Smith", 0.5, -130, +110),
-            _ou_row("Will Smith", 0.5, +140, -170),
+            _ou_row("Will Smith", 0.5, second_over, second_under),
         ],
         normalize_player_name=normalize_player_name,
     )

@@ -80,6 +80,16 @@ async def test_mint_names_minimum_app_version_when_challenged() -> None:
 _STARTUP_RESPONSE = Path("tests/fixtures/tsb_startup_anonymous_token.json")
 
 
+async def test_startup_reply_without_a_token_raises() -> None:
+    body = json.loads(_STARTUP_RESPONSE.read_text(encoding="utf-8"))
+    body["data"]["startup"]["anonymousToken"] = None
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=body))
+
+    async with httpx.AsyncClient(transport=transport) as client:
+        with pytest.raises(TSBAuthError, match="anonymousToken"):
+            await mint_anonymous_token("installid", client=client)
+
+
 async def test_token_is_reused_across_runs_until_a_refresh_is_forced(tmp_path, monkeypatch) -> None:
     monkeypatch.delenv("TSB_INSTALL_ID", raising=False)
     data_dir = tmp_path / "processed"

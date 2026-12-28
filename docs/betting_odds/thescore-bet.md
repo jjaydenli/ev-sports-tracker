@@ -152,5 +152,5 @@ Registry: `config/pipeline_sources.py` (`BOOK_SOURCES`, `BOOK_TO_PLATFORM`).
 ## Fixtures (offline tests)
 
 Trimmed GraphQL captures under `tests/fixtures/`:
-`tsb_lines_games.json` (NBA, 2026-12-08), `tsb_event_page.json`, `tsb_event_section_{pitcher,batter}.json`,
+`tsb_lines_games.json` (NBA, 2026-12-08), `tsb_event_page.json`, `tsb_event_section_pitcher.json`,
 `tsb_drawer_{pitcher_strikeouts,batter_hits}.json`, `tsb_nba_*.json`.

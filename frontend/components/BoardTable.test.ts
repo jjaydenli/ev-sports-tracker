@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
+
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BoardTable, Detail } from "@/components/BoardTable";
-import { type BoardRow, F } from "@/lib/board";
+import { type BoardRow, F, PRICED_BOOKS } from "@/lib/board";
 
 function render(row: BoardRow): string {
   return renderToStaticMarkup(createElement(BoardTable, { rows: [row], teamNames: {} }));
@@ -37,6 +39,15 @@ describe("the picked side's price", () => {
   it("is bold on the picked side only", () => {
     expect(boldPrices({ ...coinFlip, [F.side]: "under" })).toEqual(["-120"]);
     expect(boldPrices({ ...coinFlip, [F.side]: "over" })).toEqual(["-110"]);
+  });
+});
+
+describe("the sportsbooks' logos", () => {
+  it("are files the page ships", () => {
+    const pricedByEveryBook = { ...coinFlip, [F.dkOver]: -110, [F.tsbOver]: -110 };
+    const logos = [...render(pricedByEveryBook).matchAll(/<img src="([^"]+)"/g)].map(([, src]) => src);
+    expect(logos).toHaveLength(PRICED_BOOKS.length);
+    expect(logos.filter((src) => !existsSync(`public${src}`))).toEqual([]);
   });
 });
 

@@ -2,28 +2,23 @@
   {
     "key": "dk",
     "name": "DraftKings",
-    "logo": "/books/dk.png",
     "over": "dkOver",
     "under": "dkUnder"
   },
   {
     "key": "fd",
     "name": "FanDuel",
-    "logo": "/books/fd.ico",
     "over": "fdOver",
     "under": "fdUnder"
   },
   {
     "key": "tsb",
     "name": "theScore Bet",
-    "logo": null,
-    "monogram": "tS",
     "over": "tsbOver",
     "under": "tsbUnder"
   },
   {
     "key": "betr",
-    "name": "Betr",
-    "logo": "/books/betr.png"
+    "name": "Betr"
   }
 ]

@@ -38,8 +38,6 @@
   --live: #f37670;
   --over: #7ea6ff;
   --under: #f37670;
-  --mono-bg: #4f4f4f;
-  --mono-fg: #ffffff;
   --shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
   --scrim: rgba(10, 14, 20, 0.45);
   --danger-fg: #1a1a1a;
@@ -58,7 +56,7 @@
 }
 
 :is(.source-link, .confirm, .filters input[type="search"], .fpop, .fcat, .opt, .sbox, .skey,
-  .grid, .logo .mono, .verdict, .more, .tip) { corner-shape: squircle; }
+  .grid, .verdict, .more, .tip) { corner-shape: squircle; }
 
 * {
   box-sizing: border-box;
@@ -1589,31 +1587,17 @@ table.board {
   justify-content: center;
 }
 
-.logo img,
-.logo .mono {
+.logo img {
   display: block;
   width: 18px;
   height: 18px;
   border-radius: var(--r-sm);
 }
 
-.board thead .logo img,
-.board thead .logo .mono {
+.board thead .logo img {
   width: 28px;
   height: 28px;
   border-radius: var(--r-md);
-}
-
-.logo .mono {
-  background: var(--mono-bg);
-  color: var(--mono-fg);
-  font-weight: 700; font-size: var(--fs-xs); line-height: 18px;
-  text-align: center;
-}
-
-.board thead .logo .mono {
-  font-size: var(--fs-sm);
-  line-height: 28px;
 }
 
 /* Expanded row: the opened row and its detail share one band, marked at the left edge. */

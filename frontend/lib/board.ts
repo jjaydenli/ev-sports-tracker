@@ -176,9 +176,6 @@ export type Book = {
   /** Source key prefix in run health (`dk` in `dk:NBA`). */
   key: string;
   name: string;
-  /** Path under `public/`; the monogram stands in when null. */
-  logo: string | null;
-  monogram?: string;
   over?: FieldName;
   under?: FieldName;
 };

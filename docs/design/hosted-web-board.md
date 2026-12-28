@@ -1,4 +1,4 @@
-# Live board
+# Hosted board
 
 ## Context
 

@@ -16,13 +16,13 @@ from core.multi_book_resolver import (
     load_sharp_book_weights,
     resolve_multi_book_sharp_quote,
 )
-from parsers.espn_parser import parse_espn_props
 from parsers.fd_parser import parse_fd_props
-from scrapers.sportsbooks.espn_api import (
+from parsers.tsb_parser import parse_tsb_props
+from scrapers.sportsbooks.fd_api import flatten_event_page_response
+from scrapers.sportsbooks.tsb_api import (
     flatten_drawer_content,
     flatten_milestone_drawer_content,
 )
-from scrapers.sportsbooks.fd_api import flatten_event_page_response
 from utils.math_utils import american_to_implied
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
@@ -72,7 +72,7 @@ def test_load_sharp_book_weights_defaults():
     weights = load_sharp_book_weights()
     assert weights["DraftKings"] == 1.0
     assert weights["FanDuel"] == 1.0
-    assert weights["ESPN"] == 1.0
+    assert weights["theScore Bet"] == 1.0
 
 
 def test_consensus_weights_skew_toward_heavier_book(monkeypatch):
@@ -137,9 +137,9 @@ def test_consensus_weights_skew_toward_heavier_book(monkeypatch):
     assert weighted.over_odds != baseline.over_odds
 
 
-def _espn(player: str, market: str, line: float, over: int, under: int, *, main=True) -> dict:
+def _tsb(player: str, market: str, line: float, over: int, under: int, *, main=True) -> dict:
     return {
-        "sportsbook": "ESPN",
+        "sportsbook": "theScore Bet",
         "player": player,
         "market": market,
         "line": line,
@@ -160,8 +160,8 @@ def test_three_book_consensus_when_all_exact():
         [_fd("Test Player", "points", 22.5, -120, -110, main=False)],
         normalize_player_name=normalize_player_name,
     )
-    espn_ladder = build_player_market_ladder(
-        [_espn("Test Player", "points", 22.5, -125, -115, main=False)],
+    tsb_ladder = build_player_market_ladder(
+        [_tsb("Test Player", "points", 22.5, -125, -115, main=False)],
         normalize_player_name=normalize_player_name,
     )
 
@@ -170,19 +170,19 @@ def test_three_book_consensus_when_all_exact():
         dk_ladder,
         fd_ladder,
         normalize_player_name=normalize_player_name,
-        espn_ou_ladder=espn_ladder,
+        tsb_ou_ladder=tsb_ladder,
     )
 
     assert reason is None
     assert quote is not None
     assert quote.adjustment_method == "multi_book_consensus"
-    assert quote.sharp_books == ("DraftKings", "FanDuel", "ESPN")
+    assert quote.sharp_books == ("DraftKings", "FanDuel", "theScore Bet")
 
 
-def test_consensus_weights_espn_env_override(monkeypatch):
+def test_consensus_weights_tsb_env_override(monkeypatch):
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_DK", 1.0)
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_FD", 1.0)
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_ESPN", 3.0)
+    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_TSB", 3.0)
 
     quotes = [
         (
@@ -234,24 +234,24 @@ def test_consensus_weights_espn_env_override(monkeypatch):
             ),
         ),
         (
-            "ESPN",
+            "theScore Bet",
             ResolvedSharpQuote(
                 over_odds=-105,
                 under_odds=-115,
                 dk_line=22.5,
                 betr_line=22.5,
-                adjustment_method="espn_exact",
+                adjustment_method="tsb_exact",
                 corroborated=True,
                 dk_main_line=22.5,
                 ev_line_kind="ou",
                 per_book=(
                     (
-                        "ESPN",
+                        "theScore Bet",
                         BookQuote(
                             over_odds=-105,
                             under_odds=-115,
                             line_kind="ou",
-                            line_source="espn_exact",
+                            line_source="tsb_exact",
                         ),
                     ),
                 ),
@@ -260,7 +260,7 @@ def test_consensus_weights_espn_env_override(monkeypatch):
     ]
     weighted = _consensus_sharp_quote(betr_line=22.5, quotes=quotes)
 
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_ESPN", 1.0)
+    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_TSB", 1.0)
     baseline = _consensus_sharp_quote(betr_line=22.5, quotes=quotes)
 
     assert weighted.over_odds != baseline.over_odds
@@ -391,12 +391,12 @@ def test_book_odds_from_resolved_preserves_output_keys():
         ),
         sharp_books=("DraftKings", "FanDuel"),
     )
-    dk_over, dk_under, fd_over, fd_under, espn_over, espn_under = (
+    dk_over, dk_under, fd_over, fd_under, tsb_over, tsb_under = (
         _book_odds_from_resolved(resolved)
     )
     assert dk_over == -130
     assert fd_over == -120
-    assert espn_over is None
+    assert tsb_over is None
     assert resolved.book_quote("DraftKings").line_kind == "ou"
 
 
@@ -473,25 +473,25 @@ def test_average_weighs_a_quoted_line_with_another_books_gap_price(monkeypatch):
     assert row["not_true_devig"] is False
 
 
-def _wembanyama_espn_rows(grouped: list[dict]) -> list[dict]:
+def _wembanyama_tsb_rows(grouped: list[dict]) -> list[dict]:
     return [
         {**row, "event_start": _EVENT_START}
-        for row in parse_espn_props(grouped)
+        for row in parse_tsb_props(grouped)
         if row["player"] == "Victor Wembanyama"
     ]
 
 
 def test_ou_line_between_rungs_does_not_move_the_gap_price():
-    ou = _wembanyama_espn_rows(
+    ou = _wembanyama_tsb_rows(
         flatten_drawer_content(
-            json.loads((_FIXTURES / "espn_nba_drawer_points_ou_pregame.json").read_text()),
+            json.loads((_FIXTURES / "tsb_nba_drawer_points_ou_pregame.json").read_text()),
             event_id="e",
             league="nba",
         )
     )
-    rungs = _wembanyama_espn_rows(
+    rungs = _wembanyama_tsb_rows(
         flatten_milestone_drawer_content(
-            json.loads((_FIXTURES / "espn_nba_milestone_points_pregame.json").read_text()),
+            json.loads((_FIXTURES / "tsb_nba_milestone_points_pregame.json").read_text()),
             event_id="e",
             league="nba",
             label_text="Points",
@@ -500,14 +500,14 @@ def test_ou_line_between_rungs_does_not_move_the_gap_price():
     assert [row["line"] for row in ou] == [30.5]
     betr = {**_betr("Victor Wembanyama", "points", 32.5), "under_odds": None}
 
-    [with_ou] = find_ev_opportunities([betr], [], espn_props=ou + rungs)
-    [rungs_only] = find_ev_opportunities([betr], [], espn_props=rungs)
+    [with_ou] = find_ev_opportunities([betr], [], tsb_props=ou + rungs)
+    [rungs_only] = find_ev_opportunities([betr], [], tsb_props=rungs)
 
     hand_worked_pct = 39.72
     assert with_ou["side_hit_pct"] == pytest.approx(hand_worked_pct, abs=0.005)
     assert with_ou["side_hit_pct"] == rungs_only["side_hit_pct"]
     assert with_ou["line_source"] == "milestone_interpolated"
-    assert with_ou["sharp_books"] == ["ESPN"]
+    assert with_ou["sharp_books"] == ["theScore Bet"]
 
 
 @pytest.mark.parametrize(
@@ -567,7 +567,6 @@ def _exact_ou_book_quote(
 
 
 def _mlb_bases_consensus(*, dk_over: int, dk_under: int) -> ResolvedSharpQuote:
-    """DK + ESPN exact O/U at 3.5 bases — Sullivan/Carrigg bug repro odds."""
     return _consensus_sharp_quote(
         betr_line=3.5,
         quotes=[
@@ -578,9 +577,9 @@ def _mlb_bases_consensus(*, dk_over: int, dk_under: int) -> ResolvedSharpQuote:
                 ),
             ),
             (
-                "ESPN",
+                "theScore Bet",
                 _exact_ou_book_quote(
-                    "ESPN", -165, 130, method="espn_exact"
+                    "theScore Bet", -165, 130, method="tsb_exact"
                 ),
             ),
         ],

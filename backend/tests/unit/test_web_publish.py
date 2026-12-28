@@ -1,7 +1,7 @@
 """Scrape-job publisher: which runs carry a board, what reaches the public log, retries.
 
 Oracle: the Decision 4 rule (board only when exit 0, same ``run_id``, at least one row)
-and the publisher contract in the live-web-board design. Data dirs are written with the
+and the publisher contract in the hosted-web-board design. Data dirs are written with the
 pipeline's own ``write_scrape_coverage``/``save_wrapped_board``; HTTP goes through
 ``httpx.MockTransport``.
 """
@@ -478,8 +478,8 @@ _VERDICT_CASES = [
         "market-missing",
         {
             **_HEALTHY_SOURCES,
-            "espn:NBA": {
-                "source": "espn", "league": "NBA", "status": "ok", "prop_count": 1989,
+            "tsb:NBA": {
+                "source": "tsb", "league": "NBA", "status": "ok", "prop_count": 1989,
                 "missing_markets": ["Assists milestones", "Points(O/U)"],
             },
         },
@@ -487,7 +487,7 @@ _VERDICT_CASES = [
         [_status(200)],
         0,
         "### board updated: 3 rows\n\n"
-        "espn NBA has no pregame odds for: Assists milestones, Points(O/U)\n",
+        "tsb NBA has no pregame odds for: Assists milestones, Points(O/U)\n",
     ),
     ("no-dfs-props", _NO_DFS_PROPS, [], [_status(200)], 0, "### board updated: 0 rows\n"),
     (

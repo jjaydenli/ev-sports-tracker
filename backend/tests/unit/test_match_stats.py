@@ -132,10 +132,10 @@ def test_line_past_the_end_rung_is_refused_and_counted():
         }
         for line in (6.5, 10.5, 25.5)
     ]
-    other_book = [{**dk[0], "sportsbook": "ESPN", "player": "Other Player"}]
+    other_book = [{**dk[0], "sportsbook": "theScore Bet", "player": "Other Player"}]
 
-    for espn_props in (None, other_book):
-        stats = compute_match_stats(betr, dk, espn_props=espn_props)
+    for tsb_props in (None, other_book):
+        stats = compute_match_stats(betr, dk, tsb_props=tsb_props)
         assert stats["matched_keys"] == 1, "the captured rungs run 7.5 to 24.5"
         assert stats["unmatched_betr_no_dk_bracket"] == 2
 
@@ -211,7 +211,7 @@ def test_persist_match_diagnostics_writes_report_files(tmp_path):
     assert (tmp_path / "unmatched_betr.json").exists()
 
 
-def test_compute_match_stats_espn_milestone_rung_counts_as_matched():
+def test_compute_match_stats_tsb_milestone_rung_counts_as_matched():
     betr = [
         {
             "player": "Jazz Chisholm Jr.",
@@ -223,9 +223,9 @@ def test_compute_match_stats_espn_milestone_rung_counts_as_matched():
             "league": "MLB",
         }
     ]
-    espn_light_over = [
+    tsb_light_over = [
         {
-            "sportsbook": "ESPN",
+            "sportsbook": "theScore Bet",
             "player": "Jazz Chisholm Jr.",
             "market": "singles",
             "line": 0.5,
@@ -238,10 +238,10 @@ def test_compute_match_stats_espn_milestone_rung_counts_as_matched():
         }
     ]
 
-    stats = compute_match_stats(betr, [], espn_props=espn_light_over)
+    stats = compute_match_stats(betr, [], tsb_props=tsb_light_over)
 
     assert stats["matched_keys"] == 1, (
-        "an ESPN milestone rung at the Betr line is admitted at any price, "
+        "a theScore Bet milestone rung at the Betr line is admitted at any price, "
         "so the Betr prop counts as matched"
     )
     assert stats["unmatched_betr"] == 0
@@ -286,4 +286,4 @@ def test_books_count_player_markets_not_rows():
         "and 25+ points for Gilgeous-Alexander, Castle and Fox"
     )
     assert stats["dk_props"] > stats["dk_player_markets"]
-    assert stats["espn_player_markets"] == 0
+    assert stats["tsb_player_markets"] == 0

@@ -39,5 +39,5 @@ def s1_ev_rows() -> list[dict]:
         scenario["betr_props"],
         scenario["dk_props"],
         fanduel_props=scenario.get("fd_props"),
-        espn_props=scenario.get("espn_props"),
+        tsb_props=scenario.get("tsb_props"),
     )

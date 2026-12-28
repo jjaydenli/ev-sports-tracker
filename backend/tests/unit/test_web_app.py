@@ -1,6 +1,6 @@
 """Board API contract: push auth, envelope validation, and which run the page sees.
 
-Oracle: the API contract and Decisions 4 and 9 in the live-web-board design, not the
+Oracle: the API contract and Decisions 4 and 9 in the hosted-web-board design, not the
 store's implementation. Every test goes through FastAPI's ``TestClient`` against
 ``InMemoryBoardStore``; the Postgres store's SQL is checked manually against Neon.
 """

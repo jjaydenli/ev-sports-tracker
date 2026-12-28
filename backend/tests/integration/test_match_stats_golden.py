@@ -47,7 +47,7 @@ def _clean_stats(stats: dict) -> dict:
 
 _SCENARIOS = [
     ("s1_clean_single_book_ou.json", "single-book O/U — 1 Betr, 1 DK → 100% match"),
-    ("s2_multi_book_consensus.json", "multi-book consensus — DK+FD+ESPN at Betr line"),
+    ("s2_multi_book_consensus.json", "multi-book consensus — DK+FD+theScore Bet at Betr line"),
     ("s3_milestone_devig_admission.json", "milestone ladder — 1 Betr, 2 DK rungs → matched"),
     ("s4_o05_hits_total_bases_borrow.json", "o0.5 cross-market borrow — hits borrows total_bases"),
     ("s5_event_hour_doubleheader_split.json", "doubleheader split — 1 Betr, 2 DK hours"),
@@ -68,7 +68,7 @@ def test_match_stats_scenario_matrix(
         scenario["betr_props"],
         scenario["dk_props"],
         fanduel_props=scenario.get("fd_props"),
-        espn_props=scenario.get("espn_props"),
+        tsb_props=scenario.get("tsb_props"),
     )
     assert _clean_stats(stats) == snapshot
 

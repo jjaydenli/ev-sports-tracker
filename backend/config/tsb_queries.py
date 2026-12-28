@@ -1,11 +1,11 @@
-"""ESPN (TheScore Bet) GraphQL persisted-query registry.
+"""theScore Bet GraphQL persisted-query registry.
 
-TheScore Bet / ESPN BET serves data via **GraphQL persisted queries** (GET): the client
+theScore Bet serves data via **GraphQL persisted queries** (GET): the client
 sends only ``operationName`` + ``variables`` + an ``extensions`` blob carrying the
 ``sha256Hash`` of the server-side query body. Hashes and the app version rotate together
 when the web app ships a new build, so they live in one env-overridable home.
 
-Captured + validated live 2026-12-10 (app version ``26.24.0``). See ``docs/betting_odds/espn.md``.
+Captured + validated live 2026-12-10 (app version ``26.24.0``). See ``docs/betting_odds/thescore-bet.md``.
 """
 
 from __future__ import annotations
@@ -13,16 +13,14 @@ from __future__ import annotations
 import json
 import os
 
-# App version the captured hashes belong to. Hashes rotate with the web build, so override
-# ESPN_APP_VERSION (and the hashes below, if needed) together when ESPN ships a new bundle.
-ESPN_APP_VERSION = os.getenv("ESPN_APP_VERSION", "26.24.0")
+TSB_APP_VERSION = os.getenv("TSB_APP_VERSION", "26.24.0")
 
 # Persisted-query version (the ``extensions.persistedQuery.version`` field). Stable at 1.
-ESPN_PERSISTED_QUERY_VERSION = int(os.getenv("ESPN_PERSISTED_QUERY_VERSION", "1"))
+TSB_PERSISTED_QUERY_VERSION = int(os.getenv("TSB_PERSISTED_QUERY_VERSION", "1"))
 
 # {operationName: sha256Hash}. Each value is also the path segment:
 # /graphql/persisted_queries/<sha256Hash>?operationName=<Op>&variables=...&extensions=...
-ESPN_PERSISTED_QUERIES: dict[str, str] = {
+TSB_PERSISTED_QUERIES: dict[str, str] = {
     # Anonymous bootstrap — mints data.startup.anonymousToken (the JWE). No auth header.
     "Startup": "3ea17c8c4eda03d5017eaf29930bb58b75f29a5ca49412b06695f8cc7d233ec8",
     # Competition (league) page → section list (Lines / Home Runs / Futures / …).
@@ -44,11 +42,11 @@ ESPN_PERSISTED_QUERIES: dict[str, str] = {
 def persisted_query_hash(operation_name: str) -> str:
     """Return the sha256Hash for an operationName, or raise if unregistered."""
     try:
-        return ESPN_PERSISTED_QUERIES[operation_name]
+        return TSB_PERSISTED_QUERIES[operation_name]
     except KeyError as exc:
         raise KeyError(
-            f"no ESPN persisted-query hash registered for {operation_name!r}; "
-            "re-capture hashes after an app-version bump and update config/espn_queries.py"
+            f"no theScore Bet persisted-query hash registered for {operation_name!r}; "
+            "re-capture hashes after an app-version bump and update config/tsb_queries.py"
         ) from exc
 
 
@@ -56,7 +54,7 @@ def persisted_query_extensions(operation_name: str) -> str:
     """Return the JSON ``extensions`` query-string value for an operationName."""
     extensions = {
         "persistedQuery": {
-            "version": ESPN_PERSISTED_QUERY_VERSION,
+            "version": TSB_PERSISTED_QUERY_VERSION,
             "sha256Hash": persisted_query_hash(operation_name),
         }
     }

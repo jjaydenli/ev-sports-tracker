@@ -34,13 +34,13 @@ _ANSI_ESCAPE = re.compile(r"\033\[[0-9;]*m")
 # Src taxonomy: two roots (a real quote, or an inferred one) — never a raw method string.
 # Book identity and main-vs-alt are trust-neutral and stay in board.json's sharp_by_book.
 _SRC_EXACT_METHODS: frozenset[str] = frozenset(
-    {"exact", "dk_alt", "fd_exact", "fd_alt", "espn_exact", "espn_alt"}
+    {"exact", "dk_alt", "fd_exact", "fd_alt", "tsb_exact", "tsb_alt"}
 )
 _SRC_ADJ_METHODS: frozenset[str] = frozenset(
     {
         "dk_interpolated",
         "fd_interpolated",
-        "espn_interpolated",
+        "tsb_interpolated",
         "milestone_interpolated",
     }
 )
@@ -137,7 +137,10 @@ _COLUMNS: tuple[_Column, ...] = (
     _Column("line", "Line", 4),
     _Column("hit", "Hit%", 5),
     _Column("ev", "EV%", 4, ev_tier=True),
-    *(_Column(book, SOURCE_LABELS[book], 11, grey_marks=True) for book in BOOK_SOURCES),
+    *(
+        _Column(book, SOURCE_LABELS[book], max(11, len(SOURCE_LABELS[book])), grey_marks=True)
+        for book in BOOK_SOURCES
+    ),
     _Column("src", "Src", 7, credibility=True),
     _Column("live", "Live", 5),
 )

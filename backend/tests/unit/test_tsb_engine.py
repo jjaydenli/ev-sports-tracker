@@ -7,22 +7,22 @@ from typing import Any
 import httpx
 import pytest
 
-from config.espn_competitions import extract_games
-from config.espn_queries import ESPN_APP_VERSION
-from scrapers.sportsbooks.espn_api import (
-    count_espn_line_rows,
+from config.tsb_competitions import extract_games
+from config.tsb_queries import TSB_APP_VERSION
+from scrapers.sportsbooks.tsb_api import (
+    count_tsb_line_rows,
     flatten_drawer_content,
     flatten_milestone_drawer_content,
 )
-from scrapers.sportsbooks.espn_auth import ESPNAuthError
-from scrapers.sportsbooks.espn_engine import ESPNEngine
+from scrapers.sportsbooks.tsb_auth import TSBAuthError
+from scrapers.sportsbooks.tsb_engine import TSBEngine
 
 FIX = Path("tests/fixtures")
-PITCHER_DRAWER = FIX / "espn_drawer_pitcher_strikeouts.json"
+PITCHER_DRAWER = FIX / "tsb_drawer_pitcher_strikeouts.json"
 EVENT_ID = "0d4827b4-814e-4761-8f15-73d0c62f5e33"
 LIVE_EVENT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 FINAL_EVENT_ID = "ffffffff-0000-1111-2222-333333333333"
-ENGINE = "scrapers.sportsbooks.espn_engine."
+ENGINE = "scrapers.sportsbooks.tsb_engine."
 
 
 def _game(event_id: str, status: str, game: str, start_time: str) -> dict:
@@ -42,7 +42,7 @@ FINAL_GAME = _game(FINAL_EVENT_ID, "FINAL", "CHC@LAD", "2026-06-22T17:05:00Z")
 
 
 async def _pinned_version() -> str:
-    return ESPN_APP_VERSION
+    return TSB_APP_VERSION
 
 
 def _patch_chain(monkeypatch, *, games):
@@ -77,7 +77,7 @@ def _patch_chain(monkeypatch, *, games):
         return payload
 
     monkeypatch.setattr(ENGINE + "resolve_app_version", _pinned_version)
-    monkeypatch.setattr(ENGINE + "ensure_espn_token", fake_ensure)
+    monkeypatch.setattr(ENGINE + "ensure_tsb_token", fake_ensure)
     monkeypatch.setattr(ENGINE + "fetch_lines_section_id", fake_section_id)
     monkeypatch.setattr(ENGINE + "fetch_games", fake_games)
     monkeypatch.setattr(ENGINE + "fetch_event_prop_sections", fake_sections)
@@ -90,21 +90,21 @@ def _patch_chain(monkeypatch, *, games):
 async def test_scrape_pitcher_strikeouts_from_fixture(monkeypatch):
     _patch_chain(monkeypatch, games=[PRE_GAME])
 
-    engine = ESPNEngine(markets=["pitching_strikeouts"], league="mlb")
+    engine = TSBEngine(markets=["pitching_strikeouts"], league="mlb")
     props = await engine.scrape()
 
     assert {p["market"] for p in props} == {"pitching_strikeouts"}
     assert {p["player"] for p in props} == {"Framber Valdez", "Gerrit Cole"}
     assert props[0]["league"] == "MLB"
     assert props[0]["event_start"] == "2026-06-22T22:10:00Z"
-    assert count_espn_line_rows(props) == 2
+    assert count_tsb_line_rows(props) == 2
 
 
 @pytest.mark.asyncio
 async def test_scrape_unknown_market_sends_no_requests(monkeypatch):
     requests = _nba_transport(monkeypatch)
 
-    assert await ESPNEngine(markets=["fantasy_pts"], league="nba").scrape() == []
+    assert await TSBEngine(markets=["fantasy_pts"], league="nba").scrape() == []
     assert requests == []
 
 
@@ -112,15 +112,15 @@ async def test_scrape_unknown_market_sends_no_requests(monkeypatch):
 async def test_scrape_skips_final_games(monkeypatch):
     _patch_chain(monkeypatch, games=[PRE_GAME, IN_PLAY_GAME, FINAL_GAME])
 
-    props = await ESPNEngine(markets=["pitching_strikeouts"], league="mlb").scrape()
+    props = await TSBEngine(markets=["pitching_strikeouts"], league="mlb").scrape()
 
     assert {p["event_id"] for p in props} == {EVENT_ID, LIVE_EVENT_ID}
 
 
-NBA_LINES = FIX / "espn_lines_games.json"
-NBA_EVENT_PAGES = FIX / "espn_nba_event_pages.json"
-NBA_EVENT_SECTIONS = FIX / "espn_nba_event_sections.json"
-NBA_STL_BLK_DRAWER = FIX / "espn_nba_milestone_stl_blk_pregame.json"
+NBA_LINES = FIX / "tsb_lines_games.json"
+NBA_EVENT_PAGES = FIX / "tsb_nba_event_pages.json"
+NBA_EVENT_SECTIONS = FIX / "tsb_nba_event_sections.json"
+NBA_STL_BLK_DRAWER = FIX / "tsb_nba_milestone_stl_blk_pregame.json"
 STL_BLK_GROUP_ID = "bffa1d59-bb91-4b27-ba42-eb31a3abc89c"
 
 
@@ -171,8 +171,8 @@ def _use_transport(monkeypatch, handler: Callable[[httpx.Request], Any]) -> None
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
     monkeypatch.setattr(ENGINE + "resolve_app_version", _pinned_version)
-    monkeypatch.setattr(ENGINE + "ensure_espn_token", fake_ensure)
-    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", fake_ensure)
+    monkeypatch.setattr(ENGINE + "ensure_tsb_token", fake_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb_api.ensure_tsb_token", fake_ensure)
     monkeypatch.setattr(ENGINE + "_JITTER_SECONDS", 0.0)
 
 
@@ -181,7 +181,7 @@ async def test_per_game_scrape_fetches_drawer_listed_in_two_sections_once(monkey
     requests = _nba_transport(monkeypatch)
     pages = json.loads(NBA_EVENT_PAGES.read_text(encoding="utf-8"))
 
-    props = await ESPNEngine(
+    props = await TSBEngine(
         markets=["stl+blk"], league="nba", game_urls=[f"/event/{event_id}" for event_id in pages]
     ).scrape()
 
@@ -209,11 +209,11 @@ async def test_per_game_drawer_rejecting_a_fresh_token_fails_the_scrape(monkeypa
 
     _use_transport(monkeypatch, handler)
     pages = json.loads(NBA_EVENT_PAGES.read_text(encoding="utf-8"))
-    engine = ESPNEngine(
+    engine = TSBEngine(
         markets=["stl+blk"], league="nba", game_urls=[f"/event/{event_id}" for event_id in pages]
     )
 
-    with pytest.raises(ESPNAuthError, match="token"):
+    with pytest.raises(TSBAuthError, match="token"):
         await engine.scrape()
 
 
@@ -221,7 +221,7 @@ async def test_per_game_drawer_rejecting_a_fresh_token_fails_the_scrape(monkeypa
 async def test_scrape_sends_minted_install_id_and_token(monkeypatch):
     requests = _nba_transport(monkeypatch)
 
-    await ESPNEngine(markets=["stl+blk"], league="nba").scrape()
+    await TSBEngine(markets=["stl+blk"], league="nba").scrape()
 
     assert requests
     sent = {
@@ -231,7 +231,7 @@ async def test_scrape_sends_minted_install_id_and_token(monkeypatch):
     assert sent == {("install-1", "Bearer token-1")}
 
 
-NBA_LEAGUE_DRAWERS = FIX / "espn_nba_league_drawers.json"
+NBA_LEAGUE_DRAWERS = FIX / "tsb_nba_league_drawers.json"
 ASSISTS_OU_GROUP_ID = "Assists(O/U)"
 ASSISTS_MILESTONE_GROUP_ID = "0cc6fc04-dae2-4020-b827-4f42eab33028"
 BLOCKS_GROUP_ID = "e4e2f665-9ce0-44de-923a-c893c34b5cda"
@@ -323,7 +323,7 @@ async def test_pregame_league_drawers_give_the_per_game_rows_in_one_request_per_
     capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
     sent = _league_drawer_transport(monkeypatch, capture)
 
-    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+    props = await TSBEngine(markets=["assists", "blocks"], league="nba").scrape()
 
     expected = _per_game_row_keys(capture)
     assert {kind for _, _, _, kind, *_ in expected} == {"ou", "milestone"}
@@ -343,7 +343,7 @@ async def test_live_game_rows_come_from_the_league_drawer_marked_live(monkeypatc
     _mark_live(capture, live_id)
     sent = _league_drawer_transport(monkeypatch, capture)
 
-    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+    props = await TSBEngine(markets=["assists", "blocks"], league="nba").scrape()
 
     assert _row_keys(props) == expected
     assert {p["event_id"] for p in props if p.get("is_live")} == {live_id}
@@ -358,7 +358,7 @@ async def test_live_only_league_drawer_keeps_only_the_live_game(monkeypatch):
     _mark_live(capture, live_id)
     _league_drawer_transport(monkeypatch, capture)
 
-    props = await ESPNEngine(markets=["assists", "blocks"], league="nba", live_only=True).scrape()
+    props = await TSBEngine(markets=["assists", "blocks"], league="nba", live_only=True).scrape()
 
     assert {p["event_id"] for p in props} == {live_id}
 
@@ -368,7 +368,7 @@ async def test_market_empty_league_wide_is_named_in_one_warning(monkeypatch, war
     capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
     _league_drawer_transport(monkeypatch, capture)
 
-    await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+    await TSBEngine(markets=["assists", "blocks"], league="nba").scrape()
 
     assert len(warnings) == 1, warnings
     assert "Assists milestones" in warnings[0]
@@ -381,7 +381,7 @@ async def test_failed_market_request_is_not_a_missing_market(monkeypatch, warnin
     capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
     _league_drawer_transport(monkeypatch, capture, failing_group_id=ASSISTS_MILESTONE_GROUP_ID)
 
-    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+    props = await TSBEngine(markets=["assists", "blocks"], league="nba").scrape()
 
     assert len({p["event_id"] for p in props}) == 2
     assert warnings == []
@@ -396,7 +396,7 @@ async def test_live_game_and_single_pregame_game_never_warn_of_a_missing_market(
     _mark_live(capture, live_id)
     _league_drawer_transport(monkeypatch, capture)
 
-    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+    props = await TSBEngine(markets=["assists", "blocks"], league="nba").scrape()
 
     assert {p["event_id"] for p in props} == {live_id, pregame_id}
     assert warnings == []
@@ -426,7 +426,7 @@ def _refusing_transport(
         return "install-1", mints[-1]
 
     _use_transport(monkeypatch, handler)
-    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", mint)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb_api.ensure_tsb_token", mint)
     return reads, mints
 
 
@@ -445,7 +445,7 @@ async def test_blocked_scrape_stops_sending_and_keeps_rows_already_served(
         capture,
         lambda token, group_id: None if group_id == ASSISTS_OU_GROUP_ID else status,
     )
-    engine = ESPNEngine(league="nba")
+    engine = TSBEngine(league="nba")
 
     props = await engine.scrape()
 
@@ -462,7 +462,7 @@ async def test_expired_token_is_refreshed_once_and_every_market_is_read(monkeypa
         monkeypatch, capture, lambda token, group_id: 401 if token == "Bearer token-1" else None
     )
 
-    props = await ESPNEngine(markets=["assists", "blocks"], league="nba").scrape()
+    props = await TSBEngine(markets=["assists", "blocks"], league="nba").scrape()
 
     assert _row_keys(props) == _per_game_row_keys(capture)
     assert len(mints) == 1

@@ -114,12 +114,6 @@ function RefreshGaps({ failed }: { failed: FailedSource[] }) {
   );
 }
 
-/**
- * Client component so the relative age stays current inside cached HTML. The server
- * render (and the first client render, to match it) shows the absolute time only. `local`
- * (the page's `isLocalBoard()`) puts the pill in the local board's row of run controls and
- * adds seconds; the live board has neither and never polls.
- */
 export function StatusPill({
   run,
   board,

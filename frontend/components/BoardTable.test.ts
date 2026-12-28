@@ -1,9 +1,11 @@
+import { existsSync } from "node:fs";
+
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 
 import { BoardTable, Detail } from "@/components/BoardTable";
-import { type BoardRow, F } from "@/lib/board";
+import { type BoardRow, F, PRICED_BOOKS } from "@/lib/board";
 
 function render(row: BoardRow): string {
   return renderToStaticMarkup(createElement(BoardTable, { rows: [row], teamNames: {} }));
@@ -40,6 +42,15 @@ describe("the picked side's price", () => {
   });
 });
 
+describe("the sportsbooks' logos", () => {
+  it("are files the page ships", () => {
+    const pricedByEveryBook = { ...coinFlip, [F.dkOver]: -110, [F.tsbOver]: -110 };
+    const logos = [...render(pricedByEveryBook).matchAll(/<img src="([^"]+)"/g)].map(([, src]) => src);
+    expect(logos).toHaveLength(PRICED_BOOKS.length);
+    expect(logos.filter((src) => !existsSync(`public${src}`))).toEqual([]);
+  });
+});
+
 describe("a book price's hover", () => {
   it("shows the sportsbook's vig on hover", () => {
     const impliedPcts = [(110 / 210) * 100, (120 / 220) * 100];
@@ -61,7 +72,7 @@ describe("a shaky Hit %", () => {
     [F.fdOver]: -102,
     [F.fdUnder]: -130,
   };
-  const FAR_APART = { DraftKings: 69.49, FanDuel: 47.18, ESPN: 78.86 };
+  const FAR_APART = { DraftKings: 69.49, FanDuel: 47.18, "theScore Bet": 78.86 };
   const REASON = "Sportsbooks disagree: 47% to 79%.";
 
   function hitCell(chances: Record<string, number>): string {

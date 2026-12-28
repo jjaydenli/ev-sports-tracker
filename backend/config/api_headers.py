@@ -2,7 +2,7 @@
 
 import os
 
-from config.espn_queries import ESPN_APP_VERSION
+from config.tsb_queries import TSB_APP_VERSION
 
 CHROME_MAJOR = 159
 
@@ -68,31 +68,30 @@ FD_BASE_HEADERS = {
     "Referer": "https://sportsbook.fanduel.com/",
 }
 
-# ESPN / TheScore Bet (ESPN BET) sportsbook — GraphQL persisted queries (GET).
-# Confirmed live 2026-06-22: host below, not api.thescore.bet. See docs/betting_odds/espn.md.
-ESPN_SPORTSBOOK_API_HOST = os.getenv(
-    "ESPN_SPORTSBOOK_API_HOST", "https://sportsbook.us-default.thescore.bet"
+# external: GraphQL host is https://sportsbook.us-default.thescore.bet, not api.thescore.bet
+TSB_SPORTSBOOK_API_HOST = os.getenv(
+    "TSB_SPORTSBOOK_API_HOST", "https://sportsbook.us-default.thescore.bet"
 ).rstrip("/")
 # Persisted-query GET path: /graphql/persisted_queries/<sha256Hash>?operationName=...&variables=...&extensions=...
-ESPN_GRAPHQL_PERSISTED_PATH = "/graphql/persisted_queries"
-ESPN_ORIGIN = os.getenv("ESPN_ORIGIN", "https://sportsbook.thescore.bet")
-ESPN_REFERER = os.getenv("ESPN_REFERER", "https://sportsbook.thescore.bet/")
-ESPN_USER_AGENT = os.getenv(
-    "ESPN_USER_AGENT",
+TSB_GRAPHQL_PERSISTED_PATH = "/graphql/persisted_queries"
+TSB_ORIGIN = os.getenv("TSB_ORIGIN", "https://sportsbook.thescore.bet")
+TSB_REFERER = os.getenv("TSB_REFERER", "https://sportsbook.thescore.bet/")
+TSB_USER_AGENT = os.getenv(
+    "TSB_USER_AGENT",
     (
         "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 "
         "(KHTML, like Gecko) Chrome/149.0.0.0 Mobile Safari/537.36"
     ),
 )
 
-def espn_client_headers(app_version: str) -> dict[str, str]:
+def tsb_client_headers(app_version: str) -> dict[str, str]:
     """Client-parity default headers (espnbet web app) for an httpx client at ``app_version``."""
     return {
         "Accept": "application/json",
         "Content-Type": "application/json",
-        "User-Agent": ESPN_USER_AGENT,
-        "Origin": ESPN_ORIGIN,
-        "Referer": ESPN_REFERER,
+        "User-Agent": TSB_USER_AGENT,
+        "Origin": TSB_ORIGIN,
+        "Referer": TSB_REFERER,
         "apollographql-client-name": "espnbet-espnbet-web",
         "apollographql-client-version": app_version,
         "x-app": "espnbet",
@@ -102,13 +101,13 @@ def espn_client_headers(app_version: str) -> dict[str, str]:
     }
 
 
-ESPN_CLIENT_HEADERS: dict[str, str] = espn_client_headers(ESPN_APP_VERSION)
+TSB_CLIENT_HEADERS: dict[str, str] = tsb_client_headers(TSB_APP_VERSION)
 
 
-def build_espn_headers(install_id: str, token: str | None = None) -> dict[str, str]:
-    """Return the per-request ESPN headers: install id (+ optional JWE token).
+def build_tsb_headers(install_id: str, token: str | None = None) -> dict[str, str]:
+    """Return the per-request theScore Bet headers: install id (+ optional JWE token).
 
-    The client's default headers (``espn_client_headers``) carry the app version.
+    The client's default headers (``tsb_client_headers``) carry the app version.
     ``Startup`` (the anonymous mint) is the only op called without ``token``; every
     read op carries ``x-anonymous-authorization: Bearer <JWE>``.
     """

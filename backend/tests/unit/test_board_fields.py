@@ -1,4 +1,4 @@
-"""The live board page reads only row keys the engine emits.
+"""The hosted board page reads only row keys the engine emits.
 
 ``frontend/lib/board-fields.json`` maps each field the page renders to its engine row
 key. The page renders a missing key as a dash, so a renamed engine key would blank a
@@ -12,9 +12,11 @@ Oracle: a real row from ``find_ev_opportunities`` over the S1 scenario (the
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from config.market_maps import PLATFORM_MARKET_MAPPINGS
+from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES
 from config.sharp_books import SHARP_BOOK_BY_NAME
 from core.ev_display import MARKET_ABBREV
 from core.line_adjustment import EV_ELIGIBLE_ADJUSTMENT_METHODS
@@ -35,22 +37,41 @@ FRONTEND = BOARD_FIELDS.parents[1]
 BOOKS = FRONTEND / "lib" / "books.json"
 # Every book a run's ``sources`` map can name (``<book>:<league>``); the status pill
 # names each one through the registry.
-PILL_SOURCE_BOOKS = ("betr", "dk", "fd", "espn")
+PILL_SOURCE_BOOKS = (*DFS_SOURCES, *BOOK_SOURCES)
+GLOBALS_CSS = FRONTEND / "app" / "globals.css"
+SHARPEST_PHONE_PIXEL_RATIO = 3
+
+
+def _min_logo_px() -> int:
+    css = GLOBALS_CSS.read_text(encoding="utf-8")
+    widths = re.findall(r"\.logo img \{[^}]*?\bwidth: (\d+)px", css)
+    assert widths, "globals.css sets no .logo img width in px"
+    return max(map(int, widths)) * SHARPEST_PHONE_PIXEL_RATIO
+
+
+def _logo_problem(path: Path, min_px: int) -> str | None:
+    if not path.is_file():
+        return f"{path.name}: missing from frontend/public/books/"
+    data = path.read_bytes()
+    if data[8:16] != b"WEBPVP8L":
+        return f"{path.name}: not a lossless WebP"
+    header = int.from_bytes(data[21:25], "little")
+    width = (header & 0x3FFF) + 1
+    height = (header >> 14 & 0x3FFF) + 1
+    has_transparency = bool(header >> 28 & 1)
+    if width != height or width < min_px:
+        return f"{path.name}: {width}x{height}, needs a square of at least {min_px} px"
+    if has_transparency:
+        return f"{path.name}: needs a filled background"
+    return None
 
 
 def test_every_registry_book_resolves(s1_ev_rows: list[dict]) -> None:
-    """Each ``books.json`` entry's odds names reach an engine row key, its ``sharpName`` is
-    a name the engine writes into ``sharp_books``, and its logo is a file.
-
-    Oracle: the S1 engine row, ``SHARP_BOOK_BY_NAME`` and the filesystem, not the registry
-    under test. A registry
-    walk proving one property, so one loop rather than a parametrize per book. Blind spot:
-    an ``under`` pointed at an over key still resolves (the plan's manual check 2).
-    """
     fields: dict[str, str] = json.loads(BOARD_FIELDS.read_text(encoding="utf-8"))
     books: list[dict] = json.loads(BOOKS.read_text(encoding="utf-8"))
     (row,) = s1_ev_rows
 
+    min_logo_px = _min_logo_px()
     problems: list[str] = []
     for book in books:
         for side in ("over", "under"):
@@ -61,12 +82,10 @@ def test_every_registry_book_resolves(s1_ev_rows: list[dict]) -> None:
                 problems.append(f"{book['key']}.{side}: {name!r} is not in board-fields.json")
             elif fields[name] not in row:
                 problems.append(f"{book['key']}.{side}: {fields[name]!r} is not an engine row key")
-        sharp_name = book.get("sharpName")
-        if sharp_name is not None and sharp_name not in SHARP_BOOK_BY_NAME:
-            problems.append(f"{book['key']}.sharpName: {sharp_name!r} is not a sharp book")
-        logo = book.get("logo")
-        if logo is not None and not (FRONTEND / "public" / logo.lstrip("/")).is_file():
-            problems.append(f"{book['key']}.logo: {logo!r} is not a file under frontend/public/")
+        if "over" in book and book["name"] not in SHARP_BOOK_BY_NAME:
+            problems.append(f"{book['key']}.name: {book['name']!r} is not a sharp book")
+        if problem := _logo_problem(FRONTEND / "public" / "books" / f"{book['key']}.webp", min_logo_px):
+            problems.append(problem)
     assert not problems, problems
 
     missing = set(PILL_SOURCE_BOOKS) - {book["key"] for book in books}

@@ -121,13 +121,7 @@ function sorted(props: Prop[], { key, dir }: Sort): Prop[] {
 function Logo({ book }: { book: Book }) {
   return (
     <span className="logo" tabIndex={0} data-tip={book.name} data-tip-named="">
-      {book.logo ? (
-        <img src={book.logo} alt="" />
-      ) : (
-        <span className="mono" aria-hidden="true">
-          {book.monogram ?? book.name.slice(0, 2)}
-        </span>
-      )}
+      <img src={`/books/${book.key}.webp`} alt="" />
       <span className="sr">{book.name}</span>
     </span>
   );

@@ -18,8 +18,8 @@ from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES, PIPELINE_LEAGUES
 from core.ev_pipeline import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
-    ESPN_NORMALIZED,
     FD_NORMALIZED,
+    TSB_NORMALIZED,
     load_comparison_inputs,
 )
 from core.ev_run_diff import EV_DIFF_FILENAME
@@ -93,11 +93,11 @@ def _ok_result(source: str, league: str, count: int) -> ScrapeResult:
             }
             for index in range(count)
         ]
-    elif source == "espn":
+    elif source == "tsb":
         props = [
             {
-                "sportsbook": "ESPN",
-                "player": f"ESPN Player {index}",
+                "sportsbook": "theScore Bet",
+                "player": f"theScore Bet Player {index}",
                 "market": "hits" if league == "MLB" else "points",
                 "line": 1.5 + index if league == "MLB" else 10.5 + index,
                 "league": league,
@@ -161,9 +161,9 @@ def test_write_scrape_coverage_failed_replace_keeps_previous_file(tmp_path, monk
             run_id="new-run",
             mode="full",
             dfs_sources=("betr",),
-            book_sources=("espn",),
+            book_sources=("tsb",),
             leagues=("NBA",),
-            sources={"espn:NBA": {"status": "ok", "prop_count": 3}},
+            sources={"tsb:NBA": {"status": "ok", "prop_count": 3}},
             ev_eligible=True,
         )
 
@@ -183,15 +183,15 @@ def _one_ev_row_per_player(source: str, league: str, count: int) -> ScrapeResult
     ("flags", "expected_rows", "expected_leagues", "expected_books"),
     [
         (
-            ["--top-n", "all", "--books", "dk,fd,espn"],
+            ["--top-n", "all", "--books", "dk,fd,tsb"],
             16 * len(PIPELINE_LEAGUES),
             list(PIPELINE_LEAGUES),
-            ["dk", "fd", "espn"],
+            ["dk", "fd", "tsb"],
         ),
         (["--top-n", "1", "--books", "dk", "--leagues", "mlb", "--WNBA"], 1, ["MLB", "WNBA"], ["dk"]),
         (["--min-ev", "0.5", "--nba"], 0, ["NBA"], list(BOOK_SOURCES)),
     ],
-    ids=["live-board-flags-lift-the-default-cap", "top-n-and-leagues", "min-ev"],
+    ids=["hosted-board-flags-lift-the-default-cap", "top-n-and-leagues", "min-ev"],
 )
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
 @patch("core.pipeline_runner._preflight_betr_auth")
@@ -308,8 +308,8 @@ def test_run_refresh_logs_each_failed_source_with_its_error(
     mock_preflight, mock_scrape, tmp_path
 ):
     async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
-        if source == "espn":
-            return ScrapeResult(source="espn", league=league, status="failed", error="boom")
+        if source == "tsb":
+            return ScrapeResult(source="tsb", league=league, status="failed", error="boom")
         return _ok_result(source, league, 1)
 
     mock_scrape.side_effect = fake_scrape
@@ -319,14 +319,14 @@ def test_run_refresh_logs_each_failed_source_with_its_error(
     sink_id = logger.add(lambda message: records.append(message.record), level="INFO")
     try:
         code = run_refresh(
-            data_dir=tmp_path, scrape_only=True, books=("dk", "espn"), leagues=("NBA",)
+            data_dir=tmp_path, scrape_only=True, books=("dk", "tsb"), leagues=("NBA",)
         )
     finally:
         logger.remove(sink_id)
 
     assert code == 0
     warnings = [r["message"] for r in records if r["level"].name == "WARNING"]
-    assert any("espn:NBA" in m and "boom" in m for m in warnings), warnings
+    assert any("tsb:NBA" in m and "boom" in m for m in warnings), warnings
     assert not any("dk:NBA" in m or "betr:NBA" in m for m in warnings), warnings
 
 
@@ -439,7 +439,7 @@ def test_loaded_book_players_take_betrs_first_name_only_when_one_fits(
     tmp_path, betr_players, book_players, expected
 ):
     boards = {BETR_NORMALIZED: betr_players} | dict.fromkeys(
-        (DK_NORMALIZED, FD_NORMALIZED, ESPN_NORMALIZED), book_players
+        (DK_NORMALIZED, FD_NORMALIZED, TSB_NORMALIZED), book_players
     )
     for filename, players in boards.items():
         save_wrapped_board(
@@ -493,7 +493,7 @@ def test_run_refresh_fails_when_every_book_that_ran_failed(mock_preflight, mock_
     async def fake_scrape(source: str, league: str, **_kwargs) -> ScrapeResult:
         if source in DFS_SOURCES:
             return _ok_result(source, league, 2)
-        if source == "espn":
+        if source == "tsb":
             return _skipped(source, league)
         return ScrapeResult(source=source, league=league, status="failed", error="blocked")
 
@@ -780,7 +780,7 @@ def test_cli_run_prints_blocks_apart_in_order_and_ends_on_the_board(monkeypatch,
     assert lines[-1].startswith("2 rows · ")
 
 
-_SCRAPE_SECONDS = {"betr": 3.1, "dk": 22.9, "fd": 5.0, "espn": 8.4}
+_SCRAPE_SECONDS = {"betr": 3.1, "dk": 22.9, "fd": 5.0, "tsb": 8.4}
 
 
 @patch("core.pipeline_runner.scrape_source_league", new_callable=AsyncMock)
@@ -805,7 +805,7 @@ def test_timing_lists_each_source_beside_its_league_dfs_first_in_configured_orde
 
     timing = next(r["message"] for r in records if "TIMING" in r["message"]).splitlines()
     scrape = next(line for line in timing if line.lstrip().startswith("scrape NBA"))
-    assert scrape.endswith("  Betr  3.1s │ DraftKings 22.9s · FanDuel  5.0s · ESPN BET  8.4s")
+    assert scrape.endswith("  Betr  3.1s │ DraftKings 22.9s · FanDuel  5.0s · theScore Bet  8.4s")
     assert [line for line in timing if "Betr  3.1s" in line] == [scrape]
 
 
@@ -817,7 +817,7 @@ def test_a_running_scrape_shows_which_sources_are_still_out(
     monkeypatch.delenv("LOGURU_LEVEL", raising=False)
     out = _Tty()
     waiting = re.compile(
-        r"scrape NBA  . +\d+\.\ds  Betr +\d+\.\ds │ DraftKings     … · FanDuel +\d+\.\ds · ESPN BET +\d+\.\ds"
+        r"scrape NBA  . +\d+\.\ds  Betr +\d+\.\ds │ DraftKings     … · FanDuel +\d+\.\ds · theScore Bet +\d+\.\ds"
     )
     seen: list[bool] = []
 
@@ -840,7 +840,7 @@ def test_a_running_scrape_shows_which_sources_are_still_out(
 
     assert re.search(
         r"\r\033\[2K\[1/2\] scrape NBA +\d+\.\ds  "
-        r"Betr +\d+\.\ds │ DraftKings +\d+\.\ds · FanDuel +\d+\.\ds · ESPN BET +\d+\.\ds\n",
+        r"Betr +\d+\.\ds │ DraftKings +\d+\.\ds · FanDuel +\d+\.\ds · theScore Bet +\d+\.\ds\n",
         out.getvalue(),
     )
 

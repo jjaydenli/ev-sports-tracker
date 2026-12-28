@@ -85,7 +85,7 @@ def test_golden_closing_output_first_run_with_min_ev_and_a_book_down(
 ) -> None:
     board = _load("edge_board")
     messages = format_closing_output(
-        stats={**_load("match_stats"), "espn_props": 0, "espn_player_markets": 0},
+        stats={**_load("match_stats"), "tsb_props": 0, "tsb_player_markets": 0},
         board=board,
         run_diff=compute_run_diff([], board),
         previous_count=0,

@@ -27,16 +27,16 @@ from core.ev_run_diff import (
 from core.pipeline_artifacts import (
     BETR_NORMALIZED,
     DK_NORMALIZED,
-    ESPN_NORMALIZED,
     FD_NORMALIZED,
     LAST_GOOD_BOARD_DIRNAME,
     MATCH_REPORT_FILENAME,
     PRICED_BOARD_FILENAME,
+    TSB_NORMALIZED,
     UNMATCHED_BETR_FILENAME,
     load_wrapped_board,
     save_wrapped_board,
 )
-from parsers.normalize import UNIFIED_OUTPUT_FILENAME, normalize_all
+from parsers.normalize import normalize_all
 
 
 def load_json_list(path: Path) -> list[dict]:
@@ -45,30 +45,11 @@ def load_json_list(path: Path) -> list[dict]:
     return props
 
 
-def split_normalized_by_sportsbook(
-    unified_props: list[dict],
-) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
-    """Split a unified board into Betr, DraftKings, FanDuel, and ESPN lists."""
-    betr_props = [
-        prop for prop in unified_props if prop.get("sportsbook") == "Betr"
-    ]
-    dk_props = [
-        prop for prop in unified_props if prop.get("sportsbook") == "DraftKings"
-    ]
-    fd_props = [
-        prop for prop in unified_props if prop.get("sportsbook") == "FanDuel"
-    ]
-    espn_props = [
-        prop for prop in unified_props if prop.get("sportsbook") == "ESPN"
-    ]
-    return betr_props, dk_props, fd_props, espn_props
-
-
 _NORMALIZED_BY_SOURCE: dict[str, str] = {
     "betr": BETR_NORMALIZED,
     "dk": DK_NORMALIZED,
     "fd": FD_NORMALIZED,
-    "espn": ESPN_NORMALIZED,
+    "tsb": TSB_NORMALIZED,
 }
 
 
@@ -78,7 +59,7 @@ def load_comparison_inputs(
     expected_run_id: str | None = None,
     active_sources: tuple[str, ...] | None = None,
 ) -> tuple[list[dict], list[dict], list[dict], list[dict]]:
-    """Load normalized Betr, DraftKings, FanDuel, and ESPN props from disk.
+    """Load normalized Betr, DraftKings, FanDuel, and theScore Bet props from disk.
 
     When ``active_sources`` is set (partial scrape runs), only those sources are
     loaded and run_id-checked; inactive sources return empty lists so stale
@@ -86,11 +67,8 @@ def load_comparison_inputs(
     """
     data_dir = Path(data_dir)
 
-    def _source_active(source: str) -> bool:
-        return active_sources is None or source in active_sources
-
     def _load_source(source: str) -> list[dict]:
-        if not _source_active(source):
+        if active_sources is not None and source not in active_sources:
             return []
         path = data_dir / _NORMALIZED_BY_SOURCE[source]
         if not path.exists():
@@ -108,26 +86,11 @@ def load_comparison_inputs(
     betr_props = _load_source("betr")
     dk_props = _load_source("dk")
     fd_props = _load_source("fd")
-    espn_props = _load_source("espn")
+    tsb_props = _load_source("tsb")
 
-    unified_path = data_dir / UNIFIED_OUTPUT_FILENAME
-    need_betr = not betr_props and _source_active("betr")
-    need_dk = not dk_props and _source_active("dk")
-    need_fd = not fd_props and _source_active("fd")
-    need_espn = not espn_props and _source_active("espn")
-    if unified_path.exists() and (need_betr or need_dk or need_fd or need_espn):
-        unified = load_json_list(unified_path)
-        betr_from_unified, dk_from_unified, fd_from_unified, espn_from_unified = (
-            split_normalized_by_sportsbook(unified)
-        )
-        betr_props = betr_props or betr_from_unified
-        dk_props = dk_props or dk_from_unified
-        fd_props = fd_props or fd_from_unified
-        espn_props = espn_props or espn_from_unified
-
-    for book_props in (dk_props, fd_props, espn_props):
+    for book_props in (dk_props, fd_props, tsb_props):
         use_betr_names(betr_props, book_props)
-    return betr_props, dk_props, fd_props, espn_props
+    return betr_props, dk_props, fd_props, tsb_props
 
 
 def _league_key(prop: dict) -> str:
@@ -142,14 +105,14 @@ def compute_by_league_match_stats(
     dk_props: list[dict],
     *,
     fd_props: list[dict] | None = None,
-    espn_props: list[dict] | None = None,
+    tsb_props: list[dict] | None = None,
     include_flat_lines: bool = False,
 ) -> dict[str, dict]:
     """Per-league match diagnostics derived from normalized props."""
     leagues = sorted(
         {
             _league_key(prop)
-            for prop in betr_props + dk_props + (fd_props or []) + (espn_props or [])
+            for prop in betr_props + dk_props + (fd_props or []) + (tsb_props or [])
         }
     )
     by_league: dict[str, dict] = {}
@@ -161,25 +124,25 @@ def compute_by_league_match_stats(
             if fd_props
             else None
         )
-        espn_subset = (
-            [p for p in (espn_props or []) if _league_key(p) == league]
-            if espn_props
+        tsb_subset = (
+            [p for p in (tsb_props or []) if _league_key(p) == league]
+            if tsb_props
             else None
         )
-        if not betr_subset and not dk_subset and not fd_subset and not espn_subset:
+        if not betr_subset and not dk_subset and not fd_subset and not tsb_subset:
             continue
         if not betr_subset and not dk_subset:
             by_league[league] = {
                 "status": "books_only",
                 "fd_props": len(fd_subset or []),
-                "espn_props": len(espn_subset or []),
+                "tsb_props": len(tsb_subset or []),
             }
             continue
         stats = compute_match_stats(
             betr_subset,
             dk_subset,
             fanduel_props=fd_subset,
-            espn_props=espn_subset,
+            tsb_props=tsb_subset,
             include_flat_lines=include_flat_lines,
         )
         by_league[league] = dict(stats)
@@ -192,7 +155,7 @@ def persist_match_diagnostics(
     dk_props: list[dict],
     *,
     fd_props: list[dict] | None = None,
-    espn_props: list[dict] | None = None,
+    tsb_props: list[dict] | None = None,
     include_flat_lines: bool = False,
 ) -> dict[str, int | float]:
     """Write match stats and unmatched prop lists for scrape/match efficacy checks."""
@@ -201,14 +164,14 @@ def persist_match_diagnostics(
         betr_props,
         dk_props,
         fanduel_props=fd_props,
-        espn_props=espn_props,
+        tsb_props=tsb_props,
         include_flat_lines=include_flat_lines,
     )
     by_league = compute_by_league_match_stats(
         betr_props,
         dk_props,
         fd_props=fd_props,
-        espn_props=espn_props,
+        tsb_props=tsb_props,
         include_flat_lines=include_flat_lines,
     )
     logger.debug(
@@ -233,7 +196,7 @@ def persist_match_diagnostics(
             betr_props,
             dk_props,
             fanduel_props=fd_props,
-            espn_props=espn_props,
+            tsb_props=tsb_props,
             include_flat_lines=include_flat_lines,
         ),
         data_path / UNMATCHED_BETR_FILENAME,
@@ -281,7 +244,7 @@ def run_ev_scan(
     if normalize_first:
         normalize_all(data_path)
 
-    betr_props, dk_props, fd_props, espn_props = load_comparison_inputs(
+    betr_props, dk_props, fd_props, tsb_props = load_comparison_inputs(
         data_path,
         expected_run_id=expected_run_id,
         active_sources=active_sources,
@@ -289,10 +252,10 @@ def run_ev_scan(
     if not betr_props:
         logger.error(f"no betr props found in {data_path}")
         return EvScan([])
-    if not dk_props and not fd_props and not espn_props:
+    if not dk_props and not fd_props and not tsb_props:
         logger.error(
             f"no sharp book props found in {data_path} "
-            "(need draftkings, fanduel, and/or espn)"
+            "(need draftkings, fanduel, and/or tsb)"
         )
         return EvScan([])
 
@@ -300,7 +263,7 @@ def run_ev_scan(
         betr_props,
         dk_props,
         fanduel_props=fd_props or None,
-        espn_props=espn_props or None,
+        tsb_props=tsb_props or None,
         min_ev=min_ev,
         top_n=top_n,
         include_flat_lines=include_flat_lines,

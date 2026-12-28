@@ -8,15 +8,15 @@ from config.dk_subcategories import (
     DK_LEAGUE_SLATES,
     subcategories_for_league,
 )
-from config.espn_competitions import ESPN_LEAGUE_SLATES
 from config.fd_competitions import FD_LEAGUE_SLATES
 from config.fd_markets import live_tab_markets_for_league
 from config.pipeline_sources import dk_league_key, normalize_league
+from config.tsb_competitions import TSB_LEAGUE_SLATES
 from core.scrape_result import ScrapeResult
 from scrapers.dfs.betr.betr_engine import BetrEngine
 from scrapers.sportsbooks.dk_engine import DraftKingsEngine
-from scrapers.sportsbooks.espn_engine import ESPNEngine
 from scrapers.sportsbooks.fd_engine import FanDuelEngine
+from scrapers.sportsbooks.tsb_engine import TSBEngine
 
 
 def _only_live(props: list[dict]) -> list[dict]:
@@ -64,7 +64,7 @@ async def scrape_betr_league(league: str, *, live_only: bool = False) -> ScrapeR
 async def _scrape_book(
     source: str,
     league_key: str,
-    engine: DraftKingsEngine | FanDuelEngine | ESPNEngine,
+    engine: DraftKingsEngine | FanDuelEngine | TSBEngine,
 ) -> ScrapeResult:
     result = ScrapeResult(source=source, league=league_key, status="no_events")
     try:
@@ -119,14 +119,14 @@ async def scrape_fd_league(league: str, *, live_only: bool = False) -> ScrapeRes
     )
 
 
-async def scrape_espn_league(league: str, *, live_only: bool = False) -> ScrapeResult:
-    """Fetch ESPN raw props for one league without persisting."""
+async def scrape_tsb_league(league: str, *, live_only: bool = False) -> ScrapeResult:
+    """Fetch theScore Bet raw props for one league without persisting."""
     league_key = normalize_league(league)
-    espn_slate = league_key.lower()
-    if espn_slate not in ESPN_LEAGUE_SLATES:
-        return _skipped("espn", league_key, "not_configured")
-    engine = ESPNEngine(league=espn_slate, live_only=live_only)
-    result = await _scrape_book("espn", league_key, engine)
+    tsb_slate = league_key.lower()
+    if tsb_slate not in TSB_LEAGUE_SLATES:
+        return _skipped("tsb", league_key, "not_configured")
+    engine = TSBEngine(league=tsb_slate, live_only=live_only)
+    result = await _scrape_book("tsb", league_key, engine)
     result.missing_markets = engine.missing_markets
     return result
 
@@ -141,6 +141,6 @@ async def scrape_source_league(
         return await scrape_dk_league(league, live_only=live_only)
     if source == "fd":
         return await scrape_fd_league(league, live_only=live_only)
-    if source == "espn":
-        return await scrape_espn_league(league, live_only=live_only)
+    if source == "tsb":
+        return await scrape_tsb_league(league, live_only=live_only)
     raise ValueError(f"unknown pipeline source: {source}")

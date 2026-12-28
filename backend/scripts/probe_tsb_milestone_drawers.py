@@ -1,4 +1,4 @@
-"""Probe ESPN milestone (UUID-groupId) drawers to see raw market structure.
+"""Probe theScore Bet milestone (UUID-groupId) drawers to see raw market structure.
 
 Walks the full chain up to fetch_section_ou_drawers, but keeps UUID drawers
 instead of dropping them. Fetches up to --limit milestone drawer contents and
@@ -7,7 +7,7 @@ format for stats like singles, doubles, rbis, runs, sb.
 
 Usage:
     cd backend && source .venv/bin/activate
-    python scripts/probe_espn_milestone_drawers.py --league mlb --limit 2
+    python scripts/probe_tsb_milestone_drawers.py --league mlb --limit 2
 """
 
 from __future__ import annotations
@@ -24,20 +24,20 @@ BACKEND_ROOT = Path(__file__).resolve().parent.parent
 if str(BACKEND_ROOT) not in sys.path:
     sys.path.insert(0, str(BACKEND_ROOT))
 
-from config.api_headers import ESPN_CLIENT_HEADERS  # noqa: E402
-from config.espn_competitions import extract_event_prop_sections  # noqa: E402
-from config.espn_markets import is_ou_group_id  # noqa: E402
-from scrapers.sportsbooks.espn_api import (  # noqa: E402
-    ESPNGraphQLClient,
+from config.api_headers import TSB_CLIENT_HEADERS  # noqa: E402
+from config.tsb_competitions import extract_event_prop_sections  # noqa: E402
+from config.tsb_markets import is_ou_group_id  # noqa: E402
+from scrapers.sportsbooks.tsb_api import (  # noqa: E402
+    TSBGraphQLClient,
     fetch_drawer_content,
     fetch_games,
     fetch_lines_section_id,
 )
-from scrapers.sportsbooks.espn_auth import ensure_espn_token  # noqa: E402
+from scrapers.sportsbooks.tsb_auth import ensure_tsb_token  # noqa: E402
 
 
 async def fetch_all_drawers(
-    api: ESPNGraphQLClient,
+    api: TSBGraphQLClient,
     *,
     section_id: str,
 ) -> list[dict]:
@@ -74,13 +74,13 @@ async def fetch_all_drawers(
 
 
 async def run(*, league: str, limit: int) -> int:
-    install_id, token = await ensure_espn_token()
+    install_id, token = await ensure_tsb_token()
     print(f"minted JWE (install_id={install_id})")
 
     async with httpx.AsyncClient(
-        headers=ESPN_CLIENT_HEADERS, follow_redirects=True, timeout=15.0
+        headers=TSB_CLIENT_HEADERS, follow_redirects=True, timeout=15.0
     ) as client:
-        api = ESPNGraphQLClient(client, install_id, token)
+        api = TSBGraphQLClient(client, install_id, token)
 
         section_id = await fetch_lines_section_id(api, league)
         if not section_id:

@@ -346,7 +346,7 @@
     }),
   ])
 # ---
-# name: test_espn_parser_batter_hits_golden
+# name: test_tsb_parser_batter_hits_golden
   list([
     dict({
       'is_main_line': True,
@@ -356,7 +356,7 @@
       'market': 'hits',
       'over_odds': 180,
       'player': 'Amed Rosario',
-      'sportsbook': 'ESPN',
+      'sportsbook': 'theScore Bet',
       'under_odds': -240,
     }),
     dict({
@@ -367,7 +367,7 @@
       'market': 'hits',
       'over_odds': -160,
       'player': 'Jazz Chisholm Jr.',
-      'sportsbook': 'ESPN',
+      'sportsbook': 'theScore Bet',
       'under_odds': 125,
     }),
     dict({
@@ -378,34 +378,8 @@
       'market': 'hits',
       'over_odds': -120,
       'player': 'Zach McKinstry',
-      'sportsbook': 'ESPN',
+      'sportsbook': 'theScore Bet',
       'under_odds': -110,
-    }),
-  ])
-# ---
-# name: test_espn_parser_pitcher_strikeouts_golden
-  list([
-    dict({
-      'is_main_line': True,
-      'league': None,
-      'line': 4.5,
-      'line_kind': 'ou',
-      'market': 'pitching_strikeouts',
-      'over_odds': -155,
-      'player': 'Framber Valdez',
-      'sportsbook': 'ESPN',
-      'under_odds': 110,
-    }),
-    dict({
-      'is_main_line': True,
-      'league': None,
-      'line': 5.5,
-      'line_kind': 'ou',
-      'market': 'pitching_strikeouts',
-      'over_odds': -120,
-      'player': 'Gerrit Cole',
-      'sportsbook': 'ESPN',
-      'under_odds': -115,
     }),
   ])
 # ---

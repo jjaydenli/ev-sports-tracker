@@ -83,14 +83,13 @@ def _book_field(book: str, field: str, resolved: ResolvedSharpQuote):
 def _book_odds_from_resolved(
     resolved: ResolvedSharpQuote,
 ) -> tuple[int | None, int | None, int | None, int | None, int | None, int | None]:
-    """Split DK vs FD vs ESPN O/U odds from per_book; preserve output schema."""
     dk_over = _book_field("DraftKings", "over_odds", resolved)
     dk_under = _book_field("DraftKings", "under_odds", resolved)
     fd_over = _book_field("FanDuel", "over_odds", resolved)
     fd_under = _book_field("FanDuel", "under_odds", resolved)
-    espn_over = _book_field("ESPN", "over_odds", resolved)
-    espn_under = _book_field("ESPN", "under_odds", resolved)
-    return dk_over, dk_under, fd_over, fd_under, espn_over, espn_under
+    tsb_over = _book_field("theScore Bet", "over_odds", resolved)
+    tsb_under = _book_field("theScore Bet", "under_odds", resolved)
+    return dk_over, dk_under, fd_over, fd_under, tsb_over, tsb_under
 
 
 @cache
@@ -270,7 +269,7 @@ def _log_milestone_cuts(cuts: dict[_CutKey, MilestoneCut]) -> None:
 def _index_books(
     dk_props: list[dict],
     fd_props: list[dict] | None,
-    espn_props: list[dict] | None,
+    tsb_props: list[dict] | None,
 ) -> tuple[
     dict[str, list[dict]],
     dict[str, list[dict]],
@@ -279,12 +278,12 @@ def _index_books(
 ]:
     indexes: list[dict[str, list[dict]]] = []
     cuts: dict[_CutKey, MilestoneCut] = {}
-    for props in (dk_props, fd_props or [], espn_props or []):
+    for props in (dk_props, fd_props or [], tsb_props or []):
         devigged, book_cuts = _devig_milestone_props(props)
         indexes.append(index_by_match_context(devigged))
         cuts |= book_cuts
-    dk_index, fd_index, espn_index = indexes
-    return dk_index, fd_index, espn_index, cuts
+    dk_index, fd_index, tsb_index = indexes
+    return dk_index, fd_index, tsb_index, cuts
 
 
 _Ladder = dict[str, dict[float, dict]]
@@ -296,7 +295,7 @@ class _SharpMatch:
     reason: str | None
     dk_ou: _Ladder
     fd_ou: _Ladder
-    espn_ou: _Ladder
+    tsb_ou: _Ladder
     milestone: _Ladder
     ladder_rungs: dict[str, list[dict]]
 
@@ -305,30 +304,30 @@ def _match_sharp_quote(
     dfs_prop: dict,
     dk_index: dict[str, list[dict]],
     fd_index: dict[str, list[dict]],
-    espn_index: dict[str, list[dict]],
+    tsb_index: dict[str, list[dict]],
 ) -> _SharpMatch:
     filtered_dk = _filter_sharp_props_by_match_context(dfs_prop, dk_index)
     filtered_fd = _filter_sharp_props_by_match_context(dfs_prop, fd_index)
-    filtered_espn = _filter_sharp_props_by_match_context(dfs_prop, espn_index)
-    if not filtered_dk and not filtered_fd and not filtered_espn:
+    filtered_tsb = _filter_sharp_props_by_match_context(dfs_prop, tsb_index)
+    if not filtered_dk and not filtered_fd and not filtered_tsb:
         return _SharpMatch(None, "no_dk_market", {}, {}, {}, {}, {})
 
     dk_ou = build_player_market_ladder(filtered_dk, normalize_player_name=normalize_player_name)
     fd_ou = build_player_market_ladder(filtered_fd, normalize_player_name=normalize_player_name)
-    espn_ou = build_player_market_ladder(
-        filtered_espn, normalize_player_name=normalize_player_name
+    tsb_ou = build_player_market_ladder(
+        filtered_tsb, normalize_player_name=normalize_player_name
     )
     milestone_ladders = build_milestone_ladders(
         [
             prop
-            for prop in (*filtered_dk, *filtered_fd, *filtered_espn)
+            for prop in (*filtered_dk, *filtered_fd, *filtered_tsb)
             if prop.get("line_kind") == "milestone"
         ],
         normalize_player_name=normalize_player_name,
     )
     milestone = merge_milestone_ladders(milestone_ladders)
 
-    if fd_index or espn_index:
+    if fd_index or tsb_index:
         resolved, reason = resolve_multi_book_sharp_quote(
             dfs_prop,
             dk_ou,
@@ -336,8 +335,8 @@ def _match_sharp_quote(
             normalize_player_name=normalize_player_name,
             dk_milestone_ladder=milestone_ladders.get("DraftKings"),
             fd_milestone_ladder=milestone_ladders.get("FanDuel"),
-            espn_ou_ladder=espn_ou if espn_index else None,
-            espn_milestone_ladder=milestone_ladders.get("ESPN"),
+            tsb_ou_ladder=tsb_ou if tsb_index else None,
+            tsb_milestone_ladder=milestone_ladders.get("theScore Bet"),
         )
     else:
         resolved, reason = resolve_book_sharp_quote(
@@ -349,7 +348,7 @@ def _match_sharp_quote(
         )
     pm_key = build_player_market_key(dfs_prop)
     ladder_rungs: dict[str, list[dict]] = {}
-    for props, ou in ((filtered_dk, dk_ou), (filtered_fd, fd_ou), (filtered_espn, espn_ou)):
+    for props, ou in ((filtered_dk, dk_ou), (filtered_fd, fd_ou), (filtered_tsb, tsb_ou)):
         if not props:
             continue
         book = props[0].get("sportsbook", DEFAULT_SHARP_SPORTSBOOK)
@@ -360,7 +359,7 @@ def _match_sharp_quote(
         )
         if rungs:
             ladder_rungs[book] = rungs
-    return _SharpMatch(resolved, reason, dk_ou, fd_ou, espn_ou, milestone, ladder_rungs)
+    return _SharpMatch(resolved, reason, dk_ou, fd_ou, tsb_ou, milestone, ladder_rungs)
 
 
 def index_props_by_key(props: list[dict]) -> dict[str, dict]:
@@ -434,7 +433,7 @@ def _append_side_opportunity(
     ev_from_milestone = resolved.ev_line_kind == "milestone"
     undisclosed_vig_caveat = ev_from_milestone
     plus_ev = ev > 0
-    dk_over, dk_under, fd_over, fd_under, espn_over, espn_under = (
+    dk_over, dk_under, fd_over, fd_under, tsb_over, tsb_under = (
         _book_odds_from_resolved(resolved)
     )
     sharp_by_book = (
@@ -462,8 +461,8 @@ def _append_side_opportunity(
             "dk_under_odds": dk_under,
             "fd_over_odds": fd_over,
             "fd_under_odds": fd_under,
-            "espn_over_odds": espn_over,
-            "espn_under_odds": espn_under,
+            "tsb_over_odds": tsb_over,
+            "tsb_under_odds": tsb_under,
             "sharp_books": sharp_books,
             "betr_line": resolved.betr_line,
             "dk_matched_line": resolved.dk_line,
@@ -472,19 +471,19 @@ def _append_side_opportunity(
             "corroborated": resolved.corroborated,
             "dk_line_kind": _book_field("DraftKings", "line_kind", resolved),
             "fd_line_kind": _book_field("FanDuel", "line_kind", resolved),
-            "espn_line_kind": _book_field("ESPN", "line_kind", resolved),
+            "tsb_line_kind": _book_field("theScore Bet", "line_kind", resolved),
             "dk_milestone_one_sided": _book_field(
                 "DraftKings", "milestone_one_sided", resolved
             ),
             "fd_milestone_one_sided": _book_field(
                 "FanDuel", "milestone_one_sided", resolved
             ),
-            "espn_milestone_one_sided": _book_field(
-                "ESPN", "milestone_one_sided", resolved
+            "tsb_milestone_one_sided": _book_field(
+                "theScore Bet", "milestone_one_sided", resolved
             ),
             "dk_line_source": _book_field("DraftKings", "line_source", resolved),
             "fd_line_source": _book_field("FanDuel", "line_source", resolved),
-            "espn_line_source": _book_field("ESPN", "line_source", resolved),
+            "tsb_line_source": _book_field("theScore Bet", "line_source", resolved),
             "sharp_by_book": sharp_by_book,
             "hit_pct_by_book": {
                 book: implied_prob_to_pct(1.0 - over if side == "under" else over)
@@ -510,7 +509,7 @@ def find_ev_opportunities(
     sportsbook_props: list[dict],
     *,
     fanduel_props: list[dict] | None = None,
-    espn_props: list[dict] | None = None,
+    tsb_props: list[dict] | None = None,
     dfs_side: DFSSide = BETR,
     dfs_breakeven_odds: int | None = None,
     min_ev: float | None = None,
@@ -524,8 +523,8 @@ def find_ev_opportunities(
     and EV calculation. Two or more books with a fair price at the line are averaged.
     """
     opportunities: list[dict] = []
-    dk_index, fd_index, espn_index, cuts = _index_books(
-        sportsbook_props, fanduel_props, espn_props
+    dk_index, fd_index, tsb_index, cuts = _index_books(
+        sportsbook_props, fanduel_props, tsb_props
     )
     _log_milestone_cuts(cuts)
     effective_breakeven_odds = (
@@ -546,7 +545,7 @@ def find_ev_opportunities(
         if breakeven_prob is None:
             continue
 
-        match = _match_sharp_quote(dfs_prop, dk_index, fd_index, espn_index)
+        match = _match_sharp_quote(dfs_prop, dk_index, fd_index, tsb_index)
         resolved = match.resolved
         if resolved is not None and is_ev_eligible_quote(resolved):
             fair_over, fair_under = fair_probs_from_resolved(resolved)
@@ -582,7 +581,7 @@ def compare_betr_vs_draftkings(
     draftkings_props: list[dict],
     *,
     fanduel_props: list[dict] | None = None,
-    espn_props: list[dict] | None = None,
+    tsb_props: list[dict] | None = None,
     dfs_side: DFSSide = BETR,
     min_ev: float | None = None,
     dfs_breakeven_odds: int | None = None,
@@ -594,7 +593,7 @@ def compare_betr_vs_draftkings(
         betr_props,
         draftkings_props,
         fanduel_props=fanduel_props,
-        espn_props=espn_props,
+        tsb_props=tsb_props,
         dfs_side=dfs_side,
         dfs_breakeven_odds=dfs_breakeven_odds,
         min_ev=min_ev,
@@ -630,25 +629,25 @@ def compute_match_stats(
     draftkings_props: list[dict],
     *,
     fanduel_props: list[dict] | None = None,
-    espn_props: list[dict] | None = None,
+    tsb_props: list[dict] | None = None,
     include_flat_lines: bool = False,
 ) -> dict[str, int | float]:
     """Count cross-book matches, unmatched props, and Betr match rate."""
-    dk_index, fd_index, espn_index, _ = _index_books(
-        draftkings_props, fanduel_props, espn_props
+    dk_index, fd_index, tsb_index, _ = _index_books(
+        draftkings_props, fanduel_props, tsb_props
     )
     books = {
         "betr": betr_props,
         "dk": draftkings_props,
         "fd": fanduel_props or [],
-        "espn": espn_props or [],
+        "tsb": tsb_props or [],
     }
 
     matched = 0
     counts = dict.fromkeys(_REASON_COUNT_KEYS.values(), 0)
 
     for betr_prop in betr_props:
-        match = _match_sharp_quote(betr_prop, dk_index, fd_index, espn_index)
+        match = _match_sharp_quote(betr_prop, dk_index, fd_index, tsb_index)
         reason = _betr_unmatched_reason(
             betr_prop, match, include_flat_lines=include_flat_lines
         )
@@ -694,17 +693,17 @@ def list_unmatched_betr_props(
     draftkings_props: list[dict],
     *,
     fanduel_props: list[dict] | None = None,
-    espn_props: list[dict] | None = None,
+    tsb_props: list[dict] | None = None,
     include_flat_lines: bool = False,
 ) -> list[dict]:
     """Betr props that cannot be compared to sharp books, with reason and available lines."""
-    dk_index, fd_index, espn_index, _ = _index_books(
-        draftkings_props, fanduel_props, espn_props
+    dk_index, fd_index, tsb_index, _ = _index_books(
+        draftkings_props, fanduel_props, tsb_props
     )
     unmatched: list[dict] = []
 
     for betr_prop in betr_props:
-        match = _match_sharp_quote(betr_prop, dk_index, fd_index, espn_index)
+        match = _match_sharp_quote(betr_prop, dk_index, fd_index, tsb_index)
         reason = _betr_unmatched_reason(
             betr_prop, match, include_flat_lines=include_flat_lines
         )
@@ -715,7 +714,7 @@ def list_unmatched_betr_props(
             set(match.dk_ou.get(pm_key, {})) | set(match.milestone.get(pm_key, {}))
         )
         fd_lines = sorted(match.fd_ou.get(pm_key, {}))
-        espn_lines = sorted(match.espn_ou.get(pm_key, {}))
+        tsb_lines = sorted(match.tsb_ou.get(pm_key, {}))
         unmatched.append(
             {
                 "player": betr_prop["player"],
@@ -728,7 +727,7 @@ def list_unmatched_betr_props(
                 "reason": reason,
                 "dk_lines_available": dk_lines,
                 "fd_lines_available": fd_lines,
-                "espn_lines_available": espn_lines,
+                "tsb_lines_available": tsb_lines,
             }
         )
 

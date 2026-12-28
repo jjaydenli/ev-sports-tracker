@@ -12,21 +12,21 @@ Book-specific logic was encoded in 7 locations:
 
 **1. Flat per-book fields on `ResolvedSharpQuote`.** Every book had its own fields:
 `dk_over_odds / dk_under_odds / dk_line_kind / dk_milestone_one_sided / dk_line_source` — and the
-same six fields for FD and ESPN. Adding a 4th book = 9 new dataclass fields plus edits in 6 other
+same six fields for FD and theScore Bet. Adding a 4th book = 9 new dataclass fields plus edits in 6 other
 places.
 
 **2. Per-book dispatch in 7 functions.** `_milestone_raw_book_odds`, `_book_quote_display_odds`,
-and `resolve_book_sharp_quote` each had an `if book == "FanDuel": … elif book == "ESPN": … else:`
-chain. `_assemble_multi_book_quote` hard-coded `dk_over, dk_under, fd_over, fd_under, espn_over,
-espn_under` extraction. `_consensus_sharp_quote` hard-coded a DraftKings lookup.
+and `resolve_book_sharp_quote` each had an `if book == "FanDuel": … elif book == "theScore Bet": … else:`
+chain. `_assemble_multi_book_quote` hard-coded `dk_over, dk_under, fd_over, fd_under, tsb_over,
+tsb_under` extraction. `_consensus_sharp_quote` hard-coded a DraftKings lookup.
 `is_ev_eligible_quote` grew an `or`-chain per book.
 
 **3. Semantic bug in `is_ev_eligible_quote`.** The gate triggered when *any* book's
-`line_kind == "milestone"`. If DK priced a market via O/U and ESPN priced the same market via
+`line_kind == "milestone"`. If DK priced a market via O/U and theScore Bet priced the same market via
 milestone, the assembled quote had `adjustment_method="exact"` (DK O/U) but
-`espn_line_kind="milestone"`, forcing the gate to require `dk_milestone_exact` — silently blocking
+`tsb_line_kind="milestone"`, forcing the gate to require `dk_milestone_exact` — silently blocking
 a valid DK O/U EV price. The `ou_ms_combo` workaround patched DK↔FD but was never extended to
-ESPN. Not a live bug (ESPN milestone markets are disjoint from DK/FD O/U markets at time of
+theScore Bet. Not a live bug (theScore Bet milestone markets are disjoint from DK/FD O/U markets at time of
 writing) but the structural guarantee breaks on the next book or market addition.
 
 **4. DFS side hardcoded to Betr.** `find_ev_opportunities` referenced `BETR_STANDARD_BREAKEVEN_ODDS`
@@ -46,14 +46,14 @@ and the string `"Betr"` throughout. A second DFS app would require editing engin
        line_source: str | None      # "exact", "dk_alt", "dk_milestone_exact", …
        milestone_one_sided: bool = False
    ```
-   Replaces the per-book `{dk,fd,espn}_milestone_one_sided` flags and `{dk,fd,espn}_line_source`
+   Replaces the per-book `{dk,fd,tsb}_milestone_one_sided` flags and `{dk,fd,tsb}_line_source`
    fields.
 
 2. **`LineKind`** type alias (renamed from `DkLineKind`; same values). `DkLineKind` removed.
 
 3. **`ResolvedSharpQuote` restructured:**
    - **Add:** `ev_line_kind: LineKind = "ou"` and `per_book: tuple[tuple[str, BookQuote], ...] = ()`
-   - **Remove:** all 15 flat `{dk,fd,espn}_*` fields
+   - **Remove:** all 15 flat `{dk,fd,tsb}_*` fields
    - **Keep unchanged:** `over_odds`, `under_odds`, `dk_line`, `betr_line`, `adjustment_method`,
      `corroborated`, `dk_main_line`, `sharp_books`, `milestone_admitted`, `milestone_devig_method`,
      `sharp_by_book`, `sharp_event_start`
@@ -71,16 +71,16 @@ and the string `"Betr"` throughout. A second DFS app would require editing engin
        ev_priority: int                           # lower = preferred EV source
        ou_resolution: Literal["full", "exact_only"]
        # "full"       = DK  (exact + interpolate + extrapolate + milestone fallback)
-       # "exact_only" = FD/ESPN (exact O/U only + milestone fallback; no interp/extrap)
+       # "exact_only" = FD/theScore Bet (exact O/U only + milestone fallback; no interp/extrap)
        milestone_fallback: bool
        hold_own_book_only: bool
        # True  = use only own-book O/U hold for milestone devig (DK, FD)
-       # False = prefer own-book O/U hold; fall back cross-book when absent (ESPN)
+       # False = prefer own-book O/U hold; fall back cross-book when absent (theScore Bet)
 
    SHARP_BOOKS: list[SharpBookConfig] = [
-       SharpBookConfig("DraftKings", ev_priority=1, ou_resolution="full",       milestone_fallback=True, hold_own_book_only=True),
-       SharpBookConfig("FanDuel",    ev_priority=2, ou_resolution="exact_only", milestone_fallback=True, hold_own_book_only=True),
-       SharpBookConfig("ESPN",       ev_priority=3, ou_resolution="exact_only", milestone_fallback=True, hold_own_book_only=False),
+       SharpBookConfig("DraftKings",   ev_priority=1, ou_resolution="full",       milestone_fallback=True, hold_own_book_only=True),
+       SharpBookConfig("FanDuel",      ev_priority=2, ou_resolution="exact_only", milestone_fallback=True, hold_own_book_only=True),
+       SharpBookConfig("theScore Bet", ev_priority=3, ou_resolution="exact_only", milestone_fallback=True, hold_own_book_only=False),
    ]
    ```
    Adding a 4th book = one entry here, zero edits to `line_adjustment.py` or `engine.py`.
@@ -94,11 +94,11 @@ and the string `"Betr"` throughout. A second DFS app would require editing engin
            return quote.adjustment_method == "dk_milestone_exact" and quote.milestone_admitted
        return quote.adjustment_method in EV_ELIGIBLE_ADJUSTMENT_METHODS
    ```
-   A display-only milestone column from ESPN (or any future book) can no longer gate a DK O/U
+   A display-only milestone column from theScore Bet (or any future book) can no longer gate a DK O/U
    EV price.
 
 6. **`ou_ms_combo` eliminated:** remove from `EV_ELIGIBLE_ADJUSTMENT_METHODS` and
-   `_assemble_multi_book_quote`. With `ev_line_kind` tracked explicitly, DK O/U + FD/ESPN
+   `_assemble_multi_book_quote`. With `ev_line_kind` tracked explicitly, DK O/U + FD/theScore Bet
    milestone display is naturally eligible without the workaround label.
 
 ### Dispatch elimination
@@ -124,7 +124,7 @@ and the string `"Betr"` throughout. A second DFS app would require editing engin
 ### Output stability
 
 12. **Output JSON schema unchanged:** `_book_odds_from_resolved` in `engine.py` is rewritten to
-    extract the flat `dk_over_odds / fd_over_odds / espn_over_odds` etc. keys by calling
+    extract the flat `dk_over_odds / fd_over_odds / tsb_over_odds` etc. keys by calling
     `resolved.book_quote(book)` for each book in `SHARP_BOOKS`. All existing output keys are
     preserved verbatim; no downstream consumers need changes.
 
@@ -144,7 +144,7 @@ and the string `"Betr"` throughout. A second DFS app would require editing engin
 
 ## Non-goals
 
-- Output JSON schema changes (`dk_over_odds`, `espn_line_kind`, etc. keys are preserved)
+- Output JSON schema changes (`dk_over_odds`, `tsb_line_kind`, etc. keys are preserved)
 - Actually adding a 4th sharp book or 2nd DFS app
 - Parser, scraper, or fixture changes
 - EV math changes (`calculate_ev`, `multiplicative_devig`, etc.)
@@ -163,7 +163,7 @@ and the string `"Betr"` throughout. A second DFS app would require editing engin
   rewrite `_book_odds_from_resolved` to read `per_book`; update `_append_side_opportunity` to use
   `dfs_side.name`; remove `DEFAULT_DFS_SPORTSBOOK`
 - `backend/tests/unit/test_line_adjustment.py` — update direct `ResolvedSharpQuote(...)`
-  constructions to use `per_book`; add `is_ev_eligible_quote` regression (DK O/U + ESPN milestone
+  constructions to use `per_book`; add `is_ev_eligible_quote` regression (DK O/U + theScore Bet milestone
   display → True)
 - `backend/tests/unit/test_hits_total_bases_o05_equiv.py` — update any direct
   `ResolvedSharpQuote` constructions
@@ -180,14 +180,14 @@ and the string `"Betr"` throughout. A second DFS app would require editing engin
 
 - `cd backend && pytest -q`
 - **`is_ev_eligible_quote` semantic fix:** assemble a quote with `ev_line_kind="ou"` and
-  `per_book=(("ESPN", BookQuote(line_kind="milestone", …)),)` — assert `is_ev_eligible_quote`
+  `per_book=(("theScore Bet", BookQuote(line_kind="milestone", …)),)` — assert `is_ev_eligible_quote`
   returns True. (Regression: same scenario returned False before this fix.)
 - **`ou_ms_combo` gone:** DK O/U + FD milestone scenario → `adjustment_method != "ou_ms_combo"`
   and `is_ev_eligible_quote` still True.
 - **`per_book` populated correctly:** for a multi-book resolved quote, assert `book_quote()` for
   each book returns the correct `BookQuote` or `None`.
 - **Output fields unchanged:** assert `_book_odds_from_resolved` still produces `dk_over_odds`,
-  `fd_over_odds`, `espn_over_odds`, `dk_line_kind`, `espn_line_kind`, `dk_milestone_one_sided`,
+  `fd_over_odds`, `tsb_over_odds`, `dk_line_kind`, `tsb_line_kind`, `dk_milestone_one_sided`,
   `dk_line_source` keys.
 - **4th-book smoke test:** construct `SharpBookConfig("Pinnacle", ev_priority=4,
   ou_resolution="exact_only", milestone_fallback=False, hold_own_book_only=True)`, temporarily

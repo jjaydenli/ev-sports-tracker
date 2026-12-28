@@ -47,8 +47,8 @@ def _clean_row(row: dict) -> dict:
         "dk_under_odds": row.get("dk_under_odds"),
         "fd_over_odds": row.get("fd_over_odds"),
         "fd_under_odds": row.get("fd_under_odds"),
-        "espn_over_odds": row.get("espn_over_odds"),
-        "espn_under_odds": row.get("espn_under_odds"),
+        "tsb_over_odds": row.get("tsb_over_odds"),
+        "tsb_under_odds": row.get("tsb_under_odds"),
         "corroborated": row.get("corroborated"),
     }
 
@@ -66,7 +66,7 @@ def test_golden_ranked_board(snapshot: SnapshotAssertion) -> None:
         board["betr"],
         board["dk"],
         fanduel_props=board["fd"],
-        espn_props=board["espn"],
+        tsb_props=board["tsb"],
     )
     assert _clean_rows(rows) == snapshot
 
@@ -79,7 +79,7 @@ def test_golden_board_covers_every_source() -> None:
 
 def test_golden_match_stats_count_what_the_board_prices() -> None:
     board = _load(_GOLDEN_BOARD)
-    books = {"fanduel_props": board["fd"], "espn_props": board["espn"]}
+    books = {"fanduel_props": board["fd"], "tsb_props": board["tsb"]}
 
     def label(prop: dict) -> str:
         return "|".join(str(prop.get(k)) for k in ("player", "market", "line", "league", "event_start", "is_live"))

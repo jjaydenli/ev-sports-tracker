@@ -33,7 +33,7 @@ describe("pillState", () => {
   it.each([
     ["no run yet", null, BOARD, FIVE_MIN_LATER, false, "warn", "No scrape runs yet"],
     [
-      "failed, live board",
+      "failed, hosted board",
       run("failed"),
       BOARD,
       FIVE_MIN_LATER,
@@ -41,7 +41,7 @@ describe("pillState", () => {
       "danger",
       "Couldn't refresh · showing board from Nov 19, 3:04 PM PT",
     ],
-    ["failed, live board, no board", run("failed"), null, null, false, "danger", "Couldn't refresh"],
+    ["failed, hosted board, no board", run("failed"), null, null, false, "danger", "Couldn't refresh"],
     [
       "failed, local board",
       run("failed"),

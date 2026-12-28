@@ -2,9 +2,9 @@
 
 [![CI](https://github.com/jjaydenli/ev-sports-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/jjaydenli/ev-sports-tracker/actions/workflows/ci.yml)
 
-**Live board: https://alphaodds.vercel.app** (the latest scheduled scrape, refreshed four times a day)
+**Hosted board: https://alphaodds.vercel.app** (the latest scheduled scrape, refreshed four times a day)
 
-![The AlphaOdds board ranking NBA player props by fair hit chance](docs/images/live-board.png)
+![The AlphaOdds board ranking NBA player props by fair hit chance](docs/images/board.png)
 
 *Ranked plays from an NBA slate, best fair hit chance first; green rows clear Betr's breakeven. The status pill shows when the scrape ran and whether every source succeeded.*
 
@@ -37,14 +37,14 @@ Each run scrapes all configured sources in parallel, normalizes to a shared `Nor
 
 Architecture decisions: [`docs/design/`](docs/design/)
 
-## How the live board works
+## How the hosted board works
 
 ```
 External cron (4x/day)
   │ workflow_dispatch
   ▼
 GitHub Actions                 ──▶  FastAPI (Render)  ──▶  Postgres (Neon)  ◀──  Next.js page (Vercel, ISR)
-  ./ev --top-n all --books dk,fd,espn POST /api/runs        board_runs table        GET /api/board
+  ./ev --top-n all --books dk,fd,tsb  POST /api/runs        board_runs table        GET /api/board
   python -m web.publish
 ```
 
@@ -94,9 +94,9 @@ Runs all configured leagues (NBA, MLB, WNBA): parallel scrape → normalize → 
 
 ```bash
 ./ev --mlb                      # MLB only
-./ev --books dk,espn            # subset of sharp books
+./ev --books dk,tsb             # subset of sharp books
 ./ev --top-n 25 --min-ev 0.02   # top 25 with EV >= 2%
-./ev --top-n all                # every ranked row (the live board adds --books dk,fd,espn)
+./ev --top-n all                # every ranked row (the hosted board adds --books dk,fd,tsb)
 ./ev --scrape-only              # scrape + normalize, skip EV
 ./ev --live-only --nba          # in-progress games only (skips pregame)
 ./ev --timing                   # wall-clock time per league scrape
@@ -121,7 +121,7 @@ Serves the same board page at `http://localhost:3000` over this checkout's runs,
 - **Stop** (the button that started the run) ends a run the page started. A run stopped mid-scrape writes nothing, and the previous board stays up.
 - **Shut down** stops both servers and any page-started run, as Ctrl-C does in the terminal.
 
-To work on the page against another board API instead, run `npm run dev` inside `frontend/` with `BOARD_API_URL` set to that API: `cp frontend/.env.example frontend/.env.local` and fill it in. That page has no run controls, as on the live board.
+To work on the page against another board API instead, run `npm run dev` inside `frontend/` with `BOARD_API_URL` set to that API: `cp frontend/.env.example frontend/.env.local` and fill it in. That page has no run controls, as on the hosted board.
 
 ## Repository layout
 
@@ -129,7 +129,7 @@ To work on the page against another board API instead, run `npm run dev` inside 
 ev-sports-tracker/
 ├── ev                    # entry point → backend/core/pipeline_runner.py
 ├── .github/workflows/    # ci.yml (tests, lint, types), live-board.yml (scheduled scrape)
-├── frontend/             # Next.js live board page
+├── frontend/             # Next.js hosted board page
 │   ├── app/              # page (revalidates every 5 min), layout, error page
 │   ├── components/       # board table, status pill, tooltips
 │   └── lib/              # board API client, field and book metadata

@@ -27,21 +27,21 @@ UNMATCHED_BETR_FILENAME = "unmatched_betr.json"
 BETR_NORMALIZED = "betr_normalized.json"
 DK_NORMALIZED = "dk_normalized.json"
 FD_NORMALIZED = "fd_normalized.json"
-ESPN_NORMALIZED = "espn_normalized.json"
+TSB_NORMALIZED = "tsb_normalized.json"
 UNIFIED_OUTPUT_FILENAME = "unified_master_board.json"
 
 MASTER_BOARD_BY_SOURCE: dict[str, str] = {
     "betr": "betr_master_board.json",
     "dk": "dk_master_board.json",
     "fd": "fd_master_board.json",
-    "espn": "espn_master_board.json",
+    "tsb": "tsb_master_board.json",
 }
 
 NORMALIZED_BY_SOURCE: dict[str, str] = {
     "betr": BETR_NORMALIZED,
     "dk": DK_NORMALIZED,
     "fd": FD_NORMALIZED,
-    "espn": ESPN_NORMALIZED,
+    "tsb": TSB_NORMALIZED,
 }
 
 EV_ARTIFACTS: tuple[str, ...] = (

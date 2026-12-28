@@ -400,11 +400,11 @@ def test_per_book_populated_on_multi_book_assembly():
     )
     assembled = _assemble_multi_book_quote(
         betr_line=22.5,
-        book_quotes={"DraftKings": dk_quote, "FanDuel": fd_quote, "ESPN": None},
+        book_quotes={"DraftKings": dk_quote, "FanDuel": fd_quote, "theScore Bet": None},
     )
     assert assembled is not None
     dk_bq = assembled.book_quote("DraftKings")
     fd_bq = assembled.book_quote("FanDuel")
     assert dk_bq is not None and dk_bq.over_odds == -130 and dk_bq.line_kind == "ou"
     assert fd_bq is not None and fd_bq.over_odds == -120 and fd_bq.line_source == "fd_exact"
-    assert assembled.book_quote("ESPN") is None
+    assert assembled.book_quote("theScore Bet") is None

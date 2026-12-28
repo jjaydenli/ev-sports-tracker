@@ -1,1 +1,1 @@
-"""Live board web API and the scrape job's publisher."""
+"""Hosted board web API and the scrape job's publisher."""

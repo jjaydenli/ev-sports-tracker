@@ -7,7 +7,7 @@ import httpx
 import pytest
 from loguru import logger
 
-from config.api_headers import ESPN_ORIGIN
+from config.api_headers import TSB_ORIGIN
 from config.dk_subcategories import (
     DK_LEAGUE_SLATES,
     DK_NBA_PREGAME_STAT_CATEGORIES,
@@ -15,13 +15,13 @@ from config.dk_subcategories import (
     subcategories_for_league,
     subcategory_market_labels,
 )
-from config.espn_queries import ESPN_APP_VERSION
+from config.tsb_queries import TSB_APP_VERSION
 from core import pipeline_scrape
 from core.pipeline_runner import main
 from core.pipeline_scrape import scrape_betr_league
-from scrapers.sportsbooks import espn_auth
+from scrapers.sportsbooks import tsb_auth
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from tests.unit.test_espn_engine import (
+from tests.unit.test_tsb_engine import (
     ASSISTS_OU_GROUP_ID,
     NBA_LEAGUE_DRAWERS,
     _league_drawer_transport,
@@ -50,8 +50,6 @@ class _FakeBetrEngine:
 
 
 class _FlagReportingEngine:
-    """Shows whether live_only arrived. test_dk_engine and test_espn_engine cover the filtering."""
-
     def __init__(self, league, live_only=False):
         self.live_only = live_only
         self.block_ledger = BlockLedger()
@@ -70,7 +68,7 @@ def test_cli_live_only_reaches_every_source(_mock_preflight, monkeypatch, tmp_pa
     """Drives the flag from argv through the real wrappers; only the engines are faked."""
     monkeypatch.setattr(pipeline_scrape, "BetrEngine", _FakeBetrEngine)
     monkeypatch.setattr(pipeline_scrape, "DraftKingsEngine", _FlagReportingEngine)
-    monkeypatch.setattr(pipeline_scrape, "ESPNEngine", _FlagReportingEngine)
+    monkeypatch.setattr(pipeline_scrape, "TSBEngine", _FlagReportingEngine)
     monkeypatch.setattr(pipeline_scrape, "FanDuelEngine", _no_fanduel)
 
     with pytest.raises(SystemExit) as exc:
@@ -78,10 +76,10 @@ def test_cli_live_only_reaches_every_source(_mock_preflight, monkeypatch, tmp_pa
 
     assert exc.value.code == 0
     sources = json.loads((tmp_path / "scrape_coverage.json").read_text(encoding="utf-8"))["sources"]
-    assert {key: sources[f"{key}:MLB"]["prop_count"] for key in ("betr", "dk", "espn")} == {
+    assert {key: sources[f"{key}:MLB"]["prop_count"] for key in ("betr", "dk", "tsb")} == {
         "betr": 1,
         "dk": 1,
-        "espn": 1,
+        "tsb": 1,
     }
     assert (sources["fd:MLB"]["status"], sources["fd:MLB"]["reason"]) == (
         "skipped",
@@ -171,7 +169,7 @@ def _dk_slate_url(league: str) -> str:
 
 
 def _book_transport(monkeypatch, source: str, handler) -> None:
-    if source == "espn":
+    if source == "tsb":
         _use_transport(monkeypatch, handler)
         return
 
@@ -267,8 +265,8 @@ async def test_dk_requests_are_slate_plus_pregame_tabs_plus_live_tabs(
     assert result.requests == 1 + len(expected_tabs)
 
 
-def _espn_lines_without_games() -> dict:
-    payload = json.loads(Path("tests/fixtures/espn_lines_games.json").read_text(encoding="utf-8"))
+def _tsb_lines_without_games() -> dict:
+    payload = json.loads(Path("tests/fixtures/tsb_lines_games.json").read_text(encoding="utf-8"))
     section = payload["data"]["competitionSection"]
     section["sectionChildren"] = [
         child for child in section["sectionChildren"] if child["__typename"] != "MarketplaceShelf"
@@ -276,7 +274,7 @@ def _espn_lines_without_games() -> dict:
     return payload
 
 
-def _espn_transport(monkeypatch, *, blocked_status: int) -> set[str]:
+def _tsb_transport(monkeypatch, *, blocked_status: int) -> set[str]:
     blocked_urls: set[str] = set()
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -288,10 +286,10 @@ def _espn_transport(monkeypatch, *, blocked_status: int) -> set[str]:
 
 
 @pytest.mark.asyncio
-async def test_espn_blocked_reports_failed_not_no_events(monkeypatch):
-    blocked_urls = _espn_transport(monkeypatch, blocked_status=403)
+async def test_tsb_blocked_reports_failed_not_no_events(monkeypatch):
+    blocked_urls = _tsb_transport(monkeypatch, blocked_status=403)
 
-    result = await pipeline_scrape.scrape_espn_league("nba")
+    result = await pipeline_scrape.scrape_tsb_league("nba")
 
     assert (result.status, result.reason) == ("failed", "blocked")
     assert result.blocked_requests == result.requests == len(blocked_urls) > 0
@@ -299,25 +297,25 @@ async def test_espn_blocked_reports_failed_not_no_events(monkeypatch):
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("refused_read", ["slate", "drawer"])
-async def test_espn_rejecting_a_fresh_token_reports_failed_not_no_events(monkeypatch, refused_read):
+async def test_tsb_rejecting_a_fresh_token_reports_failed_not_no_events(monkeypatch, refused_read):
     if refused_read == "slate":
-        _espn_transport(monkeypatch, blocked_status=401)
+        _tsb_transport(monkeypatch, blocked_status=401)
     else:
         capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
         _refusing_transport(monkeypatch, capture, lambda token, group_id: 401)
 
-    result = await pipeline_scrape.scrape_espn_league("nba")
+    result = await pipeline_scrape.scrape_tsb_league("nba")
 
     assert result.status == "failed"
     assert "token" in result.error
 
 
 @pytest.mark.asyncio
-async def test_espn_coverage_entry_names_the_missing_market(monkeypatch):
+async def test_tsb_coverage_entry_names_the_missing_market(monkeypatch):
     capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
     _league_drawer_transport(monkeypatch, capture)
 
-    entry = (await pipeline_scrape.scrape_espn_league("nba")).to_dict()
+    entry = (await pipeline_scrape.scrape_tsb_league("nba")).to_dict()
 
     assert entry["status"] == "ok"
     assert "Assists milestones" in entry["missing_markets"]
@@ -340,7 +338,7 @@ def _fail(kind: str, request: httpx.Request) -> httpx.Response:
         ("fd", "no reply"),
         ("fd", "JSONDecodeError"),
         ("dk", "JSONDecodeError"),
-        ("espn", "JSONDecodeError"),
+        ("tsb", "JSONDecodeError"),
     ],
 )
 async def test_failed_game_list_reports_failed_with_its_cause(monkeypatch, source, kind):
@@ -363,7 +361,7 @@ def _is_game_list(source: str, request: httpx.Request) -> bool:
 _GAME_LISTS = {
     "dk": "dk_league_nba_live_events.json",
     "fd": "fd_league_nba_live.json",
-    "espn": "espn_lines_games.json",
+    "tsb": "tsb_lines_games.json",
 }
 
 
@@ -378,7 +376,7 @@ def _names_of_failed_page(source: str, request: httpx.Request) -> set[str]:
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("kind", ["500", "no reply", "JSONDecodeError"])
-@pytest.mark.parametrize("source", ["dk", "fd", "espn"])
+@pytest.mark.parametrize("source", ["dk", "fd", "tsb"])
 async def test_every_prop_page_failing_reports_failed_and_logs_each_page(
     monkeypatch, errors, source, kind
 ):
@@ -437,13 +435,13 @@ async def test_mixed_failures_are_counted_by_cause_and_any_block_is_blocked(monk
 
 @pytest.mark.asyncio
 @pytest.mark.parametrize("unreadable", ["EventPage", "EventDrawerContent"])
-async def test_espn_per_game_league_with_unreadable_pages_reports_failed(monkeypatch, unreadable):
+async def test_tsb_per_game_league_with_unreadable_pages_reports_failed(monkeypatch, unreadable):
     replies = {
         operation: json.loads(Path(f"tests/fixtures/{name}").read_text(encoding="utf-8"))
         for operation, name in {
-            "CompetitionPageSectionLinesTabNode": "espn_lines_games.json",
-            "EventPage": "espn_event_page.json",
-            "EventSection": "espn_event_section_pitcher.json",
+            "CompetitionPageSectionLinesTabNode": "tsb_lines_games.json",
+            "EventPage": "tsb_event_page.json",
+            "EventSection": "tsb_event_section_pitcher.json",
         }.items()
     }
     unreadable_pages: set[str] = set()
@@ -457,7 +455,7 @@ async def test_espn_per_game_league_with_unreadable_pages_reports_failed(monkeyp
 
     _use_transport(monkeypatch, handler)
 
-    result = await pipeline_scrape.scrape_espn_league("mlb")
+    result = await pipeline_scrape.scrape_tsb_league("mlb")
 
     assert unreadable_pages
     assert result.status == "failed"
@@ -465,7 +463,7 @@ async def test_espn_per_game_league_with_unreadable_pages_reports_failed(monkeyp
 
 
 @pytest.mark.asyncio
-async def test_espn_answering_without_a_section_reports_failed(monkeypatch):
+async def test_tsb_answering_without_a_section_reports_failed(monkeypatch):
     reply = {
         "data": {"competitionSection": None},
         "errors": [
@@ -479,7 +477,7 @@ async def test_espn_answering_without_a_section_reports_failed(monkeypatch):
     }
     _use_transport(monkeypatch, lambda request: httpx.Response(200, json=reply, request=request))
 
-    result = await pipeline_scrape.scrape_espn_league("nba")
+    result = await pipeline_scrape.scrape_tsb_league("nba")
 
     assert (result.status, result.reason, result.requests) == ("failed", None, 1)
     assert "section_not_found" in result.error
@@ -514,7 +512,7 @@ def _empty_slate_transport(monkeypatch, source: str) -> list[httpx.Request]:
     payload = {
         "dk": _dk_capture_edited_to_no_events,
         "fd": _fd_capture_edited_to_no_events,
-        "espn": _espn_lines_without_games,
+        "tsb": _tsb_lines_without_games,
     }[source]()
 
     def handler(request: httpx.Request) -> httpx.Response:
@@ -526,7 +524,7 @@ def _empty_slate_transport(monkeypatch, source: str) -> list[httpx.Request]:
 
 
 @pytest.mark.asyncio
-@pytest.mark.parametrize("source", ["betr", "dk", "fd", "espn"])
+@pytest.mark.parametrize("source", ["betr", "dk", "fd", "tsb"])
 async def test_empty_slate_is_no_events_and_not_a_warning(monkeypatch, source):
     requests = _empty_slate_transport(monkeypatch, source)
     records: list = []
@@ -543,7 +541,7 @@ async def test_empty_slate_is_no_events_and_not_a_warning(monkeypatch, source):
 
 
 @pytest.mark.asyncio
-async def test_espn_partly_blocked_scrape_is_ok_and_counts_blocked_requests(monkeypatch):
+async def test_tsb_partly_blocked_scrape_is_ok_and_counts_blocked_requests(monkeypatch):
     capture = json.loads(NBA_LEAGUE_DRAWERS.read_text(encoding="utf-8"))
     _refusing_transport(
         monkeypatch,
@@ -551,17 +549,17 @@ async def test_espn_partly_blocked_scrape_is_ok_and_counts_blocked_requests(monk
         lambda token, group_id: None if group_id == ASSISTS_OU_GROUP_ID else 403,
     )
 
-    result = await pipeline_scrape.scrape_espn_league("nba")
+    result = await pipeline_scrape.scrape_tsb_league("nba")
 
     assert result.status == "ok"
     assert result.requests > result.blocked_requests > 0
 
 
-_ESPN_FIX = Path("tests/fixtures")
-_WEB_HOME = (_ESPN_FIX / "espn_web_home.html").read_text(encoding="utf-8")
-_WEB_INDEX_CHUNK = (_ESPN_FIX / "espn_web_index_chunk.js").read_text(encoding="utf-8")
-_STARTUP_CHALLENGE = (_ESPN_FIX / "espn_startup_challenge.html").read_text(encoding="utf-8")
-_STARTUP_OK = json.loads((_ESPN_FIX / "espn_startup_anonymous_token.json").read_text("utf-8"))
+_TSB_FIX = Path("tests/fixtures")
+_WEB_HOME = (_TSB_FIX / "tsb_web_home.html").read_text(encoding="utf-8")
+_WEB_INDEX_CHUNK = (_TSB_FIX / "tsb_web_index_chunk.js").read_text(encoding="utf-8")
+_STARTUP_CHALLENGE = (_TSB_FIX / "tsb_startup_challenge.html").read_text(encoding="utf-8")
+_STARTUP_OK = json.loads((_TSB_FIX / "tsb_startup_anonymous_token.json").read_text("utf-8"))
 
 
 def _version_tuple(version: str | None) -> tuple[int, ...]:
@@ -573,10 +571,10 @@ def _next_minor(version: str) -> str:
     return f"{major}.{minor + 1}.0"
 
 
-NEWER_THAN_PIN = _next_minor(ESPN_APP_VERSION)
+NEWER_THAN_PIN = _next_minor(TSB_APP_VERSION)
 
 
-def _espn_edge_transport(
+def _tsb_edge_transport(
     monkeypatch,
     *,
     minimum_version: str,
@@ -586,12 +584,12 @@ def _espn_edge_transport(
     requests: list[httpx.Request] = []
     reads = nba_handler(requests)
     chunk = _WEB_INDEX_CHUNK.replace(
-        f'NEXT_PUBLIC_PACKAGE_JSON_VERSION:"{ESPN_APP_VERSION}"',
+        f'NEXT_PUBLIC_PACKAGE_JSON_VERSION:"{TSB_APP_VERSION}"',
         f'NEXT_PUBLIC_PACKAGE_JSON_VERSION:"{live_version}"',
     )
 
     def handler(request: httpx.Request) -> httpx.Response:
-        if request.url.host == httpx.URL(ESPN_ORIGIN).host:
+        if request.url.host == httpx.URL(TSB_ORIGIN).host:
             if request.url.path == "/":
                 if isinstance(home_failure, Exception):
                     raise home_failure
@@ -612,40 +610,40 @@ def _espn_edge_transport(
         return reads(request)
 
     async def minting_ensure(*, client, **_kwargs):
-        return "install-1", await espn_auth.mint_anonymous_token("install-1", client=client)
+        return "install-1", await tsb_auth.mint_anonymous_token("install-1", client=client)
 
     real_client = httpx.AsyncClient
     monkeypatch.setattr(
-        "scrapers.sportsbooks.espn_engine.httpx.AsyncClient",
+        "scrapers.sportsbooks.tsb_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
-    monkeypatch.setattr(espn_auth, "_run_app_version", None)
-    monkeypatch.setattr("scrapers.sportsbooks.espn_engine.ensure_espn_token", minting_ensure)
-    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", minting_ensure)
-    monkeypatch.setattr("scrapers.sportsbooks.espn_engine._JITTER_SECONDS", 0.0)
+    monkeypatch.setattr(tsb_auth, "_run_app_version", None)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb_engine.ensure_tsb_token", minting_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb_api.ensure_tsb_token", minting_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb_engine._JITTER_SECONDS", 0.0)
     return requests
 
 
-async def _scrape_espn_nba_capturing_warnings(runs: int = 1):
+async def _scrape_tsb_nba_capturing_warnings(runs: int = 1):
     records: list = []
     sink_id = logger.add(lambda message: records.append(message.record), level="WARNING")
     try:
-        results = [await pipeline_scrape.scrape_espn_league("nba") for _ in range(runs)]
+        results = [await pipeline_scrape.scrape_tsb_league("nba") for _ in range(runs)]
     finally:
         logger.remove(sink_id)
     return results, [r["message"] for r in records if r["level"].name == "WARNING"]
 
 
 @pytest.mark.asyncio
-async def test_espn_sends_discovered_version_and_warns_once_to_bump_the_pin(monkeypatch):
-    _espn_edge_transport(monkeypatch, minimum_version=NEWER_THAN_PIN, live_version=NEWER_THAN_PIN)
+async def test_tsb_sends_discovered_version_and_warns_once_to_bump_the_pin(monkeypatch):
+    _tsb_edge_transport(monkeypatch, minimum_version=NEWER_THAN_PIN, live_version=NEWER_THAN_PIN)
 
-    results, warnings = await _scrape_espn_nba_capturing_warnings(runs=2)
+    results, warnings = await _scrape_tsb_nba_capturing_warnings(runs=2)
 
     for result in results:
         assert (result.status, result.blocked_requests) == ("ok", 0), result.error
         assert result.prop_count > 0
-    bump_warnings = [m for m in warnings if "bump ESPN_APP_VERSION" in m]
+    bump_warnings = [m for m in warnings if "bump TSB_APP_VERSION" in m]
     assert len(bump_warnings) == 1, warnings
     assert NEWER_THAN_PIN in bump_warnings[0]
 
@@ -656,17 +654,17 @@ async def test_espn_sends_discovered_version_and_warns_once_to_bump_the_pin(monk
     [500, httpx.ConnectError("connection refused")],
     ids=["homepage_500", "connect_error"],
 )
-async def test_espn_discovery_failure_falls_back_to_the_pin(monkeypatch, home_failure):
-    _espn_edge_transport(
+async def test_tsb_discovery_failure_falls_back_to_the_pin(monkeypatch, home_failure):
+    _tsb_edge_transport(
         monkeypatch,
-        minimum_version=ESPN_APP_VERSION,
+        minimum_version=TSB_APP_VERSION,
         live_version=NEWER_THAN_PIN,
         home_failure=home_failure,
     )
 
-    (result,), warnings = await _scrape_espn_nba_capturing_warnings()
+    (result,), warnings = await _scrape_tsb_nba_capturing_warnings()
 
     assert result.status == "ok", result.error
     failures = [m for m in warnings if "version discovery failed" in m]
     assert len(failures) == 1, warnings
-    assert ESPN_APP_VERSION in failures[0]
+    assert TSB_APP_VERSION in failures[0]

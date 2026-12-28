@@ -1,5 +1,5 @@
 {
-  "description": "DK + FD + ESPN all have exact O/U at Betr line — triggers multi_book_consensus devig.",
+  "description": "DK + FD + theScore Bet all have exact O/U at Betr line — triggers multi_book_consensus devig.",
   "betr_props": [
     {
       "sportsbook": "Betr",
@@ -38,9 +38,9 @@
       "event_start": "2026-07-01T21:10:00.000Z"
     }
   ],
-  "espn_props": [
+  "tsb_props": [
     {
-      "sportsbook": "ESPN",
+      "sportsbook": "theScore Bet",
       "player": "Shohei Ohtani",
       "market": "strikeouts",
       "line": 6.5,

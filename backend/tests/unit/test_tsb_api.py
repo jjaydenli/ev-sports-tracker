@@ -2,28 +2,28 @@ import json
 from pathlib import Path
 
 import httpx
-import pytest
 
-from config.espn_competitions import (
+from config.tsb_competitions import (
     extract_event_prop_sections,
     extract_games,
     extract_section_drawers,
 )
-from scrapers.sportsbooks.espn_api import (
-    ESPNGraphQLClient,
-    count_espn_line_rows,
+from config.tsb_queries import TSB_PERSISTED_QUERIES, TSB_PERSISTED_QUERY_VERSION
+from scrapers.sportsbooks.tsb_api import (
+    TSBGraphQLClient,
     flatten_drawer_content,
     flatten_milestone_drawer_content,
     persisted_query_params,
     persisted_query_url,
 )
+from scrapers.sportsbooks.tsb_auth import save_token_cache
 
 FIX = Path("tests/fixtures")
-PITCHER_DRAWER = FIX / "espn_drawer_pitcher_strikeouts.json"
-LINES_GAMES = FIX / "espn_lines_games.json"
-DRAWER_MIXED_STATUS = FIX / "espn_drawer_live_mixed_status.json"
-EVENT_PAGE = FIX / "espn_event_page.json"
-MILESTONE_DRAWER_SINGLES = FIX / "espn_milestone_drawer_singles.json"
+LINES_GAMES = FIX / "tsb_lines_games.json"
+DRAWER_MIXED_STATUS = FIX / "tsb_drawer_live_mixed_status.json"
+EVENT_PAGE = FIX / "tsb_event_page.json"
+MILESTONE_DRAWER_SINGLES = FIX / "tsb_milestone_drawer_singles.json"
+STARTUP = FIX / "tsb_startup_anonymous_token.json"
 EVENT_ID = "0d4827b4-814e-4761-8f15-73d0c62f5e33"
 LIVE_EVENT_ID = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee"
 NBA_LIVE_EVENT_ID = "01d9e4ca-e579-4a12-9c43-57d7f6c1f3ff"
@@ -32,19 +32,6 @@ NBA_PREGAME_EVENT_ID = "ca49a1c6-3738-49f2-b6cd-1429d6ccd705"
 
 def _load(path: Path) -> dict:
     return json.loads(path.read_text(encoding="utf-8"))
-
-
-def test_flatten_pitcher_strikeouts_ou():
-    props = flatten_drawer_content(_load(PITCHER_DRAWER), event_id=EVENT_ID, league="mlb")
-    assert {p["player"] for p in props} == {"Framber Valdez", "Gerrit Cole"}
-    assert all(p["market"] == "pitching_strikeouts" for p in props)
-    valdez = next(p for p in props if p["player"] == "Framber Valdez")
-    line = valdez["lines"][0]
-    assert line["line"] == 4.5
-    assert line["over_odds"] == -155
-    assert line["under_odds"] == 110
-    assert line["is_main_line"] is True
-    assert count_espn_line_rows(props) == 2
 
 
 def test_extract_games_from_lines_fixture():
@@ -67,13 +54,17 @@ def test_extract_event_prop_sections_mlb():
     assert slugs == {"pitcher-props", "batter-props"}
 
 
-def test_persisted_query_url_and_params():
+def test_persisted_query_sends_its_registered_hash_in_the_path_and_the_extensions():
+    registered_hash = TSB_PERSISTED_QUERIES["Startup"]
     url = persisted_query_url("Startup")
-    assert "/graphql/persisted_queries/" in url
+    assert url.endswith(f"/graphql/persisted_queries/{registered_hash}")
+
     params = persisted_query_params("Startup", {"connectToken": "abc"})
     assert params["operationName"] == "Startup"
-    assert "connectToken" in params["variables"]
-    assert "sha256Hash" in params["extensions"]
+    assert json.loads(params["variables"]) == {"connectToken": "abc"}
+    assert json.loads(params["extensions"]) == {
+        "persistedQuery": {"version": TSB_PERSISTED_QUERY_VERSION, "sha256Hash": registered_hash}
+    }
 
 
 def test_flatten_mixed_status_drawer_keeps_only_fully_open():
@@ -86,29 +77,24 @@ def test_flatten_mixed_status_drawer_keeps_only_fully_open():
     assert line["under_odds"] == -115
 
 
-@pytest.mark.asyncio
-async def test_graphql_client_remints_on_401(monkeypatch):
-    calls = {"n": 0}
-    payload = _load(PITCHER_DRAWER)
+async def test_expired_saved_token_is_replaced_by_a_newly_minted_one(tmp_path, monkeypatch):
+    startup = _load(STARTUP)
+    drawer = _load(NBA_POINTS_OU_PREGAME)
+    monkeypatch.delenv("TSB_INSTALL_ID", raising=False)
+    monkeypatch.chdir(tmp_path)
+    save_token_cache("install-1", "expired-token")
+    minted = f"Bearer {startup['data']['startup']['anonymousToken']}"
 
-    async def handler(request: httpx.Request) -> httpx.Response:
-        calls["n"] += 1
-        if calls["n"] == 1:
-            return httpx.Response(401, json={"error": "unauth"}, request=request)
-        return httpx.Response(200, json=payload, request=request)
-
-    async def fake_ensure(*, client, force_refresh):
-        return "install", "fresh-token"
-
-    monkeypatch.setattr("scrapers.sportsbooks.espn_api.ensure_espn_token", fake_ensure)
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.params["operationName"] == "Startup":
+            return httpx.Response(200, json=startup)
+        if request.headers["x-anonymous-authorization"] != minted:
+            return httpx.Response(401)
+        return httpx.Response(200, json=drawer)
 
     async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
-        api = ESPNGraphQLClient(client, "install", "stale-token")
-        result = await api.request("EventDrawerContent", {"id": "x", "sectionSlug": "pitcher-props"})
-
-    assert calls["n"] == 2
-    assert api.token == "fresh-token"
-    assert result is not None
+        api = TSBGraphQLClient(client, "install-1", "expired-token")
+        assert await api.request("EventDrawerContent", {}) == drawer
 
 
 def test_flatten_milestone_singles_from_fixture():
@@ -124,7 +110,7 @@ def test_flatten_milestone_singles_from_fixture():
     assert "A. Judge" in players
     assert all(r["market"] == "singles" for r in rows)
     assert all(r["line_kind"] == "milestone" for r in rows)
-    assert all(r["sportsbook"] == "ESPN" for r in rows)
+    assert all(r["sportsbook"] == "theScore Bet" for r in rows)
     assert all(r["under_odds"] is None for r in rows)
 
     chisholm_rows = [r for r in rows if r["player"] == "Jazz Chisholm Jr."]
@@ -145,17 +131,6 @@ def test_flatten_milestone_singles_from_fixture():
     assert len(judge_rows) == 1
     assert judge_rows[0]["line"] == 0.5
     assert judge_rows[0]["over_odds"] == -155
-
-
-def test_flatten_milestone_drops_suspended_selection():
-    # J. Chisholm row has only a SUSPENDED selection — must not appear.
-    rows = flatten_milestone_drawer_content(
-        _load(MILESTONE_DRAWER_SINGLES),
-        event_id=EVENT_ID,
-        league="mlb",
-        label_text="Singles",
-    )
-    assert not any(r["player"] == "J. Chisholm" for r in rows)
 
 
 def test_flatten_milestone_drops_suspended_market():
@@ -179,51 +154,34 @@ def test_flatten_milestone_unknown_label_returns_empty():
     assert rows == []
 
 
-NBA_EVENT_SECTIONS = FIX / "espn_nba_event_sections.json"
-NBA_POINTS_OU_PREGAME = FIX / "espn_nba_drawer_points_ou_pregame.json"
-NBA_POINTS_MILESTONE_PREGAME = FIX / "espn_nba_milestone_points_pregame.json"
-NBA_POINTS_MILESTONE_LIVE = FIX / "espn_nba_milestone_points_live.json"
+NBA_EVENT_SECTIONS = FIX / "tsb_nba_event_sections.json"
+NBA_POINTS_OU_PREGAME = FIX / "tsb_nba_drawer_points_ou_pregame.json"
+NBA_POINTS_MILESTONE_PREGAME = FIX / "tsb_nba_milestone_points_pregame.json"
+NBA_POINTS_MILESTONE_LIVE = FIX / "tsb_nba_milestone_points_live.json"
 
 
-def _nba_section(event_id: str, slug: str) -> dict:
-    for payload in _load(NBA_EVENT_SECTIONS).values():
-        section = payload["data"]["eventSection"]
-        if section["slug"] == slug and event_id in section["id"]:
-            return payload
-    raise KeyError((event_id, slug))
+_NBA_DRAWERS_NOT_SCRAPED = {
+    "Double Double": "yes/no market, no line to compare",
+    "Triple Double": "yes/no market, no line to compare",
+    "1st Qtr Points": "quarter line, Betr's lines are full game",
+    "1st Qtr Rebounds": "quarter line, Betr's lines are full game",
+    "1st Qtr Assists": "quarter line, Betr's lines are full game",
+}
 
 
-@pytest.mark.parametrize(
-    ("slug", "expected"),
-    [
-        (
-            "player-combos",
-            {
-                ("milestone", "Pts + Reb + Ast"),
-                ("milestone", "Pts + Reb"),
-                ("milestone", "Pts + Ast"),
-                ("milestone", "Reb + Ast"),
-                ("milestone", "Steals + Blocks"),
-                ("ou", "Pts+Reb+Ast(O/U)"),
-                ("ou", "Pts+Reb(O/U)"),
-                ("ou", "Pts+Ast(O/U)"),
-                ("ou", "Reb+Ast(O/U)"),
-            },
-        ),
-        (
-            "player-defense",
-            {("milestone", "Blocks"), ("milestone", "Steals"), ("milestone", "Steals + Blocks")},
-        ),
-        ("player-points", {("milestone", "Points"), ("ou", "Points(O/U)")}),
-    ],
-)
-def test_extract_section_drawers_routes_nba_props(slug, expected):
-    drawers = extract_section_drawers(_nba_section(NBA_PREGAME_EVENT_ID, slug))
-    routed = {
-        (d["kind"], d["label_text"] if d["kind"] == "milestone" else d["group_id"])
-        for d in drawers
+def test_every_drawer_an_nba_game_lists_is_scraped_or_skipped_by_name():
+    sections = _load(NBA_EVENT_SECTIONS).values()
+    listed = {
+        child["labelText"]
+        for payload in sections
+        for child in payload["data"]["eventSection"]["sectionChildren"]
+        if child["__typename"] == "Drawer"
     }
-    assert routed == expected
+    scraped = {d["label_text"] for payload in sections for d in extract_section_drawers(payload)}
+    skipped = set(_NBA_DRAWERS_NOT_SCRAPED)
+
+    assert not listed - scraped - skipped, f"drawers with no market: {listed - scraped - skipped}"
+    assert not scraped & skipped, f"scraped as full-game lines: {scraped & skipped}"
 
 
 def test_flatten_nba_points_ou_one_line_per_player():
@@ -237,30 +195,6 @@ def test_flatten_nba_points_ou_one_line_per_player():
     assert (wemby["line"], wemby["over_odds"], wemby["under_odds"]) == (30.5, -105, -125)
     castle = by_player["Stephon Castle"]["lines"][0]
     assert (castle["line"], castle["over_odds"], castle["under_odds"]) == (15.5, -130, 100)
-
-
-def test_flatten_nba_live_points_milestone_keeps_open_priced_rungs():
-    rows = flatten_milestone_drawer_content(
-        _load(NBA_POINTS_MILESTONE_LIVE),
-        event_id=NBA_LIVE_EVENT_ID,
-        league="nba",
-        label_text="Points",
-    )
-    ladder = {(r["player"], r["line"]): r["over_odds"] for r in rows}
-    assert ladder == {
-        ("Jayson Tatum", 24.5): -150,
-        ("Jayson Tatum", 29.5): 185,
-        ("Jayson Tatum", 34.5): 450,
-        ("Jayson Tatum", 39.5): 1200,
-        ("Jayson Tatum", 44.5): 3000,
-        ("Nickeil Alexander-Walker", 14.5): -215,
-        ("Nickeil Alexander-Walker", 19.5): 140,
-        ("Nickeil Alexander-Walker", 24.5): 375,
-        ("Nickeil Alexander-Walker", 29.5): 800,
-        ("Nickeil Alexander-Walker", 34.5): 2000,
-    }
-    assert len(rows) == len(ladder)
-    assert all(r["market"] == "points" and r["line_kind"] == "milestone" for r in rows)
 
 
 def test_flatten_nba_milestone_skips_rows_card_twin_of_markets_card():

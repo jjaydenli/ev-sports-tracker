@@ -1,4 +1,4 @@
-"""ESPN (TheScore Bet) per-event drawer → canonical market dispatch.
+"""theScore Bet per-event drawer → canonical market dispatch.
 
 Player props live in per-event ``Section`` drawers (MLB ``pitcher-props`` /
 ``batter-props``; NBA ``player-points``, ``player-combos``, ...). A stat has up to two
@@ -14,7 +14,7 @@ from __future__ import annotations
 from collections.abc import Collection
 
 # Per-event section slugs that carry player-prop drawers, per league.
-ESPN_PROP_SECTION_SLUGS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
+TSB_PROP_SECTION_SLUGS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
     "mlb": ("pitcher-props", "batter-props"),
     "nba": (
         "player-points",
@@ -28,7 +28,7 @@ ESPN_PROP_SECTION_SLUGS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
 
 # Literal O/U drawer groupId -> canonical market key (identity-mapped in market_maps).
 # UUID groupIds are the N+/LIST milestone drawers; those are dispatched via labelText.
-ESPN_OU_GROUP_TO_MARKET: dict[str, str] = {
+TSB_OU_GROUP_TO_MARKET: dict[str, str] = {
     "PitcherStrikeouts(O/U)": "pitching_strikeouts",
     "OutsRecorded(O/U)": "total_outs",
     "HitsAllowed(O/U)": "hits_allowed",
@@ -48,21 +48,20 @@ ESPN_OU_GROUP_TO_MARKET: dict[str, str] = {
     "Reb+Ast(O/U)": "reb+ast",
 }
 
-ESPN_MLB_PITCHER_OU_MARKETS: tuple[str, ...] = (
+TSB_MLB_PITCHER_OU_MARKETS: tuple[str, ...] = (
     "pitching_strikeouts",
     "total_outs",
     "hits_allowed",
     "pitching_walks",
 )
-ESPN_MLB_BATTER_OU_MARKETS: tuple[str, ...] = (
+TSB_MLB_BATTER_OU_MARKETS: tuple[str, ...] = (
     "hits",
     "total_bases",
     "rbi",
     "home_runs",
     "h+r+rbi",
 )
-# Milestone-only MLB batter markets (no O/U drawer exists on ESPN).
-ESPN_MLB_BATTER_MILESTONE_MARKETS: tuple[str, ...] = (
+TSB_MLB_BATTER_MILESTONE_ONLY_MARKETS: tuple[str, ...] = (
     "singles",
     "doubles",
     "runs",
@@ -70,7 +69,7 @@ ESPN_MLB_BATTER_MILESTONE_MARKETS: tuple[str, ...] = (
 )
 
 # Milestone drawer labelText -> canonical market key.
-ESPN_MILESTONE_LABEL_TO_MARKET: dict[str, str] = {
+TSB_MILESTONE_LABEL_TO_MARKET: dict[str, str] = {
     "Singles": "singles",
     "Doubles": "doubles",
     "Runs": "runs",
@@ -88,7 +87,7 @@ ESPN_MILESTONE_LABEL_TO_MARKET: dict[str, str] = {
     "Steals + Blocks": "stl+blk",
 }
 
-ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE: dict[str, dict[str, str]] = {
+TSB_MILESTONE_GROUP_IDS_BY_LEAGUE: dict[str, dict[str, str]] = {
     "nba": {
         "Points": "545bd27d-b585-4e77-8d3b-cf02ba32f4f6",
         "Rebounds": "1c14f0f2-c041-43e7-9b23-57c17528fc59",
@@ -104,13 +103,13 @@ ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE: dict[str, dict[str, str]] = {
     },
 }
 
-ESPN_MLB_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
-    *ESPN_MLB_PITCHER_OU_MARKETS,
-    *ESPN_MLB_BATTER_OU_MARKETS,
-    *ESPN_MLB_BATTER_MILESTONE_MARKETS,
+TSB_MLB_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
+    *TSB_MLB_PITCHER_OU_MARKETS,
+    *TSB_MLB_BATTER_OU_MARKETS,
+    *TSB_MLB_BATTER_MILESTONE_ONLY_MARKETS,
 )
 
-ESPN_NBA_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
+TSB_NBA_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
     "points",
     "rebounds",
     "assists",
@@ -124,9 +123,9 @@ ESPN_NBA_DEFAULT_SCRAPE_MARKETS: tuple[str, ...] = (
     "stl+blk",
 )
 
-ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
-    "mlb": ESPN_MLB_DEFAULT_SCRAPE_MARKETS,
-    "nba": ESPN_NBA_DEFAULT_SCRAPE_MARKETS,
+TSB_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE: dict[str, tuple[str, ...]] = {
+    "mlb": TSB_MLB_DEFAULT_SCRAPE_MARKETS,
+    "nba": TSB_NBA_DEFAULT_SCRAPE_MARKETS,
 }
 
 
@@ -136,22 +135,22 @@ def _league_key(league: str) -> str:
 
 def prop_section_slugs_for_league(league: str) -> tuple[str, ...]:
     """Return the per-event section slugs that hold O/U drawers for a league."""
-    return ESPN_PROP_SECTION_SLUGS_BY_LEAGUE[_league_key(league)]
+    return TSB_PROP_SECTION_SLUGS_BY_LEAGUE[_league_key(league)]
 
 
 def default_scrape_markets_for_league(league: str) -> tuple[str, ...]:
     """Return the default canonical O/U markets to scrape for a league."""
-    return ESPN_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE[_league_key(league)]
+    return TSB_DEFAULT_SCRAPE_MARKETS_BY_LEAGUE[_league_key(league)]
 
 
 def known_markets_for_league(league: str) -> frozenset[str]:
-    """All canonical O/U markets ESPN can return for a league."""
+    """All canonical O/U markets theScore Bet can return for a league."""
     return frozenset(default_scrape_markets_for_league(league))
 
 
 def is_ou_group_id(group_id: str | None) -> bool:
     """True for a literal over/under drawer groupId (``"<Stat>(O/U)"``)."""
-    return bool(group_id) and group_id in ESPN_OU_GROUP_TO_MARKET
+    return bool(group_id) and group_id in TSB_OU_GROUP_TO_MARKET
 
 
 def canonical_market_for_group_id(group_id: str | None) -> str | None:
@@ -161,19 +160,19 @@ def canonical_market_for_group_id(group_id: str | None) -> str | None:
     """
     if not group_id:
         return None
-    return ESPN_OU_GROUP_TO_MARKET.get(group_id)
+    return TSB_OU_GROUP_TO_MARKET.get(group_id)
 
 
 def is_milestone_label(label_text: str | None) -> bool:
-    """True for a milestone drawer labelText in ``ESPN_MILESTONE_LABEL_TO_MARKET``."""
-    return bool(label_text) and label_text in ESPN_MILESTONE_LABEL_TO_MARKET
+    """True for a milestone drawer labelText in ``TSB_MILESTONE_LABEL_TO_MARKET``."""
+    return bool(label_text) and label_text in TSB_MILESTONE_LABEL_TO_MARKET
 
 
 def canonical_market_for_milestone_label(label_text: str | None) -> str | None:
     """Map a milestone drawer labelText to a canonical market, else None."""
     if not label_text:
         return None
-    return ESPN_MILESTONE_LABEL_TO_MARKET.get(label_text)
+    return TSB_MILESTONE_LABEL_TO_MARKET.get(label_text)
 
 
 def canonical_market_for_drawer(drawer: dict[str, str]) -> str | None:
@@ -188,15 +187,15 @@ def league_drawers(league: str, markets: Collection[str]) -> list[dict[str, str]
 
     Empty for a league whose milestone groupIds are not captured: it is scraped game by game.
     """
-    milestone_ids = ESPN_MILESTONE_GROUP_IDS_BY_LEAGUE.get(_league_key(league))
+    milestone_ids = TSB_MILESTONE_GROUP_IDS_BY_LEAGUE.get(_league_key(league))
     if not milestone_ids:
         return []
     return [
         {"group_id": group_id, "label_text": "", "kind": "ou"}
-        for group_id, market in ESPN_OU_GROUP_TO_MARKET.items()
+        for group_id, market in TSB_OU_GROUP_TO_MARKET.items()
         if market in markets
     ] + [
         {"group_id": group_id, "label_text": label, "kind": "milestone"}
         for label, group_id in milestone_ids.items()
-        if ESPN_MILESTONE_LABEL_TO_MARKET[label] in markets
+        if TSB_MILESTONE_LABEL_TO_MARKET[label] in markets
     ]

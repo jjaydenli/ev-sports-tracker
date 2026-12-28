@@ -1,9 +1,9 @@
-"""ESPN (TheScore Bet) GraphQL slate config + payload traversal helpers.
+"""theScore Bet GraphQL slate config + payload traversal helpers.
 
 The read chain is ``CompetitionPage`` (league canonicalUrl → sections) →
 ``CompetitionPageSectionLinesTabNode`` (Lines section → games) → ``EventPage``
 (per-event prop sections) → ``EventSection`` (O/U drawer stubs). The drawer leaf
-itself (``EventDrawerContent``) is flattened in ``scrapers/sportsbooks/espn_api.py``.
+itself (``EventDrawerContent``) is flattened in ``scrapers/sportsbooks/tsb_api.py``.
 
 Traversal is pure (dict in → dict/list out); all I/O lives in the API client.
 """
@@ -12,14 +12,14 @@ from __future__ import annotations
 
 from typing import Any
 
-from config.espn_markets import (
+from config.team_abbrev import canonicalize_team_abbr
+from config.tsb_markets import (
     is_milestone_label,
     is_ou_group_id,
     prop_section_slugs_for_league,
 )
-from config.team_abbrev import canonicalize_team_abbr
 
-ESPN_LEAGUE_SLATES: dict[str, dict[str, str]] = {
+TSB_LEAGUE_SLATES: dict[str, dict[str, str]] = {
     "mlb": {
         "canonical_url": "/sport/baseball/organization/united-states/competition/mlb",
         "lines_section_id": "Section:d9513891-c315-4c16-8554-09d52d3ce9b2",
@@ -33,9 +33,6 @@ ESPN_LEAGUE_SLATES: dict[str, dict[str, str]] = {
 
 def _event_game_key(event: dict[str, Any]) -> str:
     """Build the ``AWAY@HOME`` matchup key (canonical abbrevs) from an event.
-
-    ESPN's deviating codes (e.g. ``CWS``) are canonicalized through the shared
-    cross-book map in ``config.team_abbrev``.
     """
     away = (event.get("awayParticipant") or {}).get("abbreviation") or ""
     home = (event.get("homeParticipant") or {}).get("abbreviation") or ""
@@ -46,7 +43,7 @@ def _event_game_key(event: dict[str, Any]) -> str:
 
 def competition_canonical_url(league: str) -> str:
     """Return the CompetitionPage canonicalUrl variable for a league."""
-    return ESPN_LEAGUE_SLATES[league.lower()]["canonical_url"]
+    return TSB_LEAGUE_SLATES[league.lower()]["canonical_url"]
 
 
 def competition_drawer_input(league: str, group_id: str) -> dict[str, str]:
@@ -67,7 +64,7 @@ def competition_drawer_input(league: str, group_id: str) -> dict[str, str]:
 
 def lines_section_id(league: str) -> str:
     """Return the captured default Lines section id for a league (may be empty)."""
-    return ESPN_LEAGUE_SLATES[league.lower()]["lines_section_id"]
+    return TSB_LEAGUE_SLATES[league.lower()]["lines_section_id"]
 
 
 def strip_node_prefix(node_id: str) -> str:
@@ -170,7 +167,7 @@ def extract_section_drawers(
 
     Each stub: ``{drawer_id, group_id, label_text, section_slug, kind}`` where
     ``kind`` is ``"ou"`` for literal ``"<Stat>(O/U)"`` groupIds or ``"milestone"``
-    for drawers whose labelText matches ``ESPN_MILESTONE_LABEL_TO_MARKET``.
+    for drawers whose labelText matches ``TSB_MILESTONE_LABEL_TO_MARKET``.
     Other drawers (unknown UUID groupIds, non-matching labels) are dropped.
     """
     section = (event_section_payload.get("data") or {}).get("eventSection") or {}

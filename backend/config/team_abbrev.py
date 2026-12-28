@@ -6,7 +6,8 @@ cross-book match gate keys on event-hour, not abbreviations, so these helpers
 are display-only — a mismatched abbreviation no longer costs a match.
 
 - Betr and DraftKings ``game`` strings pass through as the book emits them. Only
-  ESPN's are normalized through :data:`TEAM_ABBR_ALIASES` via
+  theScore Bet's (``CWS`` for the White Sox) are normalized through
+  :data:`TEAM_ABBR_ALIASES` via
   :func:`canonicalize_team_abbr`. The aliases are league-blind (``WAS -> WSH``
   suits MLB/WNBA but not Betr NBA), so check that before wiring another book in.
 - EV rows and the console board take ``game`` from the Betr prop, so a sharp
@@ -21,11 +22,9 @@ from __future__ import annotations
 
 import re
 
-# Deviating book abbreviation -> canonical (betr) abbreviation. Verified live
-# 2026-06-22: DK uses CWS/PHO/WAS and ESPN uses CWS where betr uses CHW/PHX/WSH.
 # Extend here (never per-book) when a new deviation surfaces.
 TEAM_ABBR_ALIASES: dict[str, str] = {
-    "CWS": "CHW",  # Chicago White Sox — DK/ESPN say CWS, betr says CHW
+    "CWS": "CHW",
     "PHO": "PHX",  # Phoenix Mercury — DK says PHO, betr says PHX
     "WAS": "WSH",  # Washington Nationals/Mystics — DK says WAS, betr says WSH
 }

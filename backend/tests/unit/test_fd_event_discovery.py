@@ -13,7 +13,7 @@ from config.fd_competitions import (
     extract_live_event_ids,
     parse_event_id_from_url,
 )
-from scrapers.sportsbooks.fd_api import fetch_league_event_ids
+from scrapers.sportsbooks.fd.fd_api import fetch_league_event_ids
 
 LEAGUE_FIXTURE_PATH = Path("tests/fixtures/fd_league_nba_events.json")
 LIVE_LEAGUE_FIXTURE_PATH = Path("tests/fixtures/fd_league_nba_live.json")

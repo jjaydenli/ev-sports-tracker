@@ -23,7 +23,7 @@ from config.fd_markets import (
 )
 from scrapers.base_scraper import BaseScraper
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from scrapers.sportsbooks.fd_api import (
+from scrapers.sportsbooks.fd.fd_api import (
     count_fd_line_rows,
     fetch_and_flatten_event_page,
     fetch_league_events,

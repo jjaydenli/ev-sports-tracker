@@ -4,8 +4,11 @@ from pathlib import Path
 import httpx
 import pytest
 
-from scrapers.sportsbooks.fd_api import count_fd_line_rows, flatten_event_page_response
-from scrapers.sportsbooks.fd_engine import (
+from scrapers.sportsbooks.fd.fd_api import (
+    count_fd_line_rows,
+    flatten_event_page_response,
+)
+from scrapers.sportsbooks.fd.fd_engine import (
     FanDuelEngine,
     parse_event_ids,
 )
@@ -49,7 +52,7 @@ def mlb_pitcher_payload() -> dict:
 def _serve(monkeypatch, handler) -> None:
     real_client = httpx.AsyncClient
     monkeypatch.setattr(
-        "scrapers.sportsbooks.fd_engine.httpx.AsyncClient",
+        "scrapers.sportsbooks.fd.fd_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
 

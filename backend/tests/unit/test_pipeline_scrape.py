@@ -19,8 +19,8 @@ from config.tsb_queries import TSB_APP_VERSION
 from core import pipeline_scrape
 from core.pipeline_runner import main
 from core.pipeline_scrape import scrape_betr_league
-from scrapers.sportsbooks import tsb_auth
 from scrapers.sportsbooks.block_ledger import BlockLedger
+from scrapers.sportsbooks.tsb import tsb_auth
 from tests.unit.test_tsb_engine import (
     ASSISTS_OU_GROUP_ID,
     NBA_LEAGUE_DRAWERS,
@@ -178,10 +178,10 @@ def _book_transport(monkeypatch, source: str, handler) -> None:
 
     real_client = httpx.AsyncClient
     monkeypatch.setattr(
-        f"scrapers.sportsbooks.{source}_engine.httpx.AsyncClient",
+        f"scrapers.sportsbooks.{source}.{source}_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
-    monkeypatch.setattr("scrapers.sportsbooks.dk_api.asyncio.sleep", no_sleep)
+    monkeypatch.setattr("scrapers.sportsbooks.dk.dk_api.asyncio.sleep", no_sleep)
 
 
 def _dk_transport(
@@ -614,13 +614,13 @@ def _tsb_edge_transport(
 
     real_client = httpx.AsyncClient
     monkeypatch.setattr(
-        "scrapers.sportsbooks.tsb_engine.httpx.AsyncClient",
+        "scrapers.sportsbooks.tsb.tsb_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
     monkeypatch.setattr(tsb_auth, "_run_app_version", None)
-    monkeypatch.setattr("scrapers.sportsbooks.tsb_engine.ensure_tsb_token", minting_ensure)
-    monkeypatch.setattr("scrapers.sportsbooks.tsb_api.ensure_tsb_token", minting_ensure)
-    monkeypatch.setattr("scrapers.sportsbooks.tsb_engine._JITTER_SECONDS", 0.0)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb.tsb_engine.ensure_tsb_token", minting_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb.tsb_api.ensure_tsb_token", minting_ensure)
+    monkeypatch.setattr("scrapers.sportsbooks.tsb.tsb_engine._JITTER_SECONDS", 0.0)
     return requests
 
 

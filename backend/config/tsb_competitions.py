@@ -3,7 +3,7 @@
 The read chain is ``CompetitionPage`` (league canonicalUrl → sections) →
 ``CompetitionPageSectionLinesTabNode`` (Lines section → games) → ``EventPage``
 (per-event prop sections) → ``EventSection`` (O/U drawer stubs). The drawer leaf
-itself (``EventDrawerContent``) is flattened in ``scrapers/sportsbooks/tsb_api.py``.
+itself (``EventDrawerContent``) is flattened in ``scrapers/sportsbooks/tsb/tsb_api.py``.
 
 Traversal is pure (dict in → dict/list out); all I/O lives in the API client.
 """

@@ -13,11 +13,11 @@ from config.dk_subcategories import (
     PropTabs,
     subcategories_for_league,
 )
-from scrapers.sportsbooks.dk_api import (
+from scrapers.sportsbooks.dk.dk_api import (
     flatten_markets_response,
     flatten_milestone_markets_response,
 )
-from scrapers.sportsbooks.dk_engine import DraftKingsEngine
+from scrapers.sportsbooks.dk.dk_engine import DraftKingsEngine
 
 NBA = subcategories_for_league("nba")
 _EMPTY_TAB = {"markets": [], "selections": []}
@@ -55,7 +55,7 @@ def _patch_dk_transport(monkeypatch, league: str, slate: dict, tabs: dict[str, d
 
     real_client = httpx.AsyncClient
     monkeypatch.setattr(
-        "scrapers.sportsbooks.dk_engine.httpx.AsyncClient",
+        "scrapers.sportsbooks.dk.dk_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
     return requested
@@ -216,7 +216,7 @@ async def test_scrape_cancelled_during_tab_fetches_leaves_none_running(monkeypat
 
     real_client = httpx.AsyncClient
     monkeypatch.setattr(
-        "scrapers.sportsbooks.dk_engine.httpx.AsyncClient",
+        "scrapers.sportsbooks.dk.dk_engine.httpx.AsyncClient",
         lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
     )
     scrape = asyncio.create_task(DraftKingsEngine(markets=["points"]).scrape())

@@ -27,13 +27,13 @@ if str(BACKEND_ROOT) not in sys.path:
 from config.api_headers import TSB_CLIENT_HEADERS  # noqa: E402
 from config.tsb_competitions import extract_event_prop_sections  # noqa: E402
 from config.tsb_markets import is_ou_group_id  # noqa: E402
-from scrapers.sportsbooks.tsb_api import (  # noqa: E402
+from scrapers.sportsbooks.tsb.tsb_api import (  # noqa: E402
     TSBGraphQLClient,
     fetch_drawer_content,
     fetch_games,
     fetch_lines_section_id,
 )
-from scrapers.sportsbooks.tsb_auth import ensure_tsb_token  # noqa: E402
+from scrapers.sportsbooks.tsb.tsb_auth import ensure_tsb_token  # noqa: E402
 
 
 async def fetch_all_drawers(

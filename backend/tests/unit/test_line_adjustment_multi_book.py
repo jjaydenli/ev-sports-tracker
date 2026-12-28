@@ -18,8 +18,8 @@ from core.multi_book_resolver import (
 )
 from parsers.fd_parser import parse_fd_props
 from parsers.tsb_parser import parse_tsb_props
-from scrapers.sportsbooks.fd_api import flatten_event_page_response
-from scrapers.sportsbooks.tsb_api import (
+from scrapers.sportsbooks.fd.fd_api import flatten_event_page_response
+from scrapers.sportsbooks.tsb.tsb_api import (
     flatten_drawer_content,
     flatten_milestone_drawer_content,
 )

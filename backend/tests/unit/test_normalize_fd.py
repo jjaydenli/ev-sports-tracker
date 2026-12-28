@@ -5,7 +5,7 @@ from config.fd_markets import FD_LIVE_SGP_TAB, FD_LIVE_TAB_MARKETS_BY_LEAGUE
 from core.engine import build_player_market_key
 from parsers.fd_parser import parse_fd_props
 from parsers.normalize import normalize_platform
-from scrapers.sportsbooks.fd_api import flatten_event_page_response
+from scrapers.sportsbooks.fd.fd_api import flatten_event_page_response
 
 
 def test_live_fd_row_keeps_is_live_through_normalize():

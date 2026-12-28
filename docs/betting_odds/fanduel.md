@@ -57,7 +57,7 @@ GET {FD_SPORTSBOOK_API_HOST}/api/content-managed-page
 1. `competitionId == 10547864` (NBA main competition, not futures)
 2. `name` matches `Team @ Team` (`\s@\s`) to drop Draft / Awards / Futures titles on the same page
 
-Parser: [`extract_event_ids`](../../backend/config/fd_competitions.py) · live fetch: [`fetch_league_event_ids`](../../backend/scrapers/sportsbooks/fd_api.py)
+Parser: [`extract_event_ids`](../../backend/config/fd_competitions.py) · live fetch: [`fetch_league_event_ids`](../../backend/scrapers/sportsbooks/fd/fd_api.py)
 
 **Probe:**
 

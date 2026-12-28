@@ -78,7 +78,7 @@ prove is otherwise unhandled.
   `backend/uv.lock`, with `requirements.txt` removed).
 - `.github/workflows/ci.yml`: lint and type-check steps, plus workflow hardening.
 - `backend/config/__init__.py`: explicit `__all__`.
-- `backend/scrapers/sportsbooks/dk_engine.py`: `strict=True` zip.
+- `backend/scrapers/sportsbooks/dk/dk_engine.py`: `strict=True` zip.
 - `backend/core/pipeline_runner.py`: tuple-unpack order fix.
 - Scattered `isinstance` guards and type-narrowing fixes across `core/`, `scrapers/`, and
   `parsers/`.

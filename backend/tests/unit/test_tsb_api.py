@@ -9,14 +9,14 @@ from config.tsb_competitions import (
     extract_section_drawers,
 )
 from config.tsb_queries import TSB_PERSISTED_QUERIES, TSB_PERSISTED_QUERY_VERSION
-from scrapers.sportsbooks.tsb_api import (
+from scrapers.sportsbooks.tsb.tsb_api import (
     TSBGraphQLClient,
     flatten_drawer_content,
     flatten_milestone_drawer_content,
     persisted_query_params,
     persisted_query_url,
 )
-from scrapers.sportsbooks.tsb_auth import save_token_cache
+from scrapers.sportsbooks.tsb.tsb_auth import save_token_cache
 
 FIX = Path("tests/fixtures")
 LINES_GAMES = FIX / "tsb_lines_games.json"

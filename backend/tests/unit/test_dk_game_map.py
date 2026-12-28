@@ -1,4 +1,4 @@
-from scrapers.sportsbooks.dk_api import (
+from scrapers.sportsbooks.dk.dk_api import (
     build_event_game_map,
     build_event_start_map,
     game_key_from_dk_event,

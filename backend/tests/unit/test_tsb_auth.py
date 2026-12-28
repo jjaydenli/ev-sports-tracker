@@ -10,7 +10,7 @@ import httpx
 import pytest
 
 from config.api_headers import tsb_client_headers
-from scrapers.sportsbooks.tsb_auth import (
+from scrapers.sportsbooks.tsb.tsb_auth import (
     TOKEN_CACHE_FILENAME,
     TSBAuthError,
     ensure_install_id,

@@ -123,7 +123,7 @@ The empty NBA live maps are replaced, so NBA becomes the third league with live 
 
 - `config/dk_subcategories.py`: renamed pregame constants; derived reverse index; filled the MLB
   pregame milestone map and added the confirmed MLB pregame and live O/U ids.
-- `scrapers/sportsbooks/dk_api.py`: market-label helper delegates to the derived index; label
+- `scrapers/sportsbooks/dk/dk_api.py`: market-label helper delegates to the derived index; label
   patterns for the new combo markets, ordered so a combo pattern is checked before the single-stat
   patterns it could false-match.
 - `core/ev_display.py`: abbreviations for the new combo market keys.

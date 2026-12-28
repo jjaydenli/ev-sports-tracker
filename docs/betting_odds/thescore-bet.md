@@ -64,7 +64,7 @@ persisted-query op (GET, **no** bearer) → `data.startup.anonymousToken`. `conn
 flow is fully programmatic with **zero stored secrets** (a static `TSB_ANON_TOKEN` stays rejected).
 
 The token is an **encrypted** JWE (`alg:RSA-OAEP`) with no readable `exp`, so it cannot be
-introspected like Betr's JWT. `ensure_tsb_token()` ([`tsb_auth.py`](../../backend/scrapers/sportsbooks/tsb_auth.py))
+introspected like Betr's JWT. `ensure_tsb_token()` ([`tsb_auth.py`](../../backend/scrapers/sportsbooks/tsb/tsb_auth.py))
 caches `(install_id, anonymous_token)` in `data/processed/.tsb_token_cache.json` (gitignored),
 reuses it across runs with a **stable** install id, and re-mints on the run's first **401/403**,
 then retries. The token cannot be checked locally, so the reply after that fresh mint decides:

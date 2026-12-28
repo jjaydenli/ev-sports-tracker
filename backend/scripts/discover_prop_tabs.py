@@ -50,8 +50,7 @@ from config.dk_subcategories import (  # noqa: E402
     subcategory_market_labels,
 )
 from config.fd_competitions import event_tab_labels_for_league  # noqa: E402
-from scrapers.sportsbooks import fd_api  # noqa: E402
-from scrapers.sportsbooks.dk_api import (  # noqa: E402
+from scrapers.sportsbooks.dk.dk_api import (  # noqa: E402
     LIVE_EVENT_STATUSES,
     SCRAPABLE_EVENT_STATUSES,
     classify_tab_shape,
@@ -60,6 +59,7 @@ from scrapers.sportsbooks.dk_api import (  # noqa: E402
     fetch_league_events,
     infer_canonical_market_from_dk_payload,
 )
+from scrapers.sportsbooks.fd import fd_api  # noqa: E402
 
 DEFAULT_CONCURRENCY = 2
 DEFAULT_PAD = 15

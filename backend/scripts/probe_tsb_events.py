@@ -20,14 +20,14 @@ if str(BACKEND_ROOT) not in sys.path:
 
 from config.api_headers import TSB_CLIENT_HEADERS  # noqa: E402
 from config.tsb_competitions import TSB_LEAGUE_SLATES  # noqa: E402
-from scrapers.sportsbooks.tsb_api import (  # noqa: E402
+from scrapers.sportsbooks.tsb.tsb_api import (  # noqa: E402
     TSBGraphQLClient,
     count_tsb_line_rows,
     fetch_games,
     fetch_lines_section_id,
 )
-from scrapers.sportsbooks.tsb_auth import ensure_tsb_token  # noqa: E402
-from scrapers.sportsbooks.tsb_engine import TSBEngine  # noqa: E402
+from scrapers.sportsbooks.tsb.tsb_auth import ensure_tsb_token  # noqa: E402
+from scrapers.sportsbooks.tsb.tsb_engine import TSBEngine  # noqa: E402
 
 
 async def _run(*, league: str, limit: int) -> int:

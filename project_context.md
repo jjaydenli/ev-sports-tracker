@@ -89,7 +89,7 @@ ev-sports-tracker/
     ├── utils/                          # math_utils, formatting
     ├── scrapers/
     │   ├── dfs/betr/                   # betr_api, betr_auth, betr_engine
-    │   └── sportsbooks/                # dk_*, fd_*, tsb_* engines + apis
+    │   └── sportsbooks/                # dk/, fd/, tsb/ (each: api + engine; tsb/ adds auth), block_ledger
     ├── parsers/                        # betr, dk, fd, tsb parsers + normalize.py
     ├── core/
     │   ├── engine.py, line_adjustment.py, ladder_index.py, resolution_math.py, multi_book_resolver.py, flat_line.py

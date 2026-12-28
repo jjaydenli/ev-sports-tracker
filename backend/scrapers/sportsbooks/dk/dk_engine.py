@@ -10,7 +10,7 @@ from config.api_headers import DK_BASE_HEADERS
 from config.dk_subcategories import subcategories_for_league
 from scrapers.base_scraper import BaseScraper
 from scrapers.sportsbooks.block_ledger import BlockLedger
-from scrapers.sportsbooks.dk_api import (
+from scrapers.sportsbooks.dk.dk_api import (
     LIVE_EVENT_STATUSES,
     SCRAPABLE_EVENT_STATUSES,
     build_event_game_map,

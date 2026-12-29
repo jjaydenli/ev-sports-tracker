@@ -185,6 +185,19 @@ def _filter_sharp_props_by_match_context(
     return native + borrowed
 
 
+def _drop_same_named_players(book_props: list[dict]) -> list[dict]:
+    if len({prop.get("event_id") for prop in book_props}) < 2:
+        return book_props
+    first = book_props[0]
+    logger.warning(
+        "same-named players in two games, dropping book={book} player={player} market={market}",
+        book=first.get("sportsbook", DEFAULT_SHARP_SPORTSBOOK),
+        player=first["player"],
+        market=first["market"],
+    )
+    return []
+
+
 _CutKey = tuple[str, bool]
 
 
@@ -306,9 +319,10 @@ def _match_sharp_quote(
     fd_index: dict[str, list[dict]],
     tsb_index: dict[str, list[dict]],
 ) -> _SharpMatch:
-    filtered_dk = _filter_sharp_props_by_match_context(dfs_prop, dk_index)
-    filtered_fd = _filter_sharp_props_by_match_context(dfs_prop, fd_index)
-    filtered_tsb = _filter_sharp_props_by_match_context(dfs_prop, tsb_index)
+    filtered_dk, filtered_fd, filtered_tsb = (
+        _drop_same_named_players(_filter_sharp_props_by_match_context(dfs_prop, index))
+        for index in (dk_index, fd_index, tsb_index)
+    )
     if not filtered_dk and not filtered_fd and not filtered_tsb:
         return _SharpMatch(None, "no_dk_market", {}, {}, {}, {}, {})
 

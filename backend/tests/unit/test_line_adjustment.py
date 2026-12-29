@@ -340,6 +340,26 @@ def test_conflicting_collision_drops_pm_key_from_ladder(second_over, second_unde
     assert reason == "no_dk_market"
 
 
+@pytest.mark.parametrize("line_kind", ["ou", "milestone"])
+def test_same_named_players_in_two_games_of_one_hour_get_no_price(line_kind):
+    def rows(event_id: str, lines: list[float]) -> list[dict]:
+        return [
+            {
+                **_ou_row("Will Smith", line, -130, 110 if line_kind == "ou" else None),
+                "sportsbook": "DraftKings",
+                "line_kind": line_kind,
+                "event_id": event_id,
+            }
+            for line in lines
+        ]
+
+    betr = _ou_row("Will Smith", 1.5, -120, -120)
+    first_game, second_game = rows("1", [0.5, 1.5]), rows("2", [2.5])
+
+    assert len(find_ev_opportunities([betr], first_game)) == 1
+    assert find_ev_opportunities([betr], first_game + second_game) == []
+
+
 def test_identical_odds_duplicate_keeps_matching():
     # A harmless duplicate (same odds) overwrites silently and still resolves.
     ladder = build_player_market_ladder(

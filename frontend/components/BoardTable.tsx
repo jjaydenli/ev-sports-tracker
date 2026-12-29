@@ -229,7 +229,7 @@ export function Detail({ row, books }: { row: BoardRow; books: Book[] }) {
   return (
     <>
       <td className="sticky-col">
-        <div className="detail-inner">
+        <div>
           <p className="why">
             {why ? (
               <>

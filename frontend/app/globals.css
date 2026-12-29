@@ -1400,26 +1400,27 @@ table.board {
 }
 
 .board tbody tr.prop {
+  --row-outline: var(--hover-line);
   cursor: pointer;
+}
+
+.board tbody tr.prop:focus-visible {
+  --row-outline: var(--focus);
+  outline: none;
 }
 
 /* Hover: one accent outline round the whole row, drawn inside the cells so it never sits
    on the dividers between them. */
-.board tbody tr.prop:hover td {
-  box-shadow: inset 0 2px 0 var(--hover-line), inset 0 -2px 0 var(--hover-line);
+.board tbody tr.prop:is(:hover, :focus-visible) td {
+  box-shadow: inset 0 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
 }
 
-.board tbody tr.prop:hover td:first-child {
-  box-shadow: inset 2px 2px 0 var(--hover-line), inset 0 -2px 0 var(--hover-line);
+.board tbody tr.prop:is(:hover, :focus-visible) td:first-child {
+  box-shadow: inset 2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
 }
 
-.board tbody tr.prop:hover td:last-child {
-  box-shadow: inset -2px 2px 0 var(--hover-line), inset 0 -2px 0 var(--hover-line);
-}
-
-.board tr.prop:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: -2px;
+.board tbody tr.prop:is(:hover, :focus-visible) td:last-child {
+  box-shadow: inset -2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
 }
 
 /* Player and pick: name | matchup LIVE, then PICK LINE   MARKET. */
@@ -1563,12 +1564,11 @@ table.board {
 .gapline {
   position: absolute;
   inset: auto 0 100%;
-  color: var(--fg);
   font-size: var(--fs-sm);
   text-align: center;
 }
 
-.slash.unused .gapline { color: inherit; }
+.slash:not(.unused) .gapline { color: var(--fg); }
 
 .board td.book .slash:has(.gapline) { top: 6px; }
 
@@ -1606,23 +1606,23 @@ table.board {
 /* Expanded row: the opened row and its detail share one band, marked at the left edge. */
 .board tr.prop[aria-expanded="true"] td {
   background: var(--surface);
-  border-bottom-color: transparent;
+  border-bottom-color: var(--border);
 }
 
-.board tr.prop[aria-expanded="true"] td.sticky-col {
-  box-shadow: inset 3px 0 0 var(--focus);
+.board tr:is(.prop[aria-expanded="true"], .detail) td.sticky-col::before {
+  content: "";
+  position: absolute;
+  inset: 0 auto -1px 0;
+  width: 3px;
+  background: var(--focus);
 }
 
 .board tr.detail td {
-  padding: 4px 12px 14px;
+  padding: 14px 12px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
-  white-space: normal;
-}
-
-.board tr.detail td.sticky-col {
   vertical-align: top;
-  box-shadow: inset 3px 0 0 var(--focus);
+  white-space: normal;
 }
 
 .why {
@@ -1665,9 +1665,7 @@ table.board {
 }
 
 .board tr.detail td.lines {
-  padding: 4px 0 14px;
-  box-shadow: none;
-  vertical-align: top;
+  padding: 10px 0 14px;
 }
 
 .slots {
@@ -1700,6 +1698,9 @@ table.board {
 
 .slots .at {
   background: linear-gradient(var(--hairline), var(--hairline)) center / 100% 1px no-repeat;
+}
+
+.slots .at:not(.unused) {
   color: var(--fg);
   font-size: var(--fs-base);
   font-weight: 700;
@@ -1710,15 +1711,9 @@ table.board {
   background: var(--surface);
 }
 
-.slots .at.unused {
-  color: var(--muted);
-  font-size: inherit;
-  font-weight: 400;
-}
-
 @media (max-width: 720px) {
-  .board tr.detail td.sticky-col { position: static; }
-  .slots { font-size: var(--fs-sm); white-space: nowrap; }
+  .board tr.detail td.sticky-col { position: relative; }
+  .slots { font-size: var(--fs-sm); }
   .slots > span { --gutter: 6px; }
 }
 
@@ -1874,7 +1869,7 @@ table.board {
 .tip:not([hidden]) { animation: rise calc(var(--t-open) / 2) var(--ease-open); }
 
 /* In-page content opens with motion and closes at once, so nothing below it waits. */
-.board tr.detail :is(.detail-inner, .slots) { animation: rise var(--t-open) var(--ease-open); }
+.board tr.detail td > * { animation: rise var(--t-open) var(--ease-open); }
 .opt.unfold { animation: fade var(--t-open) var(--ease-open); }
 .chip { animation: grow var(--t-open) var(--ease-open); }
 

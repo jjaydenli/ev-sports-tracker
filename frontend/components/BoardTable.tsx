@@ -26,24 +26,27 @@ import {
   bool,
   bookChance,
   bookLine,
-  bookNote,
   bookTip,
   edgePts,
   edgeStep,
   formatList,
   formatOdds,
   formatPct,
+  fairPriceWords,
   formatSignedPct,
-  lineSourceWords,
+  inAverage,
+  linesAround,
   marketWords,
   matchup,
   num,
-  oneSidedCaveat,
   pctToAmerican,
   hitHeaderTip,
   hitWarning,
   pickLine,
+  pickWords,
   type Prices,
+  type Rung,
+  rungPrices,
   rowId,
   str,
   type TeamNames,
@@ -192,52 +195,78 @@ function BookCell({ row, book }: { row: BoardRow; book: Book }) {
   );
 }
 
-export function Detail({ row }: { row: BoardRow }) {
-  const why = whySentence(row);
-  const caveat = hitWarning(row) ?? oneSidedCaveat(row);
-  const side = str(row, F.side);
-  const books = PRICED_BOOKS.flatMap((book) => {
-    const shown = bookLine(row, book);
-    return shown === null ? [] : [{ book, shown }];
-  });
+function RungPrice({ rung }: { rung: Rung | null }) {
+  if (rung === null) return <span />;
   return (
-    <div className="detail-inner">
-      <p className="why">
-        {why ? (
-          <>
-            <span className={why.verdict === "+EV" ? "verdict good" : "verdict"}>{why.verdict}</span>
-            Fair chance of {side === "O/U" ? "either side" : `the ${side ?? "pick"}`} is{" "}
-            <b>{why.fair}</b>; Betr needs <b>{why.need}</b> to break even.
-          </>
-        ) : (
-          "Not enough prices to call this one."
-        )}
-      </p>
-      <p className="source">{lineSourceWords(row)}, vig removed</p>
-      {books.length > 0 && (
-        <ul className="book-prices">
-          {books.map(({ book, shown }) => (
-            <li key={book.key}>
-              <span className="bookname">
-                <Logo book={book} />
-                {book.name}
-              </span>
-              <span className="slash">
-                <OddsPair prices={shown.prices} side={side} />
-              </span>
-              <span className="booknote">{bookNote(shown)}</span>
-              <span className="bookchance">{bookChance(row, book, shown)}</span>
-            </li>
-          ))}
-        </ul>
-      )}
-      {caveat && <p className="caveat">{caveat}</p>}
+    <span>
+      <span className="lead">{rung.line}</span>
+      <span>
+        <OddsPair prices={rungPrices(rung)} side={null} />
+      </span>
+    </span>
+  );
+}
+
+function BookLines({ row, book }: { row: BoardRow; book: Book }) {
+  const { below, above } = linesAround(row, book);
+  const chance = bookLine(row, book) === null ? DASH : bookChance(row, book);
+  return (
+    <div className="slots">
+      <RungPrice rung={above} />
+      <span className={inAverage(row, book) ? "at" : "at unused"}>
+        <span className="whole">{chance}</span>
+      </span>
+      <RungPrice rung={below} />
     </div>
   );
 }
 
-function columnsFor(rows: BoardRow[]): Column[] {
-  const shown = PRICED_BOOKS.filter((book) => rows.some((row) => bookLine(row, book) !== null));
+export function Detail({ row, books }: { row: BoardRow; books: Book[] }) {
+  const why = whySentence(row);
+  const warning = hitWarning(row);
+  const side = str(row, F.side);
+  return (
+    <>
+      <td className="sticky-col">
+        <div className="detail-inner">
+          <p className="why">
+            {why ? (
+              <>
+                <span className={why.verdict === "+EV" ? "verdict good" : "verdict"}>{why.verdict}</span>
+                {pickWords(side)} hits <b>{why.fair}</b> of the time. Betr breaks even at{" "}
+                <b>{why.need}</b>.
+              </>
+            ) : (
+              "Not enough prices to call this one."
+            )}
+          </p>
+          <p className="source">{fairPriceWords(row)}</p>
+          {warning && <p className="caveat">{warning}</p>}
+        </div>
+      </td>
+      <td className="lines">
+        <div className="slots">
+          <span />
+          <span className="at">
+            <span className="whole">Betr {num(row, F.line) ?? DASH}</span>
+          </span>
+          <span />
+        </div>
+      </td>
+      {books.map((book) => (
+        <td className="lines" key={book.key}>
+          <BookLines row={row} book={book} />
+        </td>
+      ))}
+    </>
+  );
+}
+
+function shownBooks(rows: BoardRow[]): Book[] {
+  return PRICED_BOOKS.filter((book) => rows.some((row) => bookLine(row, book) !== null));
+}
+
+function columnsFor(rows: BoardRow[], books: Book[]): Column[] {
   return [
     {
       id: "player",
@@ -255,7 +284,7 @@ function columnsFor(rows: BoardRow[]): Column[] {
       cellClass: (row) => edgeStep(edgePts(row)),
       cell: (row) => <HitCell row={row} />,
     },
-    ...shown.map(
+    ...books.map(
       (book): Column => ({
         id: book.key,
         header: <Logo book={book} />,
@@ -401,7 +430,8 @@ export function BoardTable({
     return () => document.removeEventListener("keydown", onKey);
   }, []);
 
-  const columns = useMemo(() => columnsFor(rows), [rows]);
+  const books = useMemo(() => shownBooks(rows), [rows]);
+  const columns = useMemo(() => columnsFor(rows, books), [rows, books]);
   const props = useMemo(
     () => rows.map((row): Prop => ({ id: rowId(row), row, search: searchEntry(row, teamNames) })),
     [rows, teamNames],
@@ -573,9 +603,7 @@ export function BoardTable({
                   </tr>
                   {isOpen && (
                     <tr className="detail">
-                      <td colSpan={columns.length}>
-                        <Detail row={row} />
-                      </td>
+                      <Detail row={row} books={books} />
                     </tr>
                   )}
                 </Fragment>

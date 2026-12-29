@@ -1395,7 +1395,7 @@ table.board {
 
 .board th.book,
 .board td.book {
-  min-width: 92px;
+  min-width: 156px;
   text-align: center;
 }
 
@@ -1547,7 +1547,7 @@ table.board {
   font-variant-numeric: tabular-nums;
 }
 
-.slash .sep {
+.sep {
   margin: 0 2px;
 }
 
@@ -1611,21 +1611,15 @@ table.board {
 }
 
 .board tr.detail td {
-  padding: 4px 16px 18px;
+  padding: 4px 12px 14px;
   background: var(--surface);
   border-bottom: 1px solid var(--border);
   white-space: normal;
 }
 
-.board tr.detail td.sticky-col,
-.board tr.detail td:first-child {
+.board tr.detail td.sticky-col {
+  vertical-align: top;
   box-shadow: inset 3px 0 0 var(--focus);
-}
-
-.detail-inner {
-  position: sticky;
-  left: 16px;
-  max-width: min(760px, calc(100vw - 98px));
 }
 
 .why {
@@ -1662,44 +1656,67 @@ table.board {
   color: var(--muted);
 }
 
-/* One line per book, columns aligned across books: logo + name, prices, vig. */
-.book-prices {
+.board tr.detail td > * {
+  width: 0;
+  min-width: 100%;
+}
+
+.board tr.detail td.lines {
+  padding: 4px 0 14px;
+  box-shadow: none;
+  vertical-align: top;
+}
+
+.slots {
+  --hairline: color-mix(in srgb, var(--muted) 60%, var(--surface));
   display: grid;
-  grid-template-columns: repeat(4, max-content);
-  align-items: center;
-  gap: 8px 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.book-prices li {
-  display: contents;
-}
-
-.bookname {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.book-prices .slash {
-  font-size: var(--fs-base);
-}
-
-.booknote,
-.bookchance {
+  grid-auto-rows: 32px;
   font-size: var(--fs-md);
   font-variant-numeric: tabular-nums;
 }
 
-.booknote {
+.slots > span {
+  --gutter: 14px;
+  display: grid;
+  grid-template-columns: calc(50% - 2.3em) 1fr;
+  align-items: baseline;
+  align-content: center;
   color: var(--muted);
+  white-space: nowrap;
 }
 
-@media (max-width: 640px) {
-  .book-prices { grid-template-columns: repeat(2, max-content); gap: 4px 24px; }
-  .booknote, .bookchance { margin-bottom: 8px; }
+.slots .lead {
+  justify-self: end;
+  padding-right: var(--gutter);
+}
+
+.slots .whole {
+  grid-column: 1 / -1;
+  justify-self: center;
+}
+
+.slots .at {
+  background: linear-gradient(var(--hairline), var(--hairline)) center / 100% 1px no-repeat;
+  color: var(--fg);
+  font-size: var(--fs-base);
+  font-weight: 700;
+}
+
+.slots .at .whole {
+  padding: 0 12px;
+  background: var(--surface);
+}
+
+.slots .at.unused {
+  color: var(--muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+
+@media (max-width: 720px) {
+  .board tr.detail td.sticky-col { position: static; }
+  .slots { font-size: var(--fs-sm); white-space: nowrap; }
+  .slots > span { --gutter: 6px; }
 }
 
 .caveat {
@@ -1854,7 +1871,7 @@ table.board {
 .tip:not([hidden]) { animation: rise calc(var(--t-open) / 2) var(--ease-open); }
 
 /* In-page content opens with motion and closes at once, so nothing below it waits. */
-.board tr.detail .detail-inner { animation: rise var(--t-open) var(--ease-open); }
+.board tr.detail :is(.detail-inner, .slots) { animation: rise var(--t-open) var(--ease-open); }
 .opt.unfold { animation: fade var(--t-open) var(--ease-open); }
 .chip { animation: grow var(--t-open) var(--ease-open); }
 

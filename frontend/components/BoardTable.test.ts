@@ -16,7 +16,7 @@ function boldPrices(row: BoardRow): string[] {
 }
 
 function renderDetail(row: BoardRow): string {
-  return renderToStaticMarkup(createElement(Detail, { row }));
+  return renderToStaticMarkup(createElement(Detail, { row, books: PRICED_BOOKS }));
 }
 
 const coinFlip = {
@@ -87,16 +87,9 @@ describe("a shaky Hit %", () => {
     expect(cell).toContain(`<span class="sr">${REASON}</span>`);
   });
 
-  it("gives its reason in the expanded row, in place of the one-sided note", () => {
-    const detail = renderDetail({ ...row, [F.hitPctByBook]: FAR_APART, [F.notTrueDevig]: true });
+  it("gives its reason in the expanded row", () => {
+    const detail = renderDetail({ ...row, [F.hitPctByBook]: FAR_APART });
     expect(detail).toContain(`<p class="caveat">${REASON}</p>`);
-    expect(detail).not.toContain("One-sided price");
-  });
-
-  it("leaves the one-sided note in the expanded row when nothing is shaky", () => {
-    const chances = { DraftKings: 67.5, FanDuel: 62.5 };
-    const detail = renderDetail({ ...row, [F.hitPctByBook]: chances, [F.notTrueDevig]: true });
-    expect(detail).toContain('<p class="caveat">One-sided price, so this is an estimate.</p>');
   });
 
   it("is unmarked when books are 5 points apart", () => {
@@ -108,6 +101,42 @@ describe("a shaky Hit %", () => {
 
 describe("a coin flip's expanded row", () => {
   it("gives the fair chance of either side, not of a pick", () => {
-    expect(renderDetail(coinFlip)).toContain("Fair chance of either side is <b>50.00%</b>");
+    expect(renderDetail(coinFlip)).toContain("Either side hits <b>50.00%</b> of the time.");
+  });
+});
+
+describe("the expanded row's sportsbook columns", () => {
+  const LENDEBORG = {
+    ...coinFlip,
+    [F.line]: 29.5,
+    [F.side]: "over",
+    [F.fdOver]: undefined,
+    [F.fdUnder]: undefined,
+    [F.hitPctByBook]: { DraftKings: 55.7 },
+    [F.ladderRungs]: {
+      DraftKings: [
+        { line: 27.5, over_odds: -150, under_odds: null, nearest: false },
+        { line: 30.5, over_odds: -105, under_odds: -125, nearest: true },
+      ],
+      "theScore Bet": [{ line: 34.5, over_odds: 160, under_odds: null, nearest: true }],
+    },
+  };
+
+  it("read line above, the chance at Betr's line, line below", () => {
+    const text = [...renderDetail(LENDEBORG).matchAll(/<td class="lines">([\s\S]*?)<\/td>/g)].map(
+      ([, cell]) => cell.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+    );
+    expect(text).toEqual([
+      "Betr 29.5",
+      "30.5 -105 / -125 55.7% 27.5 -150 / –",
+      "–",
+      "34.5 +160 / – nothing below 29.5",
+    ]);
+  });
+
+  it("mute only a sportsbook outside the average", () => {
+    const detail = renderDetail(LENDEBORG);
+    expect(detail).toContain('<span class="at"><span class="whole">55.7%</span>');
+    expect(detail).toContain('<span class="at unused"><span class="whole">nothing below 29.5</span>');
   });
 });

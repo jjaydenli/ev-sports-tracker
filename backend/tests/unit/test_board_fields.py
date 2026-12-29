@@ -19,7 +19,6 @@ from config.market_maps import PLATFORM_MARKET_MAPPINGS
 from config.pipeline_sources import BOOK_SOURCES, DFS_SOURCES
 from config.sharp_books import SHARP_BOOK_BY_NAME
 from core.ev_display import MARKET_ABBREV
-from core.line_adjustment import EV_ELIGIBLE_ADJUSTMENT_METHODS
 
 BOARD_FIELDS = Path(__file__).resolve().parents[3] / "frontend" / "lib" / "board-fields.json"
 
@@ -125,12 +124,3 @@ def test_cli_and_web_label_tables_list_the_same_markets() -> None:
         f"only in market-words.json: {sorted(web - cli)}; "
         f"only in MARKET_ABBREV: {sorted(cli - web)}"
     )
-
-
-LINE_SOURCE_WORDS = FRONTEND / "lib" / "line-source-words.json"
-
-
-def test_every_line_source_has_web_words() -> None:
-    words: dict[str, str] = json.loads(LINE_SOURCE_WORDS.read_text(encoding="utf-8"))
-    missing = sorted(EV_ELIGIBLE_ADJUSTMENT_METHODS - set(words))
-    assert not missing, f"the opened row would show these raw keys: {missing}"

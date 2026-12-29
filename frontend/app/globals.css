@@ -1563,9 +1563,12 @@ table.board {
 .gapline {
   position: absolute;
   inset: auto 0 100%;
+  color: var(--fg);
   font-size: var(--fs-sm);
   text-align: center;
 }
+
+.slash.unused .gapline { color: inherit; }
 
 .board td.book .slash:has(.gapline) { top: 6px; }
 

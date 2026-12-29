@@ -187,10 +187,11 @@ function OddsPair({ prices, side }: { prices: Prices; side: string | null }) {
 function BookCell({ row, book }: { row: BoardRow; book: Book }) {
   const shown = bookLine(row, book);
   if (shown === null) return <span className="none">{DASH}</span>;
+  const counted = inAverage(row, book);
   return (
-    <span className="slash" data-tip={bookTip(row, shown) ?? undefined}>
+    <span className={counted ? "slash" : "slash unused"} data-tip={bookTip(row, shown) ?? undefined}>
       {shown.gapLine !== null && <span className="gapline">{shown.gapLine}</span>}
-      <OddsPair prices={shown.prices} side={str(row, F.side)} />
+      <OddsPair prices={shown.prices} side={counted ? str(row, F.side) : null} />
     </span>
   );
 }

@@ -15,6 +15,16 @@ function boldPrices(row: BoardRow): string[] {
   return [...render(row).matchAll(/<span class="on">([^<]*)<\/span>/g)].map(([, price]) => price);
 }
 
+function textOf(html: string): string {
+  return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+}
+
+function mutedCells(row: BoardRow): string[] {
+  return [...render(row).matchAll(/<td[^>]*>(<span class="slash unused"[\s\S]*?)<\/td>/g)].map(
+    ([, cell]) => textOf(cell),
+  );
+}
+
 function renderDetail(row: BoardRow): string {
   return renderToStaticMarkup(createElement(Detail, { row, books: PRICED_BOOKS }));
 }
@@ -31,6 +41,24 @@ const coinFlip = {
   [F.fdUnder]: -120,
 };
 
+const LENDEBORG = {
+  ...coinFlip,
+  [F.line]: 29.5,
+  [F.side]: "over",
+  [F.fdOver]: undefined,
+  [F.fdUnder]: undefined,
+  [F.hitPct]: 55.7,
+  [F.sharpBooks]: ["DraftKings"],
+  [F.hitPctByBook]: { DraftKings: 55.7 },
+  [F.ladderRungs]: {
+    DraftKings: [
+      { line: 27.5, over_odds: -150, under_odds: null, nearest: false },
+      { line: 30.5, over_odds: -105, under_odds: -125, nearest: true },
+    ],
+    "theScore Bet": [{ line: 34.5, over_odds: 160, under_odds: null, nearest: true }],
+  },
+};
+
 describe("the picked side's price", () => {
   it("is bold on neither side of a coin flip", () => {
     expect(boldPrices(coinFlip)).toEqual([]);
@@ -39,6 +67,20 @@ describe("the picked side's price", () => {
   it("is bold on the picked side only", () => {
     expect(boldPrices({ ...coinFlip, [F.side]: "under" })).toEqual(["-120"]);
     expect(boldPrices({ ...coinFlip, [F.side]: "over" })).toEqual(["-110"]);
+  });
+
+  it("is muted, not bold, at a sportsbook outside the average", () => {
+    const over = { ...coinFlip, [F.side]: "over", [F.dkOver]: -125, [F.dkUnder]: -105 };
+    const row = { ...over, [F.hitPctByBook]: { DraftKings: 53 } };
+    expect(boldPrices(row)).toEqual(["-125"]);
+    expect(mutedCells(row)).toEqual(["-110 / -120"]);
+  });
+});
+
+describe("a sportsbook's line that differs from Betr's", () => {
+  it("is shown beside its price", () => {
+    const lines = [...render(LENDEBORG).matchAll(/<span class="gapline">([^<]*)<\/span>/g)];
+    expect(lines.map(([, line]) => line)).toEqual(["30.5", "34.5"]);
   });
 });
 
@@ -99,32 +141,26 @@ describe("a shaky Hit %", () => {
   });
 });
 
-describe("a coin flip's expanded row", () => {
-  it("gives the fair chance of either side, not of a pick", () => {
-    expect(renderDetail(coinFlip)).toContain("Either side hits <b>50.00%</b> of the time.");
+describe("the expanded row's verdict", () => {
+  it("gives a coin flip's chance for either side, not for a pick", () => {
+    expect(renderDetail(coinFlip)).toContain(
+      '<span class="verdict">Not +EV</span>Either side hits <b>50.00%</b> of the time. Betr breaks even at <b>54.55%</b>.',
+    );
+  });
+
+  it("names a +EV pick's side and the sportsbooks that priced it", () => {
+    const detail = renderDetail(LENDEBORG);
+    expect(detail).toContain(
+      '<span class="verdict good">+EV</span>Over hits <b>55.70%</b> of the time. Betr breaks even at <b>54.55%</b>.',
+    );
+    expect(detail).toContain('<p class="source">DraftKings only, vig removed</p>');
   });
 });
 
 describe("the expanded row's sportsbook columns", () => {
-  const LENDEBORG = {
-    ...coinFlip,
-    [F.line]: 29.5,
-    [F.side]: "over",
-    [F.fdOver]: undefined,
-    [F.fdUnder]: undefined,
-    [F.hitPctByBook]: { DraftKings: 55.7 },
-    [F.ladderRungs]: {
-      DraftKings: [
-        { line: 27.5, over_odds: -150, under_odds: null, nearest: false },
-        { line: 30.5, over_odds: -105, under_odds: -125, nearest: true },
-      ],
-      "theScore Bet": [{ line: 34.5, over_odds: 160, under_odds: null, nearest: true }],
-    },
-  };
-
   it("read line above, the chance at Betr's line, line below", () => {
     const text = [...renderDetail(LENDEBORG).matchAll(/<td class="lines">([\s\S]*?)<\/td>/g)].map(
-      ([, cell]) => cell.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim(),
+      ([, cell]) => textOf(cell),
     );
     expect(text).toEqual([
       "Betr 29.5",

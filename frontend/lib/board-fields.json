@@ -18,9 +18,6 @@
   "tsbUnder": "tsb_under_odds",
   "hitPctByBook": "hit_pct_by_book",
   "ladderRungs": "ladder_rungs",
-  "lineSource": "line_source",
   "sharpBooks": "sharp_books",
-  "isLive": "is_live",
-  "notTrueDevig": "not_true_devig",
-  "undisclosedVigCaveat": "undisclosed_vig_caveat"
+  "isLive": "is_live"
 }

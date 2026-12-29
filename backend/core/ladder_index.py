@@ -260,19 +260,3 @@ def nearest_ladder_rungs(
         default=None,
     )
     return [{**rung, "nearest": rung is nearest} for rung in rungs]
-
-
-def merge_milestone_ladders(
-    ladders: dict[str, dict[str, dict[float, dict[str, Any]]]],
-    *,
-    book_precedence: tuple[str, ...] = ("DraftKings", "FanDuel"),
-) -> dict[str, dict[float, dict[str, Any]]]:
-    """Merge per-book milestone ladders; earlier books win on line collisions."""
-    merged: dict[str, dict[float, dict[str, Any]]] = {}
-    for book in book_precedence:
-        for pm_key, lines in ladders.get(book, {}).items():
-            merged.setdefault(pm_key, {})
-            for line, row in lines.items():
-                if line not in merged[pm_key]:
-                    merged[pm_key][line] = row
-    return merged

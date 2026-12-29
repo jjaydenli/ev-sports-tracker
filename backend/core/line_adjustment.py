@@ -97,10 +97,6 @@ def _exact_ou_method(book: str, is_alt: bool) -> str:
     return f"{book_prefix(book)}_{'alt' if is_alt else 'exact'}"
 
 
-def _no_market_reason(book: str) -> str:
-    return f"no_{book_prefix(book)}_market"
-
-
 def _fair_over_between_lines(
     betr_prop: dict, fair_over_by_line: dict[float, float]
 ) -> float | None:
@@ -163,7 +159,7 @@ def _resolve_ou_ladder(
     )
     lines = ladder.get(pm_key)
     if not lines:
-        return None, _no_market_reason(book)
+        return None, "no_dk_market"
 
     main_lines = sorted(
         line for line, row in lines.items() if row.get("is_main_line", True)

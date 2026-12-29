@@ -1,6 +1,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from config.dk_subcategories import subcategories_for_league
 from core.engine import (
     compute_match_stats,
@@ -261,6 +263,47 @@ def test_compute_match_stats_tsb_milestone_rung_counts_as_matched():
         "so the Betr prop counts as matched"
     )
     assert stats["unmatched_betr"] == 0
+
+
+_SHAI_BETR = {"player": "Shai", "market": "points", "line": 30.5, "over_odds": -120, "under_odds": -120}
+_SHAI_SHARP = {**_SHAI_BETR, "over_odds": -110, "under_odds": -110}
+
+
+@pytest.mark.parametrize("book", ["DraftKings", "FanDuel", "theScore Bet"])
+def test_one_line_at_two_prices_counts_as_no_market_for_every_book(book):
+    two_prices = [
+        {**_SHAI_SHARP, "sportsbook": book, "over_odds": over_odds} for over_odds in (-110, -140)
+    ]
+    props = {name: two_prices if name == book else [] for name in ("DraftKings", "FanDuel", "theScore Bet")}
+
+    stats = compute_match_stats(
+        [_SHAI_BETR],
+        props["DraftKings"],
+        fanduel_props=props["FanDuel"],
+        tsb_props=props["theScore Bet"],
+    )
+
+    assert stats["unmatched_betr"] == stats["unmatched_betr_no_dk_market"] == 1
+
+
+def test_unmatched_report_lists_each_books_lines_under_that_book():
+    def ladder(book: str, ou_line: float, milestone_line: float) -> list[dict]:
+        row = {**_SHAI_SHARP, "sportsbook": book}
+        return [
+            {**row, "line": ou_line},
+            {**row, "line": milestone_line, "line_kind": "milestone", "under_odds": None},
+        ]
+
+    [unmatched] = list_unmatched_betr_props(
+        [_SHAI_BETR],
+        ladder("DraftKings", 20.5, 21.5),
+        fanduel_props=ladder("FanDuel", 22.5, 23.5),
+        tsb_props=ladder("theScore Bet", 24.5, 25.5),
+    )
+
+    assert unmatched["dk_lines_available"] == [20.5, 21.5]
+    assert unmatched["fd_lines_available"] == [22.5, 23.5]
+    assert unmatched["tsb_lines_available"] == [24.5, 25.5]
 
 
 def _dk_points_milestone_rows() -> list[dict]:

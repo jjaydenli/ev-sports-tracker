@@ -19,7 +19,6 @@ from core.ladder_index import (
     build_match_context_key,
     build_milestone_ladders,
     build_player_market_ladder,
-    merge_milestone_ladders,
     nearest_ladder_rungs,
 )
 from core.ladder_index import (
@@ -299,17 +298,11 @@ def _index_books(
     return dk_index, fd_index, tsb_index, cuts
 
 
-_Ladder = dict[str, dict[float, dict]]
-
-
 @dataclass(frozen=True)
 class _SharpMatch:
     resolved: ResolvedSharpQuote | None
     reason: str | None
-    dk_ou: _Ladder
-    fd_ou: _Ladder
-    tsb_ou: _Ladder
-    milestone: _Ladder
+    lines_by_book: dict[str, list[float]]
     ladder_rungs: dict[str, list[dict]]
 
 
@@ -324,7 +317,7 @@ def _match_sharp_quote(
         for index in (dk_index, fd_index, tsb_index)
     )
     if not filtered_dk and not filtered_fd and not filtered_tsb:
-        return _SharpMatch(None, "no_dk_market", {}, {}, {}, {}, {})
+        return _SharpMatch(None, "no_dk_market", {}, {})
 
     dk_ou = build_player_market_ladder(filtered_dk, normalize_player_name=normalize_player_name)
     fd_ou = build_player_market_ladder(filtered_fd, normalize_player_name=normalize_player_name)
@@ -339,7 +332,6 @@ def _match_sharp_quote(
         ],
         normalize_player_name=normalize_player_name,
     )
-    milestone = merge_milestone_ladders(milestone_ladders)
 
     if fd_index or tsb_index:
         resolved, reason = resolve_multi_book_sharp_quote(
@@ -357,23 +349,20 @@ def _match_sharp_quote(
             "DraftKings",
             dfs_prop,
             dk_ou,
-            milestone,
+            milestone_ladders.get("DraftKings"),
             normalize_player_name=normalize_player_name,
         )
     pm_key = build_player_market_key(dfs_prop)
+    lines_by_book: dict[str, list[float]] = {}
     ladder_rungs: dict[str, list[dict]] = {}
-    for props, ou in ((filtered_dk, dk_ou), (filtered_fd, fd_ou), (filtered_tsb, tsb_ou)):
-        if not props:
-            continue
-        book = props[0].get("sportsbook", DEFAULT_SHARP_SPORTSBOOK)
-        rungs = nearest_ladder_rungs(
-            ou.get(pm_key, {}),
-            milestone_ladders.get(book, {}).get(pm_key, {}),
-            float(dfs_prop["line"]),
-        )
+    for book, ou_ladder in (("DraftKings", dk_ou), ("FanDuel", fd_ou), ("theScore Bet", tsb_ou)):
+        ou_lines = ou_ladder.get(pm_key, {})
+        milestone_lines = milestone_ladders.get(book, {}).get(pm_key, {})
+        lines_by_book[book] = sorted(ou_lines.keys() | milestone_lines.keys())
+        rungs = nearest_ladder_rungs(ou_lines, milestone_lines, float(dfs_prop["line"]))
         if rungs:
             ladder_rungs[book] = rungs
-    return _SharpMatch(resolved, reason, dk_ou, fd_ou, tsb_ou, milestone, ladder_rungs)
+    return _SharpMatch(resolved, reason, lines_by_book, ladder_rungs)
 
 
 def _breakeven_probability(
@@ -713,12 +702,6 @@ def list_unmatched_betr_props(
         )
         if reason is None:
             continue
-        pm_key = build_player_market_key(betr_prop)
-        dk_lines = sorted(
-            set(match.dk_ou.get(pm_key, {})) | set(match.milestone.get(pm_key, {}))
-        )
-        fd_lines = sorted(match.fd_ou.get(pm_key, {}))
-        tsb_lines = sorted(match.tsb_ou.get(pm_key, {}))
         unmatched.append(
             {
                 "player": betr_prop["player"],
@@ -729,9 +712,9 @@ def list_unmatched_betr_props(
                 ),
                 "match_key": build_prop_key(betr_prop),
                 "reason": reason,
-                "dk_lines_available": dk_lines,
-                "fd_lines_available": fd_lines,
-                "tsb_lines_available": tsb_lines,
+                "dk_lines_available": match.lines_by_book.get("DraftKings", []),
+                "fd_lines_available": match.lines_by_book.get("FanDuel", []),
+                "tsb_lines_available": match.lines_by_book.get("theScore Bet", []),
             }
         )
 

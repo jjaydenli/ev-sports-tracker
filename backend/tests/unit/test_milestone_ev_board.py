@@ -23,7 +23,6 @@ from core.ladder_index import (
     build_milestone_ladder,
     build_milestone_ladders,
     build_player_market_ladder,
-    merge_milestone_ladders,
     nearest_ladder_rungs,
 )
 from core.line_adjustment import resolve_book_sharp_quote
@@ -268,31 +267,29 @@ def test_junior_perez_dk_milestone_used_when_ou_only_at_15():
         ],
         normalize_player_name=normalize_player_name,
     )
-    milestone_ladder = merge_milestone_ladders(
-        build_milestone_ladders(
-            _devig_milestone_props([
-                {
-                    "sportsbook": "DraftKings",
-                    "player": "Junior Perez",
-                    "market": "h+r+rbi",
-                    "line": 0.5,
-                    "line_kind": "milestone",
-                    "milestone_threshold": 1,
-                    "over_odds": -114,
-                },
-                {
-                    "sportsbook": "FanDuel",
-                    "player": "Junior Perez",
-                    "market": "h+r+rbi",
-                    "line": 0.5,
-                    "line_kind": "milestone",
-                    "milestone_threshold": 1,
-                    "over_odds": -165,
-                },
-            ])[0],
-            normalize_player_name=normalize_player_name,
-        )
-    )
+    milestone_ladder = build_milestone_ladders(
+        _devig_milestone_props([
+            {
+                "sportsbook": "DraftKings",
+                "player": "Junior Perez",
+                "market": "h+r+rbi",
+                "line": 0.5,
+                "line_kind": "milestone",
+                "milestone_threshold": 1,
+                "over_odds": -114,
+            },
+            {
+                "sportsbook": "FanDuel",
+                "player": "Junior Perez",
+                "market": "h+r+rbi",
+                "line": 0.5,
+                "line_kind": "milestone",
+                "milestone_threshold": 1,
+                "over_odds": -165,
+            },
+        ])[0],
+        normalize_player_name=normalize_player_name,
+    )["DraftKings"]
     betr = {
         "player": "Junior Perez",
         "market": "h+r+rbi",

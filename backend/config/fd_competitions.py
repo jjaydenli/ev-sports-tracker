@@ -205,14 +205,13 @@ def build_event_game_map(
     competition_id: str | None = None,
     require_matchup: bool = True,
 ) -> dict[str, str]:
-    """Map FanDuel event_id -> canonical ``AWAY@HOME`` for the display ``game`` string.
+    """Map FanDuel event_id -> canonical ``AWAY@HOME`` for the ``game`` string.
 
     FanDuel events carry only full team names (e.g. ``"Cleveland Guardians (S Bibee)
     @ Chicago White Sox (D Martin)"``); names are resolved to betr-canonical
     abbreviations via ``config.team_abbrev``. Events whose team names are unmapped
-    are skipped (logged) and simply carry no ``game``; since the cross-book match
-    gate keys on event-hour (not abbreviations), a missing ``game`` no longer costs
-    a match — it only blanks the display string.
+    are skipped (logged) and carry no ``game``: their rows still match on event hour,
+    but skip the same-name team check.
     """
     from loguru import logger
 

@@ -10,6 +10,7 @@ from functools import cache
 from loguru import logger
 
 from config.market_maps import O05_EQUIVALENT_MARKETS
+from config.team_abbrev import canonicalize_team_abbr
 from core.flat_line import (
     adjusted_breakeven_probability,
     is_flat_line,
@@ -173,6 +174,19 @@ def _filter_sharp_props_by_match_context(
     return native + borrowed
 
 
+def _may_be_in_game(dfs_prop: dict, book_prop: dict) -> bool:
+    league = dfs_prop.get("league")
+    team = dfs_prop.get("team")
+    game = book_prop.get("game")
+    if not league or not team or not game:
+        return True
+    player_team = canonicalize_team_abbr(team, league)
+    game_teams = {canonicalize_team_abbr(code, league) for code in game.split("@")}
+    if player_team is None or None in game_teams:
+        return True
+    return player_team in game_teams
+
+
 def _drop_same_named_players(book_props: list[dict]) -> list[dict]:
     if len({prop.get("event_id") for prop in book_props}) < 2:
         return book_props
@@ -302,7 +316,13 @@ def _match_sharp_quote(
     tsb_index: dict[str, list[dict]],
 ) -> _SharpMatch:
     filtered_dk, filtered_fd, filtered_tsb = (
-        _drop_same_named_players(_filter_sharp_props_by_match_context(dfs_prop, index))
+        _drop_same_named_players(
+            [
+                book_prop
+                for book_prop in _filter_sharp_props_by_match_context(dfs_prop, index)
+                if _may_be_in_game(dfs_prop, book_prop)
+            ]
+        )
         for index in (dk_index, fd_index, tsb_index)
     )
     if not filtered_dk and not filtered_fd and not filtered_tsb:

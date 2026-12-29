@@ -289,38 +289,27 @@ def test_conflicting_collision_drops_pm_key_from_ladder(second_over, second_unde
     assert reason == "no_dk_market"
 
 
-def _will_smith_rows(platform: str, line_kind: str, event_id: str, lines: list[float]) -> list[dict]:
-    player = {
-        "player": "Will Smith",
-        "market": "hits",
-        "line_kind": line_kind,
-        "event_id": event_id,
-        "event_start": "2026-06-19T23:05:00.000Z",
-    }
-    under_odds = 110 if line_kind == "ou" else None
-    prices = [{"line": line, "over_odds": -130, "under_odds": under_odds} for line in lines]
+def _normalized_rows(platform: str, player: dict, prices: list[dict]) -> list[dict]:
+    player = {"market": "hits", "event_start": "2026-06-19T23:05:00.000Z", **player}
     if platform == "draftkings":
         return normalize_platform(platform, [{**player, **price} for price in prices])
     return normalize_platform(platform, [{**player, "lines": prices}])
 
 
-@pytest.mark.parametrize(
-    ("platform", "props_argument", "line_kind"),
-    [
-        ("draftkings", "sportsbook_props", "ou"),
-        ("draftkings", "sportsbook_props", "milestone"),
-        ("fanduel", "fanduel_props", "ou"),
-    ],
-)
-def test_same_named_players_in_two_games_of_one_hour_get_no_price(
-    platform, props_argument, line_kind
-):
+def _will_smith_rows(platform: str, line_kind: str, event_id: str, lines: list[float]) -> list[dict]:
+    player = {"player": "Will Smith", "line_kind": line_kind, "event_id": event_id}
+    under_odds = 110 if line_kind == "ou" else None
+    prices = [{"line": line, "over_odds": -130, "under_odds": under_odds} for line in lines]
+    return _normalized_rows(platform, player, prices)
+
+
+def test_same_named_players_in_two_games_of_one_hour_get_no_price():
     betr = _ou_row("Will Smith", 1.5, -120, -120)
-    first_game = _will_smith_rows(platform, line_kind, "1", [0.5, 1.5])
-    second_game = _will_smith_rows(platform, line_kind, "2", [2.5])
+    first_game = _will_smith_rows("fanduel", "ou", "1", [0.5, 1.5])
+    second_game = _will_smith_rows("fanduel", "ou", "2", [2.5])
 
     def priced(rows: list[dict]) -> list[dict]:
-        return find_ev_opportunities([betr], **{"sportsbook_props": [], props_argument: rows})
+        return find_ev_opportunities([betr], [], fanduel_props=rows)
 
     assert len(priced(first_game)) == 1
     assert priced(first_game + second_game) == []
@@ -348,6 +337,90 @@ def test_same_named_players_in_one_book_leave_another_books_price():
         fanduel_props=_will_smith_rows("fanduel", "milestone", "1", [1.5]),
     )
     assert row["sharp_books"] == ["FanDuel"]
+
+
+def _betr_hits_row(team: str, league: str = "MLB") -> dict:
+    return {**_ou_row("Max Muncy", 0.5, -120, -120), "league": league, "team": team}
+
+
+def _book_hits_rows(
+    platform: str, game: str, over: int, under: int, league: str = "MLB"
+) -> list[dict]:
+    player = {"player": "Max Muncy", "league": league, "game": game, "event_id": game}
+    price = {"line": 0.5, "over_odds": over, "under_odds": under}
+    return _normalized_rows(platform, player, [price])
+
+
+@pytest.mark.parametrize(
+    ("platform", "props_argument"), [("fanduel", "fanduel_props"), ("tsb", "tsb_props")]
+)
+def test_book_listing_only_the_other_same_named_player_gives_no_price(platform, props_argument):
+    def priced(game: str) -> list[dict]:
+        rows = _book_hits_rows(platform, game, -130, 100)
+        return find_ev_opportunities([_betr_hits_row("LAD")], [], **{props_argument: rows})
+
+    assert len(priced("LAD@SD")) == 1
+    assert priced("ATH@SEA") == []
+
+
+def test_book_listing_the_right_same_named_player_still_prices():
+    [row] = find_ev_opportunities(
+        [_betr_hits_row("LAD")],
+        _book_hits_rows("draftkings", "ATH@SEA", -130, 100),
+        fanduel_props=_book_hits_rows("fanduel", "LAD@SD", -150, 120),
+    )
+    assert row["sharp_books"] == ["FanDuel"]
+
+
+def test_book_listing_both_same_named_players_prices_from_the_right_one():
+    [row] = find_ev_opportunities(
+        [_betr_hits_row("LAD")],
+        _book_hits_rows("draftkings", "ATH@SEA", -130, 100)
+        + _book_hits_rows("draftkings", "LAD@SD", -150, 120),
+    )
+    over_implied, under_implied = 150 / 250, 100 / 220
+    assert row["hit_pct_by_book"]["DraftKings"] == pytest.approx(
+        100 * over_implied / (over_implied + under_implied), abs=0.01
+    )
+
+
+def test_each_books_spelling_of_a_team_is_matched_to_betrs():
+    def priced(league: str, betr_team: str, book_game: str) -> bool:
+        rows = _book_hits_rows("draftkings", book_game, -150, 120, league)
+        return bool(find_ev_opportunities([_betr_hits_row(betr_team, league)], rows))
+
+    for league, book_game, betr_team in (
+        ("MLB", "COL@A'S", "ATH"),
+        ("MLB", "LAD@CWS", "CHW"),
+        ("MLB", "CHC@SFG", "SF"),
+        ("MLB", "SEA@WAS", "WSH"),
+        ("NBA", "LAC@GSW", "GS"),
+        ("NBA", "NOP@CHI", "NO"),
+        ("NBA", "NYK@CLE", "NY"),
+        ("NBA", "PHX@DEN", "PHO"),
+        ("NBA", "SAS@OKC", "SA"),
+        ("NBA", "WSH@BOS", "WAS"),
+        ("WNBA", "PHO@SEA", "PHX"),
+        ("WNBA", "WAS@IND", "WSH"),
+    ):
+        assert priced(league, betr_team, book_game), (league, book_game)
+        assert not priced(league, "ATL", book_game), (league, book_game)
+        assert not priced(league, betr_team, "ATL@MIN"), (league, betr_team)
+
+
+@pytest.mark.parametrize(
+    ("betr_team", "book_game", "unknown_code"),
+    [("LAD", "QQA@SD", "QQA"), ("QQB", "LAD@SD", "QQB")],
+    ids=["book-code", "betr-code"],
+)
+def test_unknown_team_code_keeps_the_price_and_warns_once(
+    betr_team, book_game, unknown_code, warnings
+):
+    betr = _betr_hits_row(betr_team)
+    rows = _book_hits_rows("draftkings", book_game, -150, 120)
+    assert len(find_ev_opportunities([betr, betr], rows)) == 2
+    [warning] = warnings
+    assert unknown_code in warning
 
 
 def test_identical_odds_duplicate_keeps_matching():

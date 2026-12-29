@@ -12,7 +12,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from config.team_abbrev import canonicalize_team_abbr
 from config.tsb_markets import (
     is_milestone_label,
     is_ou_group_id,
@@ -32,13 +31,11 @@ TSB_LEAGUE_SLATES: dict[str, dict[str, str]] = {
 
 
 def _event_game_key(event: dict[str, Any]) -> str:
-    """Build the ``AWAY@HOME`` matchup key (canonical abbrevs) from an event.
-    """
     away = (event.get("awayParticipant") or {}).get("abbreviation") or ""
     home = (event.get("homeParticipant") or {}).get("abbreviation") or ""
     if not away or not home:
         return ""
-    return f"{canonicalize_team_abbr(away)}@{canonicalize_team_abbr(home)}"
+    return f"{away}@{home}"
 
 
 def competition_canonical_url(league: str) -> str:

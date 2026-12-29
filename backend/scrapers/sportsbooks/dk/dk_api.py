@@ -515,7 +515,7 @@ def game_key_from_dk_event(event: dict[str, Any]) -> str | None:
 
 
 def build_event_game_map(payload: dict[str, Any]) -> dict[str, str]:
-    """Map DK event_id -> AWAY@HOME for the display ``game`` string (not match-gating)."""
+    """Map DK event_id -> AWAY@HOME for the ``game`` string, codes as emitted."""
     mapping: dict[str, str] = {}
     for event in payload.get("events") or []:
         event_id = event.get("id")
@@ -587,7 +587,8 @@ def _market_tabs(
 ) -> list[tuple[str, str, Flattener]]:
     tabs: list[tuple[str, str, Flattener]] = []
     for market in markets:
-        tabs.append((market, stat_categories[market], flatten_markets_response))
+        if market in stat_categories:
+            tabs.append((market, stat_categories[market], flatten_markets_response))
         if market in milestone_categories:
             tabs.append(
                 (market, milestone_categories[market], flatten_milestone_markets_response)

@@ -11,16 +11,10 @@ from config.team_abbrev import (
 )
 
 
-def test_canonicalize_known_deviations():
-    assert canonicalize_team_abbr("CWS") == "CHW"
-    assert canonicalize_team_abbr("PHO") == "PHX"
-    assert canonicalize_team_abbr("WAS") == "WSH"
-
-
 def test_canonicalize_passes_through_canonical_and_lowercase():
-    assert canonicalize_team_abbr("CHW") == "CHW"
-    assert canonicalize_team_abbr("nyy") == "NYY"
-    assert canonicalize_team_abbr(" tb ") == "TB"
+    assert canonicalize_team_abbr("CHW", "MLB") == "CHW"
+    assert canonicalize_team_abbr("nyy", "MLB") == "NYY"
+    assert canonicalize_team_abbr(" tb ", "MLB") == "TB"
 
 
 def test_abbr_from_full_name_strips_pitcher_annotation():

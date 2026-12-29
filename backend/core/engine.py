@@ -10,6 +10,7 @@ from functools import cache
 from loguru import logger
 
 from config.market_maps import O05_EQUIVALENT_MARKETS
+from config.team_abbrev import canonicalize_team_abbr
 from core.flat_line import (
     adjusted_breakeven_probability,
     is_flat_line,
@@ -19,7 +20,6 @@ from core.ladder_index import (
     build_match_context_key,
     build_milestone_ladders,
     build_player_market_ladder,
-    merge_milestone_ladders,
     nearest_ladder_rungs,
 )
 from core.ladder_index import (
@@ -28,7 +28,6 @@ from core.ladder_index import (
 from core.line_adjustment import (
     OUTSIDE_PRICED_LINES_REASONS,
     ResolvedSharpQuote,
-    fair_probs_from_resolved,
     is_ev_eligible_quote,
     resolve_book_sharp_quote,
 )
@@ -66,18 +65,8 @@ BETR = DFSSide(name="Betr", breakeven_odds=BETR_STANDARD_BREAKEVEN_ODDS)
 def _book_field(book: str, field: str, resolved: ResolvedSharpQuote):
     bq = resolved.book_quote(book)
     if bq is None:
-        return "ou" if field == "line_kind" else (False if field == "milestone_one_sided" else None)
-    if field == "line_kind":
-        return bq.line_kind
-    if field == "milestone_one_sided":
-        return bq.milestone_one_sided
-    if field == "line_source":
-        return bq.line_source
-    if field == "over_odds":
-        return bq.over_odds
-    if field == "under_odds":
-        return bq.under_odds
-    raise ValueError(f"unknown book field: {field}")
+        return False if field == "milestone_one_sided" else None
+    return getattr(bq, field)
 
 
 def _book_odds_from_resolved(
@@ -185,6 +174,32 @@ def _filter_sharp_props_by_match_context(
     return native + borrowed
 
 
+def _may_be_in_game(dfs_prop: dict, book_prop: dict) -> bool:
+    league = dfs_prop.get("league")
+    team = dfs_prop.get("team")
+    game = book_prop.get("game")
+    if not league or not team or not game:
+        return True
+    player_team = canonicalize_team_abbr(team, league)
+    game_teams = {canonicalize_team_abbr(code, league) for code in game.split("@")}
+    if player_team is None or None in game_teams:
+        return True
+    return player_team in game_teams
+
+
+def _drop_same_named_players(book_props: list[dict]) -> list[dict]:
+    if len({prop.get("event_id") for prop in book_props}) < 2:
+        return book_props
+    first = book_props[0]
+    logger.warning(
+        "same-named players in two games, dropping book={book} player={player} market={market}",
+        book=first.get("sportsbook", DEFAULT_SHARP_SPORTSBOOK),
+        player=first["player"],
+        market=first["market"],
+    )
+    return []
+
+
 _CutKey = tuple[str, bool]
 
 
@@ -286,17 +301,11 @@ def _index_books(
     return dk_index, fd_index, tsb_index, cuts
 
 
-_Ladder = dict[str, dict[float, dict]]
-
-
 @dataclass(frozen=True)
 class _SharpMatch:
     resolved: ResolvedSharpQuote | None
     reason: str | None
-    dk_ou: _Ladder
-    fd_ou: _Ladder
-    tsb_ou: _Ladder
-    milestone: _Ladder
+    lines_by_book: dict[str, list[float]]
     ladder_rungs: dict[str, list[dict]]
 
 
@@ -306,11 +315,18 @@ def _match_sharp_quote(
     fd_index: dict[str, list[dict]],
     tsb_index: dict[str, list[dict]],
 ) -> _SharpMatch:
-    filtered_dk = _filter_sharp_props_by_match_context(dfs_prop, dk_index)
-    filtered_fd = _filter_sharp_props_by_match_context(dfs_prop, fd_index)
-    filtered_tsb = _filter_sharp_props_by_match_context(dfs_prop, tsb_index)
+    filtered_dk, filtered_fd, filtered_tsb = (
+        _drop_same_named_players(
+            [
+                book_prop
+                for book_prop in _filter_sharp_props_by_match_context(dfs_prop, index)
+                if _may_be_in_game(dfs_prop, book_prop)
+            ]
+        )
+        for index in (dk_index, fd_index, tsb_index)
+    )
     if not filtered_dk and not filtered_fd and not filtered_tsb:
-        return _SharpMatch(None, "no_dk_market", {}, {}, {}, {}, {})
+        return _SharpMatch(None, "no_dk_market", {}, {})
 
     dk_ou = build_player_market_ladder(filtered_dk, normalize_player_name=normalize_player_name)
     fd_ou = build_player_market_ladder(filtered_fd, normalize_player_name=normalize_player_name)
@@ -325,7 +341,6 @@ def _match_sharp_quote(
         ],
         normalize_player_name=normalize_player_name,
     )
-    milestone = merge_milestone_ladders(milestone_ladders)
 
     if fd_index or tsb_index:
         resolved, reason = resolve_multi_book_sharp_quote(
@@ -343,23 +358,20 @@ def _match_sharp_quote(
             "DraftKings",
             dfs_prop,
             dk_ou,
-            milestone,
+            milestone_ladders.get("DraftKings"),
             normalize_player_name=normalize_player_name,
         )
     pm_key = build_player_market_key(dfs_prop)
+    lines_by_book: dict[str, list[float]] = {}
     ladder_rungs: dict[str, list[dict]] = {}
-    for props, ou in ((filtered_dk, dk_ou), (filtered_fd, fd_ou), (filtered_tsb, tsb_ou)):
-        if not props:
-            continue
-        book = props[0].get("sportsbook", DEFAULT_SHARP_SPORTSBOOK)
-        rungs = nearest_ladder_rungs(
-            ou.get(pm_key, {}),
-            milestone_ladders.get(book, {}).get(pm_key, {}),
-            float(dfs_prop["line"]),
-        )
+    for book, ou_ladder in (("DraftKings", dk_ou), ("FanDuel", fd_ou), ("theScore Bet", tsb_ou)):
+        ou_lines = ou_ladder.get(pm_key, {})
+        milestone_lines = milestone_ladders.get(book, {}).get(pm_key, {})
+        lines_by_book[book] = sorted(ou_lines.keys() | milestone_lines.keys())
+        rungs = nearest_ladder_rungs(ou_lines, milestone_lines, float(dfs_prop["line"]))
         if rungs:
             ladder_rungs[book] = rungs
-    return _SharpMatch(resolved, reason, dk_ou, fd_ou, tsb_ou, milestone, ladder_rungs)
+    return _SharpMatch(resolved, reason, lines_by_book, ladder_rungs)
 
 
 def _breakeven_probability(
@@ -454,14 +466,7 @@ def _append_side_opportunity(
             "tsb_over_odds": tsb_over,
             "tsb_under_odds": tsb_under,
             "sharp_books": sharp_books,
-            "betr_line": resolved.betr_line,
-            "dk_matched_line": resolved.dk_line,
-            "dk_main_line": resolved.dk_main_line,
             "line_source": resolved.adjustment_method,
-            "corroborated": resolved.corroborated,
-            "dk_line_kind": _book_field("DraftKings", "line_kind", resolved),
-            "fd_line_kind": _book_field("FanDuel", "line_kind", resolved),
-            "tsb_line_kind": _book_field("theScore Bet", "line_kind", resolved),
             "dk_milestone_one_sided": _book_field(
                 "DraftKings", "milestone_one_sided", resolved
             ),
@@ -471,9 +476,6 @@ def _append_side_opportunity(
             "tsb_milestone_one_sided": _book_field(
                 "theScore Bet", "milestone_one_sided", resolved
             ),
-            "dk_line_source": _book_field("DraftKings", "line_source", resolved),
-            "fd_line_source": _book_field("FanDuel", "line_source", resolved),
-            "tsb_line_source": _book_field("theScore Bet", "line_source", resolved),
             "sharp_by_book": sharp_by_book,
             "hit_pct_by_book": {
                 book: implied_prob_to_pct(1.0 - over if side == "under" else over)
@@ -538,7 +540,8 @@ def find_ev_opportunities(
         match = _match_sharp_quote(dfs_prop, dk_index, fd_index, tsb_index)
         resolved = match.resolved
         if resolved is not None and is_ev_eligible_quote(resolved):
-            fair_over, fair_under = fair_probs_from_resolved(resolved)
+            fair_over = resolved.fair_over
+            fair_under = 1.0 - fair_over
             picked = _pick_side(
                 fair_over if dfs_prop.get("over_odds") is not None else None,
                 fair_under if dfs_prop.get("under_odds") is not None else None,
@@ -699,12 +702,6 @@ def list_unmatched_betr_props(
         )
         if reason is None:
             continue
-        pm_key = build_player_market_key(betr_prop)
-        dk_lines = sorted(
-            set(match.dk_ou.get(pm_key, {})) | set(match.milestone.get(pm_key, {}))
-        )
-        fd_lines = sorted(match.fd_ou.get(pm_key, {}))
-        tsb_lines = sorted(match.tsb_ou.get(pm_key, {}))
         unmatched.append(
             {
                 "player": betr_prop["player"],
@@ -715,9 +712,9 @@ def list_unmatched_betr_props(
                 ),
                 "match_key": build_prop_key(betr_prop),
                 "reason": reason,
-                "dk_lines_available": dk_lines,
-                "fd_lines_available": fd_lines,
-                "tsb_lines_available": tsb_lines,
+                "dk_lines_available": match.lines_by_book.get("DraftKings", []),
+                "fd_lines_available": match.lines_by_book.get("FanDuel", []),
+                "tsb_lines_available": match.lines_by_book.get("theScore Bet", []),
             }
         )
 

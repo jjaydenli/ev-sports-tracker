@@ -49,7 +49,6 @@ def _clean_row(row: dict) -> dict:
         "fd_under_odds": row.get("fd_under_odds"),
         "tsb_over_odds": row.get("tsb_over_odds"),
         "tsb_under_odds": row.get("tsb_under_odds"),
-        "corroborated": row.get("corroborated"),
     }
 
 

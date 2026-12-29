@@ -1,39 +1,55 @@
 """Central cross-book team-abbreviation canonicalization.
 
 Each book emits team codes in a slightly different vocabulary; betr (the DFS
-anchor) defines the canonical form used in the display ``game`` string. The
-cross-book match gate keys on event-hour, not abbreviations, so these helpers
-are display-only — a mismatched abbreviation no longer costs a match.
+anchor) defines the canonical form. The cross-book match key uses event-hour, not
+abbreviations. Team codes only rule out a same-named player in another game
+(``engine._may_be_in_game``), and a code unknown here skips that check.
 
-- Betr and DraftKings ``game`` strings pass through as the book emits them. Only
-  theScore Bet's (``CWS`` for the White Sox) are normalized through
-  :data:`TEAM_ABBR_ALIASES` via
-  :func:`canonicalize_team_abbr`. The aliases are league-blind (``WAS -> WSH``
-  suits MLB/WNBA but not Betr NBA), so check that before wiring another book in.
+- Betr, DraftKings and theScore Bet ``game`` strings pass through as the book emits
+  them; :func:`canonicalize_team_abbr` translates their codes at that check.
 - EV rows and the console board take ``game`` from the Betr prop, so a sharp
   book's ``game`` string only surfaces in its normalized board JSON.
 - FanDuel exposes only full team names (no abbreviations), so its ``game`` string
   is built from :data:`TEAM_FULL_NAME_TO_ABBR` via :func:`game_key_from_full_names`.
 
-Both maps target the same canonical (betr) vocabulary so displayed games align.
+Aliases are per league, since betr spells one city differently across leagues
+(Phoenix is ``PHO`` in the NBA, ``PHX`` in the WNBA). Both maps target the same
+canonical (betr) vocabulary.
 """
 
 from __future__ import annotations
 
 import re
+from functools import cache
+
+from loguru import logger
 
 # Extend here (never per-book) when a new deviation surfaces.
-TEAM_ABBR_ALIASES: dict[str, str] = {
-    "CWS": "CHW",
-    "PHO": "PHX",  # Phoenix Mercury — DK says PHO, betr says PHX
-    "WAS": "WSH",  # Washington Nationals/Mystics — DK says WAS, betr says WSH
+TEAM_ABBR_ALIASES: dict[str, dict[str, str]] = {
+    "MLB": {"A'S": "ATH", "CWS": "CHW", "SFG": "SF", "WAS": "WSH"},
+    "NBA": {
+        "GSW": "GS",
+        "NOP": "NO",
+        "NYK": "NY",
+        "PHX": "PHO",
+        "SAS": "SA",
+        "WSH": "WAS",
+    },
+    "WNBA": {"PHO": "PHX", "WAS": "WSH"},
 }
 
 
-def canonicalize_team_abbr(abbr: str) -> str:
-    """Normalize a single team abbreviation to the canonical (betr) form."""
+@cache
+def canonicalize_team_abbr(abbr: str, league: str) -> str | None:
+    """Return a team code's canonical (betr) form, or None for a code the league lacks."""
     code = abbr.strip().upper()
-    return TEAM_ABBR_ALIASES.get(code, code)
+    betr_code = TEAM_ABBR_ALIASES.get(league, {}).get(code, code)
+    if betr_code in TEAMS_BY_LEAGUE.get(league, {}).values():
+        return betr_code
+    logger.warning(
+        f"unknown {league} team code {code!r}, same-name check skipped for its games"
+    )
+    return None
 
 
 # League -> full team name -> canonical (betr) abbreviation. Leagues are keyed by the
@@ -42,9 +58,6 @@ def canonicalize_team_abbr(abbr: str) -> str:
 # only full names (e.g. "Chicago White Sox"), sometimes with a pitcher annotation
 # ("Minnesota Twins (J Ryan)") that is stripped before lookup. Values must match
 # betr's vocabulary; abbreviations marked (unverified) are best-standard guesses
-# pending a live betr slate carrying that team. A wrong entry only mislabels the
-# FanDuel ``game`` string, and a missing one leaves it unset with a warning;
-# matching keys on event hour, so neither costs a match.
 TEAMS_BY_LEAGUE: dict[str, dict[str, str]] = {
     "MLB": {
         "Arizona Diamondbacks": "ARI",

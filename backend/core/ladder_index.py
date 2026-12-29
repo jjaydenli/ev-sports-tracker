@@ -40,11 +40,6 @@ def build_match_context_key(
     return key
 
 
-def _event_start_from_row(row: dict[str, Any]) -> str | None:
-    start = row.get("event_start") or ""
-    return start if start else None
-
-
 def build_player_market_key(
     prop: dict,
     *,
@@ -124,7 +119,6 @@ def build_player_market_ladder(
             "over_odds": int(over_odds),
             "under_odds": int(under_odds),
             "is_main_line": bool(prop.get("is_main_line", True)),
-            "event_start": prop.get("event_start", ""),
         }
     for pm_key in ambiguous:
         ladder.pop(pm_key, None)
@@ -135,9 +129,7 @@ def _milestone_row(prop: dict, over_odds: int, source_book: str) -> dict[str, An
     return {
         "over_odds": over_odds,
         "milestone_threshold": prop.get("milestone_threshold"),
-        "is_main_line": bool(prop.get("is_main_line", True)),
         "sportsbook": source_book,
-        "event_start": prop.get("event_start", ""),
         "fair_over": prop.get("fair_over"),
         "milestone_devig_method": prop.get("milestone_devig_method"),
     }
@@ -260,19 +252,3 @@ def nearest_ladder_rungs(
         default=None,
     )
     return [{**rung, "nearest": rung is nearest} for rung in rungs]
-
-
-def merge_milestone_ladders(
-    ladders: dict[str, dict[str, dict[float, dict[str, Any]]]],
-    *,
-    book_precedence: tuple[str, ...] = ("DraftKings", "FanDuel"),
-) -> dict[str, dict[float, dict[str, Any]]]:
-    """Merge per-book milestone ladders; earlier books win on line collisions."""
-    merged: dict[str, dict[float, dict[str, Any]]] = {}
-    for book in book_precedence:
-        for pm_key, lines in ladders.get(book, {}).items():
-            merged.setdefault(pm_key, {})
-            for line, row in lines.items():
-                if line not in merged[pm_key]:
-                    merged[pm_key][line] = row
-    return merged

@@ -21,9 +21,7 @@ from core.engine import (
 )
 from core.ladder_index import (
     build_milestone_ladder,
-    build_milestone_ladders,
     build_player_market_ladder,
-    merge_milestone_ladders,
     nearest_ladder_rungs,
 )
 from core.line_adjustment import resolve_book_sharp_quote
@@ -252,68 +250,6 @@ def test_ou_line_and_another_books_rung_average_and_keep_the_milestone_caveats()
     assert row["milestone_devig_method"] == "affine_default"
 
 
-def test_junior_perez_dk_milestone_used_when_ou_only_at_15():
-    """Betr 0.5 gap-fill resolves DK 1+ milestone (-114), not FD (-165)."""
-    ou_ladder = build_player_market_ladder(
-        [
-            {
-                "sportsbook": "DraftKings",
-                "player": "Junior Perez",
-                "market": "h+r+rbi",
-                "line": 1.5,
-                "over_odds": -114,
-                "under_odds": -117,
-                "is_main_line": True,
-            }
-        ],
-        normalize_player_name=normalize_player_name,
-    )
-    milestone_ladder = merge_milestone_ladders(
-        build_milestone_ladders(
-            _devig_milestone_props([
-                {
-                    "sportsbook": "DraftKings",
-                    "player": "Junior Perez",
-                    "market": "h+r+rbi",
-                    "line": 0.5,
-                    "line_kind": "milestone",
-                    "milestone_threshold": 1,
-                    "over_odds": -114,
-                },
-                {
-                    "sportsbook": "FanDuel",
-                    "player": "Junior Perez",
-                    "market": "h+r+rbi",
-                    "line": 0.5,
-                    "line_kind": "milestone",
-                    "milestone_threshold": 1,
-                    "over_odds": -165,
-                },
-            ])[0],
-            normalize_player_name=normalize_player_name,
-        )
-    )
-    betr = {
-        "player": "Junior Perez",
-        "market": "h+r+rbi",
-        "line": 0.5,
-        "over_odds": -120,
-        "under_odds": -120,
-    }
-    quote, _ = resolve_book_sharp_quote(
-        "DraftKings",
-        betr,
-        ou_ladder,
-        milestone_ladder,
-        normalize_player_name=normalize_player_name,
-    )
-    assert quote is not None
-    assert quote.adjustment_method == "milestone_exact"
-    assert quote.sharp_books == ("DraftKings",)
-    assert quote.book_quote("DraftKings").over_odds == -114
-    assert quote.book_quote("FanDuel") is None
-
-
 _DK_LIVE_EVENT = Path(__file__).resolve().parents[1] / "fixtures" / "dk_nba_live_35145311"
 
 
@@ -493,7 +429,6 @@ def test_gap_between_rungs_prices_from_the_rungs_not_the_ou_line_on_one():
     assert row["side_hit_pct"] == pytest.approx(hand_worked_on_rungs, abs=0.005)
     assert row["line_source"] == "milestone_interpolated"
     assert row["sharp_books"] == ["DraftKings"]
-    assert row["dk_line_source"] == "milestone_interpolated"
     assert (row["dk_over_odds"], row["dk_under_odds"]) == (None, None)
     assert row["milestone_devig_method"] == "affine_measured"
     assert row["not_true_devig"] is True

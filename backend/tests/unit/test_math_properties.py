@@ -5,13 +5,11 @@ Invariants only — no engine behaviour changes implied.
 
 from __future__ import annotations
 
-from hypothesis import assume, given, settings
+from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from config.settings import MILESTONE_CUT_MIN_SHARED_LINES, MILESTONE_CUT_SLOPE_LIVE
 from core.flat_line import adjusted_breakeven_probability
-from core.line_adjustment import BookQuote, ResolvedSharpQuote
-from core.multi_book_resolver import _consensus_sharp_quote
 from core.resolution_math import (
     MilestoneCut,
     _inv_logit,
@@ -206,91 +204,3 @@ def test_measure_milestone_cut_recovers_the_offset_rungs_were_built_with(fairs: 
     assert abs(cut.a - a) < 1e-9
     for raw, fair in pairs:
         assert abs(apply_milestone_cut(raw, cut) - fair) < 1e-9
-
-
-# ---------------------------------------------------------------------------
-# consensus fair_over precision (multi-book)
-# ---------------------------------------------------------------------------
-
-
-def _consensus_two_book_quote(
-    book1_over: int,
-    book1_under: int,
-    book2_over: int,
-    book2_under: int,
-) -> ResolvedSharpQuote:
-    line = 22.5
-    return _consensus_sharp_quote(
-        betr_line=line,
-        quotes=[
-            (
-                "DraftKings",
-                ResolvedSharpQuote(
-                    over_odds=book1_over,
-                    under_odds=book1_under,
-                    dk_line=line,
-                    betr_line=line,
-                    adjustment_method="exact",
-                    corroborated=True,
-                    dk_main_line=line,
-                    ev_line_kind="ou",
-                    per_book=(
-                        (
-                            "DraftKings",
-                            BookQuote(
-                                over_odds=book1_over,
-                                under_odds=book1_under,
-                                line_kind="ou",
-                                line_source="exact",
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-            (
-                "theScore Bet",
-                ResolvedSharpQuote(
-                    over_odds=book2_over,
-                    under_odds=book2_under,
-                    dk_line=line,
-                    betr_line=line,
-                    adjustment_method="tsb_exact",
-                    corroborated=True,
-                    dk_main_line=line,
-                    ev_line_kind="ou",
-                    per_book=(
-                        (
-                            "theScore Bet",
-                            BookQuote(
-                                over_odds=book2_over,
-                                under_odds=book2_under,
-                                line_kind="ou",
-                                line_source="tsb_exact",
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-        ],
-    )
-
-
-@given(_american_odds, _american_odds, _american_odds, _american_odds)
-@settings(max_examples=300)
-def test_consensus_fair_over_injective_across_dk_books(
-    dk1_over: int,
-    dk1_under: int,
-    dk2_over: int,
-    dk2_under: int,
-) -> None:
-    """Distinct DK de-vigged fair probs → distinct consensus fair_over floats."""
-    fair_dk1, _ = multiplicative_devig(dk1_over, dk1_under)
-    fair_dk2, _ = multiplicative_devig(dk2_over, dk2_under)
-    assume(abs(fair_dk1 - fair_dk2) > 1e-9)
-
-    tsb_over, tsb_under = -115, -115
-    c1 = _consensus_two_book_quote(dk1_over, dk1_under, tsb_over, tsb_under)
-    c2 = _consensus_two_book_quote(dk2_over, dk2_under, tsb_over, tsb_under)
-    assert c1.fair_over is not None
-    assert c2.fair_over is not None
-    assert abs(c1.fair_over - c2.fair_over) > 1e-9

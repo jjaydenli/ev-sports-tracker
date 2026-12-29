@@ -32,6 +32,7 @@ def test_live_fd_row_keeps_is_live_through_normalize():
     ]
     assert dunn
     assert {build_player_market_key(row) for row in dunn} == {"kris dunn|assists|live"}
+    assert {row["event_start"] for row in dunn} == {"2026-11-01T22:30:00Z"}
 
 
 def test_normalize_platform_dispatches_to_fd_parser():

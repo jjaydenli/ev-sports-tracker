@@ -6,8 +6,6 @@ import math
 from dataclasses import dataclass
 from statistics import NormalDist
 
-from utils.math_utils import multiplicative_devig
-
 _STANDARD_NORMAL = NormalDist()
 
 
@@ -105,14 +103,3 @@ def measure_milestone_cut(
 def apply_milestone_cut(raw_over: float, cut: MilestoneCut) -> float:
     """Fair P(over) of a milestone rung from its raw implied P(over)."""
     return _inv_logit((_logit(raw_over) - cut.a) / cut.b)
-
-
-def _fair_probs_from_odds(over_odds: int, under_odds: int) -> tuple[float, float]:
-    return multiplicative_devig(over_odds, under_odds)
-
-
-def _odds_from_fair_probs(fair_over: float, fair_under: float) -> tuple[int, int]:
-    from utils.math_utils import implied_to_american
-
-    return implied_to_american(fair_over), implied_to_american(fair_under)
-

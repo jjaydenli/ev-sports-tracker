@@ -238,7 +238,6 @@ def test_fd_borrowed_milestone_joins_the_average_at_its_real_quote():
     assert row["dk_over_odds"] == -141
     assert row["dk_under_odds"] == 106
     assert row["fd_over_odds"] == -145
-    assert row["fd_line_source"] == "milestone_exact"
 
 
 def test_context_required_no_borrow_on_event_hour_mismatch():

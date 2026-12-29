@@ -6,15 +6,8 @@ from dataclasses import dataclass
 from typing import Any, Literal
 
 from config.sharp_books import SHARP_BOOK_BY_NAME
-from core.ladder_index import (
-    _event_start_from_row,
-    build_player_market_key,
-)
-from core.resolution_math import (
-    _fair_probs_from_odds,
-    _odds_from_fair_probs,
-    interpolate_fair_over,
-)
+from core.ladder_index import build_player_market_key
+from core.resolution_math import interpolate_fair_over
 from utils.math_utils import multiplicative_devig
 
 LineKind = Literal["ou", "milestone"]
@@ -46,31 +39,21 @@ OUTSIDE_PRICED_LINES_REASONS: frozenset[str] = frozenset(
 class BookQuote:
     over_odds: int | None
     under_odds: int | None
-    line_kind: LineKind
-    line_source: str | None
     milestone_one_sided: bool = False
 
 
 @dataclass(frozen=True)
 class ResolvedSharpQuote:
-    """Sharp-book prices aligned to the Betr target line."""
+    """Sharp-book fair P(over) at the Betr target line."""
 
-    over_odds: int
-    under_odds: int
-    dk_line: float
-    betr_line: float
+    fair_over: float
     adjustment_method: str
-    corroborated: bool
-    dk_main_line: float | None
     ev_line_kind: LineKind = "ou"
     per_book: tuple[tuple[str, BookQuote], ...] = ()
     sharp_books: tuple[str, ...] = ()
     milestone_devig_method: str | None = None
     sharp_by_book: tuple[tuple[str, str], ...] = ()
     fair_over_by_book: tuple[tuple[str, float], ...] = ()
-    sharp_event_start: str | None = None
-    fair_over: float | None = None
-    fair_under: float | None = None
 
     def book_quote(self, book: str) -> BookQuote | None:
         return next((bq for b, bq in self.per_book if b == book), None)
@@ -81,12 +64,6 @@ def is_ev_eligible_quote(quote: ResolvedSharpQuote) -> bool:
     return quote.adjustment_method in EV_ELIGIBLE_ADJUSTMENT_METHODS
 
 
-def fair_probs_from_resolved(resolved: ResolvedSharpQuote) -> tuple[float, float]:
-    if resolved.fair_over is not None and resolved.fair_under is not None:
-        return resolved.fair_over, resolved.fair_under
-    return multiplicative_devig(resolved.over_odds, resolved.under_odds)
-
-
 def book_prefix(book: str) -> str:
     return {"DraftKings": "dk", "FanDuel": "fd", "theScore Bet": "tsb"}.get(book, book.lower())
 
@@ -95,10 +72,6 @@ def _exact_ou_method(book: str, is_alt: bool) -> str:
     if book == "DraftKings" and not is_alt:
         return "exact"
     return f"{book_prefix(book)}_{'alt' if is_alt else 'exact'}"
-
-
-def _no_market_reason(book: str) -> str:
-    return f"no_{book_prefix(book)}_market"
 
 
 def _fair_over_between_lines(
@@ -119,34 +92,20 @@ def _fair_over_between_lines(
 
 
 def _estimated_quote(
-    target_line: float,
     fair_over: float,
     *,
     book: str,
     method: str,
     line_kind: LineKind,
-    dk_main_line: float | None,
-    row: dict[str, Any],
+    milestone_devig_method: str | None = None,
 ) -> ResolvedSharpQuote:
-    over_odds, under_odds = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
-    unquoted = BookQuote(
-        over_odds=None, under_odds=None, line_kind=line_kind, line_source=method
-    )
     return ResolvedSharpQuote(
-        over_odds=over_odds,
-        under_odds=under_odds,
-        dk_line=target_line,
-        betr_line=target_line,
-        adjustment_method=method,
-        corroborated=line_kind == "ou",
-        dk_main_line=dk_main_line,
-        ev_line_kind=line_kind,
-        per_book=((book, unquoted),),
-        sharp_books=(book,),
-        milestone_devig_method=row.get("milestone_devig_method"),
-        sharp_event_start=_event_start_from_row(row),
         fair_over=fair_over,
-        fair_under=1.0 - fair_over,
+        adjustment_method=method,
+        ev_line_kind=line_kind,
+        per_book=((book, BookQuote(over_odds=None, under_odds=None)),),
+        sharp_books=(book,),
+        milestone_devig_method=milestone_devig_method,
     )
 
 
@@ -163,56 +122,38 @@ def _resolve_ou_ladder(
     )
     lines = ladder.get(pm_key)
     if not lines:
-        return None, _no_market_reason(book)
+        return None, "no_dk_market"
 
-    main_lines = sorted(
-        line for line, row in lines.items() if row.get("is_main_line", True)
-    )
-    dk_main_line = main_lines[0] if main_lines else None
-
+    fair_over_by_line = {
+        line: multiplicative_devig(row["over_odds"], row["under_odds"])[0]
+        for line, row in lines.items()
+    }
     if target_line in lines:
         row = lines[target_line]
-        method = _exact_ou_method(book, not row.get("is_main_line", True))
+        method = _exact_ou_method(book, not row["is_main_line"])
         bq = BookQuote(
             over_odds=row["over_odds"],
             under_odds=row["under_odds"],
-            line_kind="ou",
-            line_source=method,
         )
         return (
             ResolvedSharpQuote(
-                over_odds=row["over_odds"],
-                under_odds=row["under_odds"],
-                dk_line=target_line,
-                betr_line=target_line,
+                fair_over=fair_over_by_line[target_line],
                 adjustment_method=method,
-                corroborated=True,
-                dk_main_line=dk_main_line,
                 ev_line_kind="ou",
                 per_book=((book, bq),),
                 sharp_books=(book,),
-                sharp_event_start=_event_start_from_row(row),
             ),
             None,
         )
 
-    fair_over = _fair_over_between_lines(
-        betr_prop,
-        {
-            line: _fair_probs_from_odds(row["over_odds"], row["under_odds"])[0]
-            for line, row in lines.items()
-        },
-    )
+    fair_over = _fair_over_between_lines(betr_prop, fair_over_by_line)
     if fair_over is not None:
         return (
             _estimated_quote(
-                target_line,
                 fair_over,
                 book=book,
                 method=f"{book_prefix(book)}_interpolated",
                 line_kind="ou",
-                dk_main_line=dk_main_line,
-                row=next(iter(lines.values())),
             ),
             None,
         )
@@ -238,40 +179,23 @@ def _resolve_milestone_ladder(
     if not lines:
         return None, "no_dk_market"
 
-    main_lines = sorted(
-        line for line, row in lines.items() if row.get("is_main_line", True)
-    )
-    dk_main_line = main_lines[0] if main_lines else None
-
     if target_line in lines:
         row = lines[target_line]
-        source_book = row.get("sportsbook", "DraftKings")
-        fair_over = row["fair_over"]
-        devigged_over, devigged_under = _odds_from_fair_probs(fair_over, 1.0 - fair_over)
+        source_book = row["sportsbook"]
         raw_over = int(row["over_odds"])
         bq = BookQuote(
             over_odds=raw_over,
             under_odds=None,
-            line_kind="milestone",
-            line_source="milestone_exact",
             milestone_one_sided=True,
         )
         return (
             ResolvedSharpQuote(
-                over_odds=devigged_over,
-                under_odds=devigged_under,
-                dk_line=target_line,
-                betr_line=target_line,
+                fair_over=row["fair_over"],
                 adjustment_method="milestone_exact",
-                corroborated=False,
-                dk_main_line=dk_main_line,
                 ev_line_kind="milestone",
                 per_book=((source_book, bq),),
                 sharp_books=(source_book,),
                 milestone_devig_method=row["milestone_devig_method"],
-                sharp_event_start=_event_start_from_row(row),
-                fair_over=fair_over,
-                fair_under=1.0 - fair_over,
             ),
             None,
         )
@@ -283,13 +207,11 @@ def _resolve_milestone_ladder(
         row = next(iter(lines.values()))
         return (
             _estimated_quote(
-                target_line,
                 fair_over,
-                book=row.get("sportsbook", "DraftKings"),
+                book=row["sportsbook"],
                 method="milestone_interpolated",
                 line_kind="milestone",
-                dk_main_line=dk_main_line,
-                row=row,
+                milestone_devig_method=row["milestone_devig_method"],
             ),
             None,
         )

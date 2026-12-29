@@ -25,7 +25,8 @@ _BENIGN_TEAM_CODE_COLLISIONS = {
 
 def test_market_labels_fit_the_column_and_name_one_market_each():
     stat_width = EV_TABLE_WIDTHS[EV_TABLE_HEADERS.index("Stat")]
-    teams = set(TEAM_FULL_NAME_TO_ABBR.values()) | set(TEAM_ABBR_ALIASES)
+    book_codes = {code for aliases in TEAM_ABBR_ALIASES.values() for code in aliases}
+    teams = set(TEAM_FULL_NAME_TO_ABBR.values()) | book_codes
     seen: dict[str, str] = {}
     for market, abbrev in MARKET_ABBREV.items():
         assert len(abbrev) <= stat_width, f"{market}->{abbrev} overflows Stat"

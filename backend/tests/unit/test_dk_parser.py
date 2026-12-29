@@ -6,7 +6,10 @@ import json
 from pathlib import Path
 
 from parsers.dk_parser import parse_dk_prop, parse_dk_props
-from scrapers.sportsbooks.dk.dk_api import flatten_markets_response
+from scrapers.sportsbooks.dk.dk_api import (
+    flatten_markets_response,
+    flatten_milestone_markets_response,
+)
 
 _MLB_HITS_FIXTURE = Path("tests/fixtures/dk_markets_mlb_hits.json")
 
@@ -110,6 +113,18 @@ def test_parse_dk_props_with_mlb_hits_fixture() -> None:
         assert prop["market"] == "hits"
         assert isinstance(prop["line"], float)
         assert "player" in prop
+
+
+def test_parse_dk_props_keeps_milestone_line_kind() -> None:
+    payload = json.loads(
+        Path("tests/fixtures/dk_markets_points_milestone_35206237.json").read_text(encoding="utf-8")
+    )
+    rows = flatten_milestone_markets_response(
+        payload, event_id="35206237", market="points", prop_subcategory_id="16477"
+    )
+    props = parse_dk_props(rows)
+    assert len(props) == len(rows) > 0
+    assert {prop["line_kind"] for prop in props} == {"milestone"}
 
 
 def test_parse_dk_props_skips_invalid_rows() -> None:

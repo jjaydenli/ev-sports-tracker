@@ -289,12 +289,12 @@ In order, first match wins:
 
 1. **exact** / **dk_alt**: DK posts an O/U at the same line
 2. **dk_interpolated**: between two DK O/U lines
-3. **milestone_exact**: a DK `N+` rung at the same line, over-only, `corroborated: false`
-4. **milestone_interpolated**: between two DK rungs, `corroborated: false`
+3. **milestone_exact**: a DK `N+` rung at the same line, over-only
+4. **milestone_interpolated**: between two DK rungs
 
 A line past DK's last O/U or rung is refused, never extrapolated. Every other sharp book resolves the same way; the curve, the milestone de-vig and the cross-book average are in [project_context.md](../../project_context.md) §4. All four are eligible for +EV.
 
-EV rows include `line_source`, `betr_line`, `dk_matched_line`, `dk_main_line`, `corroborated`, `dk_line_kind` (`ou` | `milestone`).
+EV rows name the method in `line_source`, and each book's own in `sharp_by_book`.
 
 Milestone matches de-vig the over only; the under's fair probability is `1 - fair_over`, not a DK under price. A row that rests on, or averages in, a milestone sets `undisclosed_vig_caveat` and `not_true_devig`.
 

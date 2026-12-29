@@ -2,7 +2,6 @@
 # name: test_golden_ranked_board
   list([
     dict({
-      'corroborated': True,
       'dk_over_odds': -250,
       'dk_under_odds': 190,
       'ev': 0.129,
@@ -23,7 +22,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -154,
       'dk_under_odds': 116,
       'ev': 0.0216,
@@ -44,7 +42,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': None,
       'dk_under_odds': None,
       'ev': -0.0072,
@@ -66,7 +63,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -104,
       'dk_under_odds': -127,
       'ev': -0.0222,
@@ -87,7 +83,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': None,
       'dk_under_odds': None,
       'ev': -0.0249,
@@ -110,7 +105,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': None,
       'dk_under_odds': None,
       'ev': -0.035,
@@ -133,7 +127,6 @@
       'tsb_under_odds': -110,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -108,
       'dk_under_odds': -118,
       'ev': -0.0352,
@@ -155,7 +148,6 @@
       'tsb_under_odds': -120,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -120,
       'dk_under_odds': -110,
       'ev': -0.0353,
@@ -176,7 +168,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': None,
       'dk_under_odds': None,
       'ev': -0.036,
@@ -199,7 +190,6 @@
       'tsb_under_odds': -110,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -111,
       'dk_under_odds': -118,
       'ev': -0.0363,
@@ -222,7 +212,6 @@
       'tsb_under_odds': -120,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -118,
       'dk_under_odds': -111,
       'ev': -0.0383,
@@ -243,7 +232,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -114,
       'dk_under_odds': -112,
       'ev': -0.0393,
@@ -266,7 +254,6 @@
       'tsb_under_odds': -120,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -111,
       'dk_under_odds': -119,
       'ev': -0.0394,
@@ -289,7 +276,6 @@
       'tsb_under_odds': -120,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -116,
       'dk_under_odds': -113,
       'ev': -0.0402,
@@ -312,7 +298,6 @@
       'tsb_under_odds': -115,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -118,
       'dk_under_odds': -108,
       'ev': -0.0405,
@@ -334,7 +319,6 @@
       'tsb_under_odds': -125,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -124,
       'dk_under_odds': -106,
       'ev': -0.0408,
@@ -357,7 +341,6 @@
       'tsb_under_odds': -115,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -111,
       'dk_under_odds': -115,
       'ev': -0.0413,
@@ -378,7 +361,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -125,
       'dk_under_odds': -105,
       'ev': -0.0421,
@@ -401,7 +383,6 @@
       'tsb_under_odds': -115,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -117,
       'dk_under_odds': -113,
       'ev': -0.0434,
@@ -423,7 +404,6 @@
       'tsb_under_odds': -115,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': None,
       'dk_under_odds': None,
       'ev': -0.0439,
@@ -446,7 +426,6 @@
       'tsb_under_odds': -115,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -114,
       'dk_under_odds': -115,
       'ev': -0.0444,
@@ -467,7 +446,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -115,
       'dk_under_odds': -114,
       'ev': -0.0449,
@@ -489,7 +467,6 @@
       'tsb_under_odds': -115,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -104,
       'dk_under_odds': -123,
       'ev': -0.0667,
@@ -512,7 +489,6 @@
       'tsb_under_odds': -125,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': 103,
       'dk_under_odds': -137,
       'ev': -0.0817,
@@ -534,7 +510,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': -139,
       'dk_under_odds': 105,
       'ev': -0.0893,
@@ -555,7 +530,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': 102,
       'dk_under_odds': -135,
       'ev': -0.0908,
@@ -578,7 +552,6 @@
       'tsb_under_odds': -140,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': 113,
       'dk_under_odds': -148,
       'ev': -0.1127,
@@ -600,7 +573,6 @@
       'tsb_under_odds': None,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': 115,
       'dk_under_odds': -152,
       'ev': -0.1182,
@@ -623,7 +595,6 @@
       'tsb_under_odds': -160,
     }),
     dict({
-      'corroborated': True,
       'dk_over_odds': 120,
       'dk_under_odds': -158,
       'ev': -0.1315,

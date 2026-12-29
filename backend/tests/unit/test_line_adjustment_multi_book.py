@@ -23,7 +23,6 @@ from scrapers.sportsbooks.tsb.tsb_api import (
     flatten_drawer_content,
     flatten_milestone_drawer_content,
 )
-from utils.math_utils import american_to_implied
 
 _FIXTURES = Path(__file__).resolve().parents[1] / "fixtures"
 
@@ -75,54 +74,6 @@ def test_load_sharp_book_weights_defaults():
     assert weights["theScore Bet"] == 1.0
 
 
-def test_consensus_weights_skew_toward_heavier_book(monkeypatch):
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_DK", 3.0)
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_FD", 1.0)
-
-    dk_quote = ResolvedSharpQuote(
-        over_odds=-200,
-        under_odds=170,
-        adjustment_method="exact",
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "DraftKings",
-                BookQuote(
-                    over_odds=-200,
-                    under_odds=170,
-                ),
-            ),
-        ),
-    )
-    fd_quote = ResolvedSharpQuote(
-        over_odds=-110,
-        under_odds=-110,
-        adjustment_method="fd_exact",
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "FanDuel",
-                BookQuote(
-                    over_odds=-110,
-                    under_odds=-110,
-                ),
-            ),
-        ),
-    )
-
-    weighted = _consensus_sharp_quote(
-        quotes=[("DraftKings", dk_quote), ("FanDuel", fd_quote)],
-    )
-
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_DK", 1.0)
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_FD", 1.0)
-    baseline = _consensus_sharp_quote(
-        quotes=[("DraftKings", dk_quote), ("FanDuel", fd_quote)],
-    )
-
-    assert weighted.over_odds != baseline.over_odds
-
-
 def _tsb(player: str, market: str, line: float, over: int, under: int, *, main=True) -> dict:
     return {
         "sportsbook": "theScore Bet",
@@ -170,68 +121,15 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_FD", 1.0)
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_TSB", 3.0)
 
-    quotes = [
-        (
-            "DraftKings",
-            ResolvedSharpQuote(
-                over_odds=-200,
-                under_odds=170,
-                adjustment_method="exact",
-                ev_line_kind="ou",
-                per_book=(
-                    (
-                        "DraftKings",
-                        BookQuote(
-                            over_odds=-200,
-                            under_odds=170,
-                        ),
-                    ),
-                ),
-            ),
-        ),
-        (
-            "FanDuel",
-            ResolvedSharpQuote(
-                over_odds=-110,
-                under_odds=-110,
-                adjustment_method="fd_exact",
-                ev_line_kind="ou",
-                per_book=(
-                    (
-                        "FanDuel",
-                        BookQuote(
-                            over_odds=-110,
-                            under_odds=-110,
-                        ),
-                    ),
-                ),
-            ),
-        ),
-        (
-            "theScore Bet",
-            ResolvedSharpQuote(
-                over_odds=-105,
-                under_odds=-115,
-                adjustment_method="tsb_exact",
-                ev_line_kind="ou",
-                per_book=(
-                    (
-                        "theScore Bet",
-                        BookQuote(
-                            over_odds=-105,
-                            under_odds=-115,
-                        ),
-                    ),
-                ),
-            ),
-        ),
-    ]
-    weighted = _consensus_sharp_quote(quotes=quotes)
+    consensus = _consensus_sharp_quote(
+        quotes=[
+            ("DraftKings", ResolvedSharpQuote(fair_over=0.6, adjustment_method="exact")),
+            ("FanDuel", ResolvedSharpQuote(fair_over=0.5, adjustment_method="fd_exact")),
+            ("theScore Bet", ResolvedSharpQuote(fair_over=0.4, adjustment_method="tsb_exact")),
+        ]
+    )
 
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_TSB", 1.0)
-    baseline = _consensus_sharp_quote(quotes=quotes)
-
-    assert weighted.over_odds != baseline.over_odds
+    assert consensus.fair_over == pytest.approx((0.6 + 0.5 + 3 * 0.4) / 5, abs=1e-12)
 
 
 def test_multi_book_consensus_when_both_exact_at_betr_line():
@@ -330,8 +228,7 @@ def test_dfs_side_name_in_output():
 
 def test_book_odds_from_resolved_preserves_output_keys():
     resolved = ResolvedSharpQuote(
-        over_odds=-130,
-        under_odds=110,
+        fair_over=0.54,
         adjustment_method="exact",
         ev_line_kind="ou",
         per_book=(
@@ -494,72 +391,3 @@ def test_gap_between_ou_lines_is_priced_before_a_rung_at_the_line(fanduel_props)
     assert row["line_source"] == "dk_interpolated"
     assert row["sharp_books"] == ["DraftKings"]
     assert row["not_true_devig"] is False
-
-
-def _exact_ou_book_quote(
-    book: str,
-    over: int,
-    under: int,
-    *,
-    method: str,
-    line: float = 3.5,
-) -> ResolvedSharpQuote:
-    return ResolvedSharpQuote(
-        over_odds=over,
-        under_odds=under,
-        adjustment_method=method,
-        ev_line_kind="ou",
-        per_book=(
-            (
-                book,
-                BookQuote(
-                    over_odds=over,
-                    under_odds=under,
-                ),
-            ),
-        ),
-    )
-
-
-def _mlb_bases_consensus(*, dk_over: int, dk_under: int) -> ResolvedSharpQuote:
-    return _consensus_sharp_quote(
-        quotes=[
-            (
-                "DraftKings",
-                _exact_ou_book_quote(
-                    "DraftKings", dk_over, dk_under, method="exact"
-                ),
-            ),
-            (
-                "theScore Bet",
-                _exact_ou_book_quote(
-                    "theScore Bet", -165, 130, method="tsb_exact"
-                ),
-            ),
-        ],
-    )
-
-
-def test_consensus_preserves_distinct_fair_over_for_different_dk_odds():
-    """Regression: Sullivan vs Carrigg DK prices must not collapse to one fair_over."""
-    sullivan = _mlb_bases_consensus(dk_over=-165, dk_under=125)
-    carrigg = _mlb_bases_consensus(dk_over=-170, dk_under=125)
-    assert sullivan.fair_over is not None
-    assert carrigg.fair_over is not None
-    assert abs(sullivan.fair_over - carrigg.fair_over) > 1e-6
-
-
-@pytest.mark.parametrize(
-    "row_name,dk_over,dk_under",
-    [
-        ("sullivan", -165, 125),
-        ("carrigg", -170, 125),
-    ],
-)
-def test_consensus_fair_over_not_equal_to_round_tripped_odds(
-    row_name: str, dk_over: int, dk_under: int
-) -> None:
-    """Carried float must differ from american_to_implied(whole-cent consensus odds)."""
-    consensus = _mlb_bases_consensus(dk_over=dk_over, dk_under=dk_under)
-    assert consensus.fair_over is not None
-    assert consensus.fair_over != american_to_implied(consensus.over_odds)

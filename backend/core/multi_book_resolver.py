@@ -9,11 +9,9 @@ from config.sharp_books import SHARP_BOOKS
 from core.line_adjustment import (
     OUTSIDE_PRICED_LINES_REASONS,
     ResolvedSharpQuote,
-    fair_probs_from_resolved,
     is_ev_eligible_quote,
     resolve_book_sharp_quote,
 )
-from core.resolution_math import _odds_from_fair_probs
 
 
 def load_sharp_book_weights() -> dict[str, float]:
@@ -57,25 +55,16 @@ def _consensus_sharp_quote(
     quotes: list[tuple[str, ResolvedSharpQuote]],
 ) -> ResolvedSharpQuote:
     weights = load_sharp_book_weights()
-    fair_pairs = [
-        (*fair_probs_from_resolved(quote), weights.get(book, 1.0)) for book, quote in quotes
-    ]
-    total_weight = sum(weight for _, _, weight in fair_pairs)
+    weighted = [(quote.fair_over, weights.get(book, 1.0)) for book, quote in quotes]
+    total_weight = sum(weight for _, weight in weighted)
     if total_weight <= 0:
-        total_weight = float(len(fair_pairs))
-        fair_pairs = [(over, under, 1.0) for over, under, _ in fair_pairs]
-    fair_over = sum(over * weight for over, _, weight in fair_pairs) / total_weight
-    fair_under = sum(under * weight for _, under, weight in fair_pairs) / total_weight
-    norm = fair_over + fair_under
-    if norm > 0:
-        fair_over /= norm
-        fair_under /= norm
-    over_odds, under_odds = _odds_from_fair_probs(fair_over, fair_under)
+        weighted = [(fair_over, 1.0) for fair_over, _ in weighted]
+        total_weight = float(len(weighted))
+    fair_over = sum(fair_over * weight for fair_over, weight in weighted) / total_weight
 
     milestones = [quote for _, quote in quotes if quote.ev_line_kind == "milestone"]
     return ResolvedSharpQuote(
-        over_odds=over_odds,
-        under_odds=under_odds,
+        fair_over=fair_over,
         adjustment_method="multi_book_consensus",
         ev_line_kind="milestone" if milestones else "ou",
         per_book=tuple(
@@ -84,11 +73,7 @@ def _consensus_sharp_quote(
         sharp_books=tuple(book for book, _ in quotes),
         milestone_devig_method=milestones[0].milestone_devig_method if milestones else None,
         sharp_by_book=tuple((book, quote.adjustment_method) for book, quote in quotes),
-        fair_over_by_book=tuple(
-            (book, over) for (book, _), (over, _, _) in zip(quotes, fair_pairs, strict=True)
-        ),
-        fair_over=fair_over,
-        fair_under=fair_under,
+        fair_over_by_book=tuple((book, quote.fair_over) for book, quote in quotes),
     )
 
 

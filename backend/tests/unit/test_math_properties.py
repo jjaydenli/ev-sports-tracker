@@ -10,7 +10,7 @@ from hypothesis import strategies as st
 
 from config.settings import MILESTONE_CUT_MIN_SHARED_LINES, MILESTONE_CUT_SLOPE_LIVE
 from core.flat_line import adjusted_breakeven_probability
-from core.line_adjustment import BookQuote, ResolvedSharpQuote
+from core.line_adjustment import ResolvedSharpQuote
 from core.multi_book_resolver import _consensus_sharp_quote
 from core.resolution_math import (
     MilestoneCut,
@@ -219,44 +219,12 @@ def _consensus_two_book_quote(
     book2_over: int,
     book2_under: int,
 ) -> ResolvedSharpQuote:
+    fair_over1, _ = multiplicative_devig(book1_over, book1_under)
+    fair_over2, _ = multiplicative_devig(book2_over, book2_under)
     return _consensus_sharp_quote(
         quotes=[
-            (
-                "DraftKings",
-                ResolvedSharpQuote(
-                    over_odds=book1_over,
-                    under_odds=book1_under,
-                    adjustment_method="exact",
-                    ev_line_kind="ou",
-                    per_book=(
-                        (
-                            "DraftKings",
-                            BookQuote(
-                                over_odds=book1_over,
-                                under_odds=book1_under,
-                            ),
-                        ),
-                    ),
-                ),
-            ),
-            (
-                "theScore Bet",
-                ResolvedSharpQuote(
-                    over_odds=book2_over,
-                    under_odds=book2_under,
-                    adjustment_method="tsb_exact",
-                    ev_line_kind="ou",
-                    per_book=(
-                        (
-                            "theScore Bet",
-                            BookQuote(
-                                over_odds=book2_over,
-                                under_odds=book2_under,
-                            ),
-                        ),
-                    ),
-                ),
-            ),
+            ("DraftKings", ResolvedSharpQuote(fair_over=fair_over1, adjustment_method="exact")),
+            ("theScore Bet", ResolvedSharpQuote(fair_over=fair_over2, adjustment_method="tsb_exact")),
         ],
     )
 
@@ -277,6 +245,4 @@ def test_consensus_fair_over_injective_across_dk_books(
     tsb_over, tsb_under = -115, -115
     c1 = _consensus_two_book_quote(dk1_over, dk1_under, tsb_over, tsb_under)
     c2 = _consensus_two_book_quote(dk2_over, dk2_under, tsb_over, tsb_under)
-    assert c1.fair_over is not None
-    assert c2.fair_over is not None
     assert abs(c1.fair_over - c2.fair_over) > 1e-9

@@ -27,7 +27,6 @@ from core.ladder_index import (
 from core.line_adjustment import (
     OUTSIDE_PRICED_LINES_REASONS,
     ResolvedSharpQuote,
-    fair_probs_from_resolved,
     is_ev_eligible_quote,
     resolve_book_sharp_quote,
 )
@@ -66,13 +65,7 @@ def _book_field(book: str, field: str, resolved: ResolvedSharpQuote):
     bq = resolved.book_quote(book)
     if bq is None:
         return False if field == "milestone_one_sided" else None
-    if field == "milestone_one_sided":
-        return bq.milestone_one_sided
-    if field == "over_odds":
-        return bq.over_odds
-    if field == "under_odds":
-        return bq.under_odds
-    raise ValueError(f"unknown book field: {field}")
+    return getattr(bq, field)
 
 
 def _book_odds_from_resolved(
@@ -527,7 +520,8 @@ def find_ev_opportunities(
         match = _match_sharp_quote(dfs_prop, dk_index, fd_index, tsb_index)
         resolved = match.resolved
         if resolved is not None and is_ev_eligible_quote(resolved):
-            fair_over, fair_under = fair_probs_from_resolved(resolved)
+            fair_over = resolved.fair_over
+            fair_under = 1.0 - fair_over
             picked = _pick_side(
                 fair_over if dfs_prop.get("over_odds") is not None else None,
                 fair_under if dfs_prop.get("under_odds") is not None else None,

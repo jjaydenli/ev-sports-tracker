@@ -129,7 +129,6 @@ def _milestone_row(prop: dict, over_odds: int, source_book: str) -> dict[str, An
     return {
         "over_odds": over_odds,
         "milestone_threshold": prop.get("milestone_threshold"),
-        "is_main_line": bool(prop.get("is_main_line", True)),
         "sportsbook": source_book,
         "fair_over": prop.get("fair_over"),
         "milestone_devig_method": prop.get("milestone_devig_method"),

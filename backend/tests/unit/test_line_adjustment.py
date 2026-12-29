@@ -56,7 +56,9 @@ def test_resolve_exact_line_on_alternate():
     assert reason is None
     assert quote is not None
     assert quote.adjustment_method == "dk_alt"
-    assert quote.over_odds == -105
+    assert quote.book_quote("DraftKings").over_odds == -105
+    over_implied, under_implied = 105 / 205, 125 / 225
+    assert quote.fair_over == pytest.approx(over_implied / (over_implied + under_implied))
     assert quote.ev_line_kind == "ou"
 
 
@@ -331,8 +333,7 @@ def test_identical_odds_duplicate_keeps_matching():
 
 def test_per_book_populated_on_multi_book_assembly():
     dk_quote = ResolvedSharpQuote(
-        over_odds=-130,
-        under_odds=110,
+        fair_over=0.54,
         adjustment_method="exact",
         ev_line_kind="ou",
         per_book=(
@@ -347,8 +348,7 @@ def test_per_book_populated_on_multi_book_assembly():
         sharp_books=("DraftKings",),
     )
     fd_quote = ResolvedSharpQuote(
-        over_odds=-120,
-        under_odds=-110,
+        fair_over=0.51,
         adjustment_method="fd_exact",
         ev_line_kind="ou",
         per_book=(

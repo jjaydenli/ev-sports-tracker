@@ -37,7 +37,6 @@ def load_sharp_book_weights() -> dict[str, float]:
 
 def _assemble_multi_book_quote(
     *,
-    betr_line: float,
     book_quotes: dict[str, ResolvedSharpQuote | None],
 ) -> ResolvedSharpQuote | None:
     quotes = [
@@ -50,12 +49,11 @@ def _assemble_multi_book_quote(
     if len(quotes) == 1:
         [(book, quote)] = quotes
         return replace(quote, sharp_by_book=((book, quote.adjustment_method),))
-    return _consensus_sharp_quote(betr_line=betr_line, quotes=quotes)
+    return _consensus_sharp_quote(quotes=quotes)
 
 
 def _consensus_sharp_quote(
     *,
-    betr_line: float,
     quotes: list[tuple[str, ResolvedSharpQuote]],
 ) -> ResolvedSharpQuote:
     weights = load_sharp_book_weights()
@@ -78,11 +76,7 @@ def _consensus_sharp_quote(
     return ResolvedSharpQuote(
         over_odds=over_odds,
         under_odds=under_odds,
-        dk_line=betr_line,
-        betr_line=betr_line,
         adjustment_method="multi_book_consensus",
-        corroborated=True,
-        dk_main_line=quotes[0][1].dk_main_line,
         ev_line_kind="milestone" if milestones else "ou",
         per_book=tuple(
             (book, bq) for book, quote in quotes if (bq := quote.book_quote(book)) is not None
@@ -92,9 +86,6 @@ def _consensus_sharp_quote(
         sharp_by_book=tuple((book, quote.adjustment_method) for book, quote in quotes),
         fair_over_by_book=tuple(
             (book, over) for (book, _), (over, _, _) in zip(quotes, fair_pairs, strict=True)
-        ),
-        sharp_event_start=next(
-            (quote.sharp_event_start for _, quote in quotes if quote.sharp_event_start), None
         ),
         fair_over=fair_over,
         fair_under=fair_under,
@@ -143,9 +134,7 @@ def resolve_multi_book_sharp_quote(
             normalize_player_name=normalize_player_name,
         )
 
-    target_line = float(betr_prop["line"])
     assembled = _assemble_multi_book_quote(
-        betr_line=target_line,
         book_quotes={
             "DraftKings": dk_quote,
             "FanDuel": fd_quote,

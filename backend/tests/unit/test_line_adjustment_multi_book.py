@@ -82,11 +82,7 @@ def test_consensus_weights_skew_toward_heavier_book(monkeypatch):
     dk_quote = ResolvedSharpQuote(
         over_odds=-200,
         under_odds=170,
-        dk_line=22.5,
-        betr_line=22.5,
         adjustment_method="exact",
-        corroborated=True,
-        dk_main_line=22.5,
         ev_line_kind="ou",
         per_book=(
             (
@@ -94,8 +90,6 @@ def test_consensus_weights_skew_toward_heavier_book(monkeypatch):
                 BookQuote(
                     over_odds=-200,
                     under_odds=170,
-                    line_kind="ou",
-                    line_source="exact",
                 ),
             ),
         ),
@@ -103,11 +97,7 @@ def test_consensus_weights_skew_toward_heavier_book(monkeypatch):
     fd_quote = ResolvedSharpQuote(
         over_odds=-110,
         under_odds=-110,
-        dk_line=22.5,
-        betr_line=22.5,
         adjustment_method="fd_exact",
-        corroborated=True,
-        dk_main_line=22.5,
         ev_line_kind="ou",
         per_book=(
             (
@@ -115,22 +105,18 @@ def test_consensus_weights_skew_toward_heavier_book(monkeypatch):
                 BookQuote(
                     over_odds=-110,
                     under_odds=-110,
-                    line_kind="ou",
-                    line_source="fd_exact",
                 ),
             ),
         ),
     )
 
     weighted = _consensus_sharp_quote(
-        betr_line=22.5,
         quotes=[("DraftKings", dk_quote), ("FanDuel", fd_quote)],
     )
 
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_DK", 1.0)
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_FD", 1.0)
     baseline = _consensus_sharp_quote(
-        betr_line=22.5,
         quotes=[("DraftKings", dk_quote), ("FanDuel", fd_quote)],
     )
 
@@ -190,11 +176,7 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
             ResolvedSharpQuote(
                 over_odds=-200,
                 under_odds=170,
-                dk_line=22.5,
-                betr_line=22.5,
                 adjustment_method="exact",
-                corroborated=True,
-                dk_main_line=22.5,
                 ev_line_kind="ou",
                 per_book=(
                     (
@@ -202,8 +184,6 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
                         BookQuote(
                             over_odds=-200,
                             under_odds=170,
-                            line_kind="ou",
-                            line_source="exact",
                         ),
                     ),
                 ),
@@ -214,11 +194,7 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
             ResolvedSharpQuote(
                 over_odds=-110,
                 under_odds=-110,
-                dk_line=22.5,
-                betr_line=22.5,
                 adjustment_method="fd_exact",
-                corroborated=True,
-                dk_main_line=22.5,
                 ev_line_kind="ou",
                 per_book=(
                     (
@@ -226,8 +202,6 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
                         BookQuote(
                             over_odds=-110,
                             under_odds=-110,
-                            line_kind="ou",
-                            line_source="fd_exact",
                         ),
                     ),
                 ),
@@ -238,11 +212,7 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
             ResolvedSharpQuote(
                 over_odds=-105,
                 under_odds=-115,
-                dk_line=22.5,
-                betr_line=22.5,
                 adjustment_method="tsb_exact",
-                corroborated=True,
-                dk_main_line=22.5,
                 ev_line_kind="ou",
                 per_book=(
                     (
@@ -250,18 +220,16 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
                         BookQuote(
                             over_odds=-105,
                             under_odds=-115,
-                            line_kind="ou",
-                            line_source="tsb_exact",
                         ),
                     ),
                 ),
             ),
         ),
     ]
-    weighted = _consensus_sharp_quote(betr_line=22.5, quotes=quotes)
+    weighted = _consensus_sharp_quote(quotes=quotes)
 
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_TSB", 1.0)
-    baseline = _consensus_sharp_quote(betr_line=22.5, quotes=quotes)
+    baseline = _consensus_sharp_quote(quotes=quotes)
 
     assert weighted.over_odds != baseline.over_odds
 
@@ -364,11 +332,7 @@ def test_book_odds_from_resolved_preserves_output_keys():
     resolved = ResolvedSharpQuote(
         over_odds=-130,
         under_odds=110,
-        dk_line=22.5,
-        betr_line=22.5,
         adjustment_method="exact",
-        corroborated=True,
-        dk_main_line=22.5,
         ev_line_kind="ou",
         per_book=(
             (
@@ -376,8 +340,6 @@ def test_book_odds_from_resolved_preserves_output_keys():
                 BookQuote(
                     over_odds=-130,
                     under_odds=110,
-                    line_kind="ou",
-                    line_source="exact",
                 ),
             ),
             (
@@ -385,8 +347,6 @@ def test_book_odds_from_resolved_preserves_output_keys():
                 BookQuote(
                     over_odds=-120,
                     under_odds=-110,
-                    line_kind="ou",
-                    line_source="fd_exact",
                 ),
             ),
         ),
@@ -398,7 +358,6 @@ def test_book_odds_from_resolved_preserves_output_keys():
     assert dk_over == -130
     assert fd_over == -120
     assert tsb_over is None
-    assert resolved.book_quote("DraftKings").line_kind == "ou"
 
 
 def _wembanyama_fd_points() -> dict:
@@ -548,11 +507,7 @@ def _exact_ou_book_quote(
     return ResolvedSharpQuote(
         over_odds=over,
         under_odds=under,
-        dk_line=line,
-        betr_line=line,
         adjustment_method=method,
-        corroborated=True,
-        dk_main_line=line,
         ev_line_kind="ou",
         per_book=(
             (
@@ -560,8 +515,6 @@ def _exact_ou_book_quote(
                 BookQuote(
                     over_odds=over,
                     under_odds=under,
-                    line_kind="ou",
-                    line_source=method,
                 ),
             ),
         ),
@@ -570,7 +523,6 @@ def _exact_ou_book_quote(
 
 def _mlb_bases_consensus(*, dk_over: int, dk_under: int) -> ResolvedSharpQuote:
     return _consensus_sharp_quote(
-        betr_line=3.5,
         quotes=[
             (
                 "DraftKings",

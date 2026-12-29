@@ -56,7 +56,6 @@ def test_resolve_exact_line_on_alternate():
     assert reason is None
     assert quote is not None
     assert quote.adjustment_method == "dk_alt"
-    assert quote.corroborated is True
     assert quote.over_odds == -105
     assert quote.ev_line_kind == "ou"
 
@@ -255,54 +254,6 @@ def test_find_ev_opportunities_prices_a_near_even_milestone_rung():
     assert results[0]["side_hit_pct"] == pytest.approx(100 * fair_over, abs=0.005)
 
 
-def test_ladder_row_carries_event_start():
-    ladder = build_player_market_ladder(
-        [
-            {
-                "player": "Test Player",
-                "market": "points",
-                "line": 20.5,
-                "over_odds": -110,
-                "under_odds": -110,
-                "event_start": "2026-06-19T23:05:00.000Z",
-            },
-        ],
-        normalize_player_name=normalize_player_name,
-    )
-    row = ladder["test player|points|2026-06-19T23"][20.5]
-    assert row["event_start"] == "2026-06-19T23:05:00.000Z"
-
-
-def test_resolved_quote_exposes_sharp_event_start():
-    ladder = build_player_market_ladder(
-        [
-            {
-                "player": "Test Player",
-                "market": "points",
-                "line": 20.5,
-                "over_odds": -110,
-                "under_odds": -110,
-                "event_start": "2026-06-19T23:05:00.000Z",
-            },
-        ],
-        normalize_player_name=normalize_player_name,
-    )
-    betr = {
-        "player": "Test Player",
-        "market": "points",
-        "line": 20.5,
-        "over_odds": -120,
-        "under_odds": -120,
-        "event_start": "2026-06-19T23:05:00.000Z",
-    }
-    quote, reason = resolve_book_sharp_quote(
-        "DraftKings", betr, ladder, None, normalize_player_name=normalize_player_name
-    )
-    assert reason is None
-    assert quote is not None
-    assert quote.sharp_event_start == "2026-06-19T23:05:00.000Z"
-
-
 def _ou_row(player, line, over, under, *, event_start="2026-06-19T23:05:00.000Z"):
     return {
         "player": player,
@@ -382,11 +333,7 @@ def test_per_book_populated_on_multi_book_assembly():
     dk_quote = ResolvedSharpQuote(
         over_odds=-130,
         under_odds=110,
-        dk_line=22.5,
-        betr_line=22.5,
         adjustment_method="exact",
-        corroborated=True,
-        dk_main_line=22.5,
         ev_line_kind="ou",
         per_book=(
             (
@@ -394,8 +341,6 @@ def test_per_book_populated_on_multi_book_assembly():
                 BookQuote(
                     over_odds=-130,
                     under_odds=110,
-                    line_kind="ou",
-                    line_source="exact",
                 ),
             ),
         ),
@@ -404,11 +349,7 @@ def test_per_book_populated_on_multi_book_assembly():
     fd_quote = ResolvedSharpQuote(
         over_odds=-120,
         under_odds=-110,
-        dk_line=22.5,
-        betr_line=22.5,
         adjustment_method="fd_exact",
-        corroborated=True,
-        dk_main_line=22.5,
         ev_line_kind="ou",
         per_book=(
             (
@@ -416,20 +357,17 @@ def test_per_book_populated_on_multi_book_assembly():
                 BookQuote(
                     over_odds=-120,
                     under_odds=-110,
-                    line_kind="ou",
-                    line_source="fd_exact",
                 ),
             ),
         ),
         sharp_books=("FanDuel",),
     )
     assembled = _assemble_multi_book_quote(
-        betr_line=22.5,
         book_quotes={"DraftKings": dk_quote, "FanDuel": fd_quote, "theScore Bet": None},
     )
     assert assembled is not None
     dk_bq = assembled.book_quote("DraftKings")
     fd_bq = assembled.book_quote("FanDuel")
-    assert dk_bq is not None and dk_bq.over_odds == -130 and dk_bq.line_kind == "ou"
-    assert fd_bq is not None and fd_bq.over_odds == -120 and fd_bq.line_source == "fd_exact"
+    assert dk_bq is not None and dk_bq.over_odds == -130
+    assert fd_bq is not None and fd_bq.over_odds == -120
     assert assembled.book_quote("theScore Bet") is None

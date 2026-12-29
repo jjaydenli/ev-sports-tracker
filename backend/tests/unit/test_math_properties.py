@@ -219,20 +219,14 @@ def _consensus_two_book_quote(
     book2_over: int,
     book2_under: int,
 ) -> ResolvedSharpQuote:
-    line = 22.5
     return _consensus_sharp_quote(
-        betr_line=line,
         quotes=[
             (
                 "DraftKings",
                 ResolvedSharpQuote(
                     over_odds=book1_over,
                     under_odds=book1_under,
-                    dk_line=line,
-                    betr_line=line,
                     adjustment_method="exact",
-                    corroborated=True,
-                    dk_main_line=line,
                     ev_line_kind="ou",
                     per_book=(
                         (
@@ -240,8 +234,6 @@ def _consensus_two_book_quote(
                             BookQuote(
                                 over_odds=book1_over,
                                 under_odds=book1_under,
-                                line_kind="ou",
-                                line_source="exact",
                             ),
                         ),
                     ),
@@ -252,11 +244,7 @@ def _consensus_two_book_quote(
                 ResolvedSharpQuote(
                     over_odds=book2_over,
                     under_odds=book2_under,
-                    dk_line=line,
-                    betr_line=line,
                     adjustment_method="tsb_exact",
-                    corroborated=True,
-                    dk_main_line=line,
                     ev_line_kind="ou",
                     per_book=(
                         (
@@ -264,8 +252,6 @@ def _consensus_two_book_quote(
                             BookQuote(
                                 over_odds=book2_over,
                                 under_odds=book2_under,
-                                line_kind="ou",
-                                line_source="tsb_exact",
                             ),
                         ),
                     ),

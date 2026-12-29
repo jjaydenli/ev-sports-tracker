@@ -65,13 +65,9 @@ BETR = DFSSide(name="Betr", breakeven_odds=BETR_STANDARD_BREAKEVEN_ODDS)
 def _book_field(book: str, field: str, resolved: ResolvedSharpQuote):
     bq = resolved.book_quote(book)
     if bq is None:
-        return "ou" if field == "line_kind" else (False if field == "milestone_one_sided" else None)
-    if field == "line_kind":
-        return bq.line_kind
+        return False if field == "milestone_one_sided" else None
     if field == "milestone_one_sided":
         return bq.milestone_one_sided
-    if field == "line_source":
-        return bq.line_source
     if field == "over_odds":
         return bq.over_odds
     if field == "under_odds":
@@ -457,14 +453,7 @@ def _append_side_opportunity(
             "tsb_over_odds": tsb_over,
             "tsb_under_odds": tsb_under,
             "sharp_books": sharp_books,
-            "betr_line": resolved.betr_line,
-            "dk_matched_line": resolved.dk_line,
-            "dk_main_line": resolved.dk_main_line,
             "line_source": resolved.adjustment_method,
-            "corroborated": resolved.corroborated,
-            "dk_line_kind": _book_field("DraftKings", "line_kind", resolved),
-            "fd_line_kind": _book_field("FanDuel", "line_kind", resolved),
-            "tsb_line_kind": _book_field("theScore Bet", "line_kind", resolved),
             "dk_milestone_one_sided": _book_field(
                 "DraftKings", "milestone_one_sided", resolved
             ),
@@ -474,9 +463,6 @@ def _append_side_opportunity(
             "tsb_milestone_one_sided": _book_field(
                 "theScore Bet", "milestone_one_sided", resolved
             ),
-            "dk_line_source": _book_field("DraftKings", "line_source", resolved),
-            "fd_line_source": _book_field("FanDuel", "line_source", resolved),
-            "tsb_line_source": _book_field("theScore Bet", "line_source", resolved),
             "sharp_by_book": sharp_by_book,
             "hit_pct_by_book": {
                 book: implied_prob_to_pct(1.0 - over if side == "under" else over)

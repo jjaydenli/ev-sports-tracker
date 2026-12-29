@@ -490,7 +490,6 @@ def test_gap_between_rungs_prices_from_the_rungs_not_the_ou_line_on_one():
     assert row["side_hit_pct"] == pytest.approx(hand_worked_on_rungs, abs=0.005)
     assert row["line_source"] == "milestone_interpolated"
     assert row["sharp_books"] == ["DraftKings"]
-    assert row["dk_line_source"] == "milestone_interpolated"
     assert (row["dk_over_odds"], row["dk_under_odds"]) == (None, None)
     assert row["milestone_devig_method"] == "affine_measured"
     assert row["not_true_devig"] is True

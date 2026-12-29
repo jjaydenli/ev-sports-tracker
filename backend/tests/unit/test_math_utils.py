@@ -144,6 +144,7 @@ _WIGGINS_LIVE_POINTS = {
         pytest.param(_WIGGINS_LIVE_POINTS, 8.5, 0.15, 0.795527, id="end-gap-half-curvature"),
         pytest.param(_WIGGINS_LIVE_POINTS, 10.5, 0.15, 0.602239, id="opposite-bends-chord"),
         pytest.param(_WIGGINS_LIVE_POINTS, 13.5, 0.15, 0.319101, id="same-bends-smaller"),
+        pytest.param(_WIGGINS_LIVE_POINTS, 16.5, 0.5, 0.150902, id="second-to-last-gap"),
     ],
 )
 def test_interpolate_fair_over_matches_hand_worked_lagrange_parabolas(

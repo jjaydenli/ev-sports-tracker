@@ -292,15 +292,16 @@ def test_multi_book_consensus_when_both_exact_at_betr_line():
     assert quote.book_quote("FanDuel").over_odds == -120
 
 
-def test_fd_only_exact_unlocks_ev_when_dk_missing():
+@pytest.mark.parametrize(("main", "line_source"), [(True, "fd_exact"), (False, "fd_alt")])
+def test_fd_only_exact_unlocks_ev_when_dk_missing(main, line_source):
     betr = [_betr("Test Player", "points", 22.5)]
     dk = [_dk("Other Player", "points", 22.5, -110, -110)]
-    fd = [_fd("Test Player", "points", 22.5, -140, 120, main=False)]
+    fd = [_fd("Test Player", "points", 22.5, -140, 120, main=main)]
 
     results = find_ev_opportunities(betr, dk, fanduel_props=fd)
 
     assert results
-    assert results[0]["line_source"] == "fd_alt"
+    assert results[0]["line_source"] == line_source
     assert results[0]["fd_over_odds"] == -140
     assert results[0]["dk_over_odds"] is None
     assert results[0]["sharp_books"] == ["FanDuel"]
@@ -426,6 +427,7 @@ def test_fanduel_ladder_prices_a_hidden_line_from_its_neighbours():
     assert row["line_source"] == "fd_interpolated"
     assert row["sharp_books"] == ["FanDuel"]
     assert row["sharp_by_book"] == {"FanDuel": "fd_interpolated"}
+    assert list(row["ladder_rungs"]) == ["FanDuel"]
     assert row["hit_pct_by_book"] == {"FanDuel": pytest.approx(hand_worked_pct, abs=0.005)}
     assert (row["fd_over_odds"], row["fd_under_odds"]) == (None, None)
     assert row["not_true_devig"] is False

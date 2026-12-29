@@ -1,6 +1,7 @@
 """Shared fixtures and mock HTTP responses."""
 
 import json
+import signal
 import socket
 from pathlib import Path
 
@@ -25,6 +26,7 @@ def _refuse_connection(_socket: socket.socket, address: object) -> None:
 
 
 def pytest_configure() -> None:
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     socket.socket.connect = _refuse_connection
 
 

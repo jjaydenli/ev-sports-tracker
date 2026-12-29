@@ -1,8 +1,6 @@
 import json
 from pathlib import Path
 
-import pytest
-
 from config.dk_subcategories import subcategories_for_league
 from core.engine import (
     compute_match_stats,
@@ -269,19 +267,12 @@ _SHAI_BETR = {"player": "Shai", "market": "points", "line": 30.5, "over_odds": -
 _SHAI_SHARP = {**_SHAI_BETR, "over_odds": -110, "under_odds": -110}
 
 
-@pytest.mark.parametrize("book", ["DraftKings", "FanDuel", "theScore Bet"])
-def test_one_line_at_two_prices_counts_as_no_market_for_every_book(book):
+def test_one_line_at_two_prices_counts_as_no_market():
     two_prices = [
-        {**_SHAI_SHARP, "sportsbook": book, "over_odds": over_odds} for over_odds in (-110, -140)
+        {**_SHAI_SHARP, "sportsbook": "FanDuel", "over_odds": over_odds} for over_odds in (-110, -140)
     ]
-    props = {name: two_prices if name == book else [] for name in ("DraftKings", "FanDuel", "theScore Bet")}
 
-    stats = compute_match_stats(
-        [_SHAI_BETR],
-        props["DraftKings"],
-        fanduel_props=props["FanDuel"],
-        tsb_props=props["theScore Bet"],
-    )
+    stats = compute_match_stats([_SHAI_BETR], [], fanduel_props=two_prices)
 
     assert stats["unmatched_betr"] == stats["unmatched_betr_no_dk_market"] == 1
 

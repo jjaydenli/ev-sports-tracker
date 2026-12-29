@@ -9,12 +9,8 @@ from core.engine import (
     normalize_player_name,
 )
 from core.ladder_index import build_milestone_ladder, build_player_market_ladder
-from core.line_adjustment import (
-    BookQuote,
-    ResolvedSharpQuote,
-    resolve_book_sharp_quote,
-)
-from core.multi_book_resolver import _assemble_multi_book_quote
+from core.line_adjustment import resolve_book_sharp_quote
+from parsers.normalize import normalize_platform
 
 _REMOVED_ADMISSION_GATE_MIN_FAIR_OVER = 0.6154
 
@@ -293,24 +289,65 @@ def test_conflicting_collision_drops_pm_key_from_ladder(second_over, second_unde
     assert reason == "no_dk_market"
 
 
-@pytest.mark.parametrize("line_kind", ["ou", "milestone"])
-def test_same_named_players_in_two_games_of_one_hour_get_no_price(line_kind):
-    def rows(event_id: str, lines: list[float]) -> list[dict]:
-        return [
-            {
-                **_ou_row("Will Smith", line, -130, 110 if line_kind == "ou" else None),
-                "sportsbook": "DraftKings",
-                "line_kind": line_kind,
-                "event_id": event_id,
-            }
-            for line in lines
-        ]
+def _will_smith_rows(platform: str, line_kind: str, event_id: str, lines: list[float]) -> list[dict]:
+    player = {
+        "player": "Will Smith",
+        "market": "hits",
+        "line_kind": line_kind,
+        "event_id": event_id,
+        "event_start": "2026-06-19T23:05:00.000Z",
+    }
+    under_odds = 110 if line_kind == "ou" else None
+    prices = [{"line": line, "over_odds": -130, "under_odds": under_odds} for line in lines]
+    if platform == "draftkings":
+        return normalize_platform(platform, [{**player, **price} for price in prices])
+    return normalize_platform(platform, [{**player, "lines": prices}])
 
+
+@pytest.mark.parametrize(
+    ("platform", "props_argument", "line_kind"),
+    [
+        ("draftkings", "sportsbook_props", "ou"),
+        ("draftkings", "sportsbook_props", "milestone"),
+        ("fanduel", "fanduel_props", "ou"),
+    ],
+)
+def test_same_named_players_in_two_games_of_one_hour_get_no_price(
+    platform, props_argument, line_kind
+):
     betr = _ou_row("Will Smith", 1.5, -120, -120)
-    first_game, second_game = rows("1", [0.5, 1.5]), rows("2", [2.5])
+    first_game = _will_smith_rows(platform, line_kind, "1", [0.5, 1.5])
+    second_game = _will_smith_rows(platform, line_kind, "2", [2.5])
 
-    assert len(find_ev_opportunities([betr], first_game)) == 1
-    assert find_ev_opportunities([betr], first_game + second_game) == []
+    def priced(rows: list[dict]) -> list[dict]:
+        return find_ev_opportunities([betr], **{"sportsbook_props": [], props_argument: rows})
+
+    assert len(priced(first_game)) == 1
+    assert priced(first_game + second_game) == []
+
+
+def test_over_under_and_milestone_of_two_same_named_players_get_no_price():
+    betr = _ou_row("Will Smith", 1.5, -120, -120)
+    over_under = _will_smith_rows("draftkings", "ou", "1", [0.5])
+
+    def priced(milestone_event_id: str) -> list[dict]:
+        milestone = _will_smith_rows("draftkings", "milestone", milestone_event_id, [1.5])
+        return find_ev_opportunities([betr], over_under + milestone)
+
+    assert len(priced("1")) == 1
+    assert priced("2") == []
+
+
+def test_same_named_players_in_one_book_leave_another_books_price():
+    both_games = _will_smith_rows("draftkings", "milestone", "1", [1.5]) + _will_smith_rows(
+        "draftkings", "milestone", "2", [2.5]
+    )
+    [row] = find_ev_opportunities(
+        [_ou_row("Will Smith", 1.5, -120, -120)],
+        both_games,
+        fanduel_props=_will_smith_rows("fanduel", "milestone", "1", [1.5]),
+    )
+    assert row["sharp_books"] == ["FanDuel"]
 
 
 def test_identical_odds_duplicate_keeps_matching():
@@ -329,45 +366,3 @@ def test_identical_odds_duplicate_keeps_matching():
     assert reason is None
     assert quote is not None
     assert quote.adjustment_method == "exact"
-
-
-def test_per_book_populated_on_multi_book_assembly():
-    dk_quote = ResolvedSharpQuote(
-        fair_over=0.54,
-        adjustment_method="exact",
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "DraftKings",
-                BookQuote(
-                    over_odds=-130,
-                    under_odds=110,
-                ),
-            ),
-        ),
-        sharp_books=("DraftKings",),
-    )
-    fd_quote = ResolvedSharpQuote(
-        fair_over=0.51,
-        adjustment_method="fd_exact",
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "FanDuel",
-                BookQuote(
-                    over_odds=-120,
-                    under_odds=-110,
-                ),
-            ),
-        ),
-        sharp_books=("FanDuel",),
-    )
-    assembled = _assemble_multi_book_quote(
-        book_quotes={"DraftKings": dk_quote, "FanDuel": fd_quote, "theScore Bet": None},
-    )
-    assert assembled is not None
-    dk_bq = assembled.book_quote("DraftKings")
-    fd_bq = assembled.book_quote("FanDuel")
-    assert dk_bq is not None and dk_bq.over_odds == -130
-    assert fd_bq is not None and fd_bq.over_odds == -120
-    assert assembled.book_quote("theScore Bet") is None

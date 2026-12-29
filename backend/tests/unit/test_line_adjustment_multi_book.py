@@ -5,12 +5,11 @@ import pytest
 
 from core.engine import (
     DFSSide,
-    _book_odds_from_resolved,
     find_ev_opportunities,
     normalize_player_name,
 )
 from core.ladder_index import build_player_market_ladder
-from core.line_adjustment import BookQuote, ResolvedSharpQuote
+from core.line_adjustment import ResolvedSharpQuote
 from core.multi_book_resolver import (
     _consensus_sharp_quote,
     load_sharp_book_weights,
@@ -116,9 +115,9 @@ def test_three_book_consensus_when_all_exact():
     assert quote.sharp_books == ("DraftKings", "FanDuel", "theScore Bet")
 
 
-def test_consensus_weights_tsb_env_override(monkeypatch):
+def test_consensus_weighs_each_book_by_its_own_setting(monkeypatch):
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_DK", 1.0)
-    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_FD", 1.0)
+    monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_FD", 2.0)
     monkeypatch.setattr("config.settings.SHARP_BOOK_WEIGHTS_TSB", 3.0)
 
     consensus = _consensus_sharp_quote(
@@ -129,7 +128,7 @@ def test_consensus_weights_tsb_env_override(monkeypatch):
         ]
     )
 
-    assert consensus.fair_over == pytest.approx((0.6 + 0.5 + 3 * 0.4) / 5, abs=1e-12)
+    assert consensus.fair_over == pytest.approx((0.6 + 2 * 0.5 + 3 * 0.4) / 6, abs=1e-12)
 
 
 def test_multi_book_consensus_when_both_exact_at_betr_line():
@@ -224,37 +223,6 @@ def test_dfs_side_name_in_output():
     )
     assert results
     assert all(row["dfs_sportsbook"] == "PrizePicks" for row in results)
-
-
-def test_book_odds_from_resolved_preserves_output_keys():
-    resolved = ResolvedSharpQuote(
-        fair_over=0.54,
-        adjustment_method="exact",
-        ev_line_kind="ou",
-        per_book=(
-            (
-                "DraftKings",
-                BookQuote(
-                    over_odds=-130,
-                    under_odds=110,
-                ),
-            ),
-            (
-                "FanDuel",
-                BookQuote(
-                    over_odds=-120,
-                    under_odds=-110,
-                ),
-            ),
-        ),
-        sharp_books=("DraftKings", "FanDuel"),
-    )
-    dk_over, dk_under, fd_over, fd_under, tsb_over, tsb_under = (
-        _book_odds_from_resolved(resolved)
-    )
-    assert dk_over == -130
-    assert fd_over == -120
-    assert tsb_over is None
 
 
 def _wembanyama_fd_points() -> dict:

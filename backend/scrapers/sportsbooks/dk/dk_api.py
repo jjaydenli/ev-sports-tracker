@@ -587,7 +587,8 @@ def _market_tabs(
 ) -> list[tuple[str, str, Flattener]]:
     tabs: list[tuple[str, str, Flattener]] = []
     for market in markets:
-        tabs.append((market, stat_categories[market], flatten_markets_response))
+        if market in stat_categories:
+            tabs.append((market, stat_categories[market], flatten_markets_response))
         if market in milestone_categories:
             tabs.append(
                 (market, milestone_categories[market], flatten_milestone_markets_response)

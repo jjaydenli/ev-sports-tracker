@@ -116,7 +116,7 @@ class DraftKingsEngine(BaseScraper):
                 fetch_league_all_markets(
                     client,
                     self.league,
-                    list(live_ou) if live_event_ids else [],
+                    list(live_ou | live_milestone) if live_event_ids else [],
                     stat_categories=live_ou,
                     milestone_categories=live_milestone,
                     ledger=self.block_ledger,

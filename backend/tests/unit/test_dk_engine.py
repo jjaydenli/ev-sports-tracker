@@ -174,6 +174,24 @@ async def test_all_games_live_sends_no_pregame_tab_without_live_only(monkeypatch
 
 
 @pytest.mark.asyncio
+async def test_live_tab_without_an_over_under_twin_is_scraped(monkeypatch):
+    live = subcategories_for_league("wnba").live
+    assert "reb+ast" not in live.configured_ou
+    rungs = _fixture("dk_league_nba_live_points_milestone_16761.json")
+    requested = _patch_dk_transport(
+        monkeypatch,
+        "wnba",
+        _fixture("dk_league_nba_live_events.json"),
+        {live.configured_milestone["reb+ast"]: rungs},
+    )
+
+    props = await DraftKingsEngine(league="wnba", live_only=True).scrape()
+
+    assert _tab_ids(live) <= set(requested)
+    assert {(p["market"], p["line_kind"]) for p in props} == {("reb+ast", "milestone")}
+
+
+@pytest.mark.asyncio
 @pytest.mark.parametrize("phase", ["pregame", "live"])
 async def test_league_path_rows_equal_per_game_captures(monkeypatch, phase):
     slate, tabs, per_game, games = _PHASES[phase]

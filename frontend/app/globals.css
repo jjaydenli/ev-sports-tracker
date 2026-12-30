@@ -691,7 +691,7 @@ button {
 .filters .lsearch input[type="search"] {
   width: 100%;
   height: 38px;
-  padding: 0 12px 0 34px;
+  padding: 0 38px 0 34px;
   border-radius: var(--r-md);
   background: var(--surface);
 }
@@ -864,13 +864,19 @@ button {
   gap: 2px;
   padding: 10px 4px;
   text-align: center;
+  pointer-events: none;
 }
 
-.opt.ltile[aria-checked="true"] {
+.opt.ltile:is(:hover, [aria-checked="true"]) {
   background: none;
 }
 
+.opt.ltile:focus-visible {
+  outline: none;
+}
+
 .ltile .disc {
+  pointer-events: auto;
   display: grid;
   place-items: center;
   width: 72px;
@@ -893,16 +899,21 @@ button {
   object-fit: contain;
 }
 
+.ltile[aria-checked="false"]:enabled:hover .disc {
+  box-shadow: 0 0 0 1.5px var(--muted);
+}
+
+.ltile:focus-visible .disc {
+  outline: 2px solid var(--focus);
+  outline-offset: 6px;
+}
+
 .ltile[aria-checked="true"] .disc {
   box-shadow: 0 0 0 3px var(--row), 0 0 0 4.5px var(--accent);
 }
 
 .ltile:disabled {
   cursor: default;
-}
-
-.ltile:disabled:hover {
-  background: none;
 }
 
 .ltile:disabled .disc {
@@ -1194,12 +1205,18 @@ body:has([aria-modal="true"]) .sbox .skey {
 }
 
 /* The popup's hint sits at the field's right edge, like the main search box's. */
-.lsearch .skey {
+.lsearch :is(.skey, .sclear) {
   position: absolute;
   top: 50%;
   right: 9px;
   transform: translateY(-50%);
-  pointer-events: none;
+}
+
+.lsearch .skey { pointer-events: none; }
+.lsearch .sclear { right: 6px; }
+
+.lsearch input::-webkit-search-cancel-button {
+  display: none;
 }
 
 /* The one row Enter will pick. */

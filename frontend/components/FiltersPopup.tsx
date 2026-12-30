@@ -360,6 +360,19 @@ export function FiltersPopup({
                         /
                       </kbd>
                     )}
+                    {query && (
+                      <button
+                        type="button"
+                        className="sclear"
+                        aria-label="Clear search"
+                        onClick={() => {
+                          setQuery("");
+                          searchRef.current?.focus();
+                        }}
+                      >
+                        ×
+                      </button>
+                    )}
                   </div>
                 )}
                 {/* Always laid out, disabled on All, so a first pick moves nothing. */}

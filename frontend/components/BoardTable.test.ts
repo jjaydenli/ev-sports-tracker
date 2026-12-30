@@ -20,7 +20,7 @@ function textOf(html: string): string {
 }
 
 function mutedCells(row: BoardRow): string[] {
-  return [...render(row).matchAll(/<td[^>]*>(<span class="slash unused"[\s\S]*?)<\/td>/g)].map(
+  return [...render(row).matchAll(/<div class="book">(<span class="slash unused"[\s\S]*?)<\/div>/g)].map(
     ([, cell]) => textOf(cell),
   );
 }
@@ -73,7 +73,7 @@ describe("the picked side's price", () => {
     const over = { ...coinFlip, [F.side]: "over", [F.dkOver]: -125, [F.dkUnder]: -105 };
     const row = { ...over, [F.hitPctByBook]: { DraftKings: 53 } };
     expect(boldPrices(row)).toEqual(["-125"]);
-    expect(mutedCells(row)).toEqual(["-110 / -120"]);
+    expect(mutedCells(row)).toEqual(["FanDuel -110 / -120"]);
   });
 });
 
@@ -87,9 +87,25 @@ describe("a sportsbook's line that differs from Betr's", () => {
 describe("the sportsbooks' logos", () => {
   it("are files the page ships", () => {
     const pricedByEveryBook = { ...coinFlip, [F.dkOver]: -110, [F.tsbOver]: -110 };
-    const logos = [...render(pricedByEveryBook).matchAll(/<img src="([^"]+)"/g)].map(([, src]) => src);
-    expect(logos).toHaveLength(PRICED_BOOKS.length);
+    const html = render(pricedByEveryBook) + renderDetail(pricedByEveryBook);
+    const logos = [...html.matchAll(/<img src="([^"]+)"/g)].map(([, src]) => src);
+    expect(logos).toContain("/books/betr.webp");
     expect(logos.filter((src) => !existsSync(`public${src}`))).toEqual([]);
+  });
+
+  it("name every odds cell at every width, since one table cell spans the sportsbook columns", () => {
+    const row = { ...coinFlip, [F.fdOver]: -101, [F.fdUnder]: -120, [F.dkOver]: -102, [F.dkUnder]: -118 };
+    const priced = { ...row, [F.player]: "Someone Else", [F.tsbOver]: -103 };
+    const html = renderToStaticMarkup(createElement(BoardTable, { rows: [row, priced], teamNames: {} }));
+    const cells = [...html.matchAll(/<div class="book">([\s\S]*?)<\/div>/g)].map(([, cell]) => textOf(cell));
+    expect(cells).toEqual([
+      "DraftKings -102 / -118",
+      "FanDuel -101 / -120",
+      "theScore Bet –",
+      "DraftKings -102 / -118",
+      "FanDuel -101 / -120",
+      "theScore Bet -103 / –",
+    ]);
   });
 });
 
@@ -163,10 +179,10 @@ describe("the expanded row's sportsbook columns", () => {
       ([, cell]) => textOf(cell),
     );
     expect(text).toEqual([
-      "Betr 29.5",
-      "30.5 -105 / -125 55.7% 27.5 -150 / –",
-      "–",
-      "34.5 +160 / – nothing below 29.5",
+      "↑ Betr 29.5 ↓",
+      "DraftKings 30.5 -105 / -125 55.7% 27.5 -150 / –",
+      "FanDuel –",
+      "theScore Bet 34.5 +160 / – nothing below 29.5",
     ]);
   });
 

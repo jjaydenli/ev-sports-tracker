@@ -7,8 +7,10 @@
   --t-quick: 160ms;   /* colour and border changes */
   --t-open: 240ms;
   --t-close: 120ms;
+  --t-unfold: 0s;
   --ease-open: cubic-bezier(0.19, 1, 0.22, 1);  /* expo-out: most of the way at once, then settles */
   --ease-close: cubic-bezier(0.2, 0, 1, 0.9);   /* accelerates away */
+  --ease-unfold: cubic-bezier(0.32, 0.72, 0, 1);
   --rise: 6px;
   --bg: #262626;
   --fg: #f0f0f0;
@@ -25,6 +27,7 @@
   --edge-fg: #7ee0a3;
   --page: #1a1a1a;
   --row: #262626;
+  --band: #212121;
   --accent: #bb976e;
   --accent-soft: #3e301f;
   --accent-fg: #dbb68d;
@@ -105,6 +108,16 @@ h1 {
   width: 40px;
   height: 40px;
   margin-left: -4px;
+}
+
+@media (max-width: 720px) {
+  :root {
+    --t-unfold: 150ms;
+  }
+
+  main {
+    padding-inline: 16px;
+  }
 }
 
 /* Phone: smaller so the name and the GitHub button share one line. */
@@ -1282,8 +1295,9 @@ body:has([aria-modal="true"]) .sbox .skey {
   }
 }
 
-/* The table scrolls inside its own box both ways, so the header row and player column stick. */
 .grid {
+  --player: 380px;
+  --hit: 120px;
   overflow: auto;
   max-height: calc(100vh - 150px);
   border: 1px solid var(--border);
@@ -1331,15 +1345,13 @@ table.board {
   position: sticky;
   left: 0;
   z-index: 1;
-  width: 1%;
   border-right: 1px solid var(--border);
 }
 
-/* Desktop: room for a player headshot. A phone keeps the column at its content. */
 @media (min-width: 721px) {
   .board .sticky-col {
-    width: 380px;
-    min-width: 380px;
+    width: var(--player);
+    min-width: var(--player);
   }
 }
 
@@ -1384,8 +1396,8 @@ table.board {
 }
 
 .board th.metric {
-  width: 120px;
-  min-width: 120px;
+  width: var(--hit);
+  min-width: var(--hit);
   text-align: center;
 }
 
@@ -1393,8 +1405,23 @@ table.board {
   justify-content: center;
 }
 
+.board td.odds { padding: 0; }
+
+.odds-row {
+  display: grid;
+  grid-template-columns: repeat(var(--books), 1fr);
+  align-items: center;
+}
+
+.odds-row .book {
+  position: relative;
+  padding: 11px 12px;
+}
+
+.board th.book { width: calc((100% - var(--player) - var(--hit)) / var(--books)); }
+
 .board th.book,
-.board td.book {
+.odds-row .book {
   min-width: 156px;
   text-align: center;
 }
@@ -1409,25 +1436,27 @@ table.board {
   outline: none;
 }
 
-/* Hover: one accent outline round the whole row, drawn inside the cells so it never sits
-   on the dividers between them. */
-.board tbody tr.prop:is(:hover, :focus-visible) td {
-  box-shadow: inset 0 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
-}
+@media (min-width: 721px) {
+  /* Hover: one accent outline round the whole row, drawn inside the cells so it never sits
+     on the dividers between them. */
+  .board tbody tr.prop:is(:hover, :focus-visible) td {
+    box-shadow: inset 0 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
+  }
 
-.board tbody tr.prop:is(:hover, :focus-visible) td:first-child {
-  box-shadow: inset 2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
-}
+  .board tbody tr.prop:is(:hover, :focus-visible) td:first-child {
+    box-shadow: inset 2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
+  }
 
-.board tbody tr.prop:is(:hover, :focus-visible) td:last-child {
-  box-shadow: inset -2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
+  .board tbody tr.prop:is(:hover, :focus-visible) td:last-child {
+    box-shadow: inset -2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
+  }
 }
 
 /* Player and pick: name | matchup LIVE, then PICK LINE   MARKET. */
 .idrow,
 .pickrow {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 8px;
 }
 
@@ -1436,6 +1465,7 @@ table.board {
 }
 
 .bar {
+  align-self: center;
   width: 1px;
   height: 14px;
   background: var(--border);
@@ -1552,14 +1582,14 @@ table.board {
   margin: 0 2px;
 }
 
-.board td.book .slash {
+.odds-row .slash {
   position: relative;
   display: inline-grid;
   grid-template-columns: 1fr auto 1fr;
 }
 
-.board td.book .slash > :has(+ .sep) { text-align: right; }
-.board td.book .sep + * { text-align: left; }
+.odds-row .slash > :has(+ .sep) { text-align: right; }
+.odds-row .sep + * { text-align: left; }
 
 .gapline {
   position: absolute;
@@ -1570,7 +1600,7 @@ table.board {
 
 .slash:not(.unused) .gapline { color: var(--fg); }
 
-.board td.book .slash:has(.gapline) { top: 6px; }
+.odds-row .slash:has(.gapline) { top: 6px; }
 
 .slash .on {
   color: var(--fg);
@@ -1590,7 +1620,9 @@ table.board {
   justify-content: center;
 }
 
-.logo img {
+.logo img,
+.betr img,
+.phone-logo img {
   display: block;
   width: 18px;
   height: 18px;
@@ -1601,6 +1633,18 @@ table.board {
   width: 28px;
   height: 28px;
   border-radius: var(--r-md);
+}
+
+.quote-head { display: contents; }
+.phone-logo { display: none; }
+.odds-row .phone-logo { display: block; position: absolute; }
+.odds-row .phone-logo img { display: none; }
+.slots .way { visibility: hidden; }
+
+.betr {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Expanded row: the opened row and its detail share one band, marked at the left edge. */
@@ -1677,7 +1721,6 @@ table.board {
 }
 
 .slots > span {
-  --gutter: 14px;
   display: grid;
   grid-template-columns: calc(50% - 2.3em) 1fr;
   align-items: baseline;
@@ -1688,7 +1731,7 @@ table.board {
 
 .slots .lead {
   justify-self: end;
-  padding-right: var(--gutter);
+  padding-right: 14px;
 }
 
 .slots .whole {
@@ -1709,12 +1752,6 @@ table.board {
 .slots .at .whole {
   padding: 0 12px;
   background: var(--surface);
-}
-
-@media (max-width: 720px) {
-  .board tr.detail td.sticky-col { position: relative; }
-  .slots { font-size: var(--fs-sm); }
-  .slots > span { --gutter: 6px; }
 }
 
 .caveat {
@@ -1768,6 +1805,244 @@ table.board {
   text-decoration: underline;
 }
 
+@media (max-width: 720px) {
+  .grid {
+    overflow-x: hidden;
+    --hit: 84px;
+  }
+
+  .board tr:is(.prop, .detail) { --fs-md: 14px; }
+  .board tr.detail {
+    --fs-base: 14px;
+  }
+
+  table.board,
+  .board :is(tbody, tbody tr, .empty, .more-row td) {
+    display: block;
+    width: 100%;
+  }
+
+  .board td.empty { white-space: normal; }
+
+  .more-inner { flex-wrap: wrap; }
+
+  .board thead {
+    display: block;
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+
+  .board thead tr {
+    display: grid;
+    grid-template-columns: 1fr var(--hit);
+  }
+
+  .board thead th:is(.sticky-col, .metric) {
+    position: static;
+    display: flex;
+    align-items: center;
+    width: auto;
+    min-width: 0;
+    height: 40px;
+    border-right: 0;
+  }
+
+  .board thead th.metric {
+    justify-content: center;
+    padding-inline: 4px;
+  }
+
+  .board thead th.book { display: none; }
+
+  .board tbody tr.prop {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--hit);
+  }
+
+  .board tr.prop :is(td.sticky-col, td.metric) {
+    position: static;
+    width: auto;
+    min-width: 0;
+    border-bottom: 0;
+  }
+
+  .board tr.prop td.sticky-col {
+    padding-block: 9px;
+    border-right: 0;
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  .board tr.prop td.metric {
+    display: flex;
+    align-items: center;
+  }
+
+  .mstack { padding: 0 4px; }
+
+  .hit {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .shaky {
+    position: static;
+    translate: none;
+  }
+
+  .idrow {
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    margin-bottom: 0;
+  }
+
+  .idrow :is(.matchup, .live) { line-height: 16px; }
+
+  .idrow .player { flex-basis: 100%; }
+  .idrow .bar { display: none; }
+
+  .pickrow {
+    flex-wrap: wrap;
+    row-gap: 0;
+  }
+
+  .board tr.prop td.odds {
+    grid-column: 1 / -1;
+    min-width: 0;
+    background: var(--band);
+  }
+
+  .odds-row {
+    grid-template-columns: repeat(var(--books), minmax(104px, 1fr));
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .odds-row .book {
+    min-width: 0;
+    padding: 8px 0 9px;
+    font-size: var(--fs-md);
+    line-height: 1.3;
+  }
+
+  .board tr.prop:not([aria-expanded="true"]) td.odds { border-bottom-width: 0; }
+
+  .board tr:is(.prop, .more-row):not(:first-child) { border-top: 3px solid var(--page); }
+
+  .odds-row .slash {
+    position: static;
+    display: block;
+  }
+
+  .phone-logo,
+  .odds-row .phone-logo {
+    position: relative;
+    display: block;
+  }
+
+  .odds-row .phone-logo img { display: block; }
+
+  .quote-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 3px;
+  }
+
+  .gapline { position: static; }
+
+  .board tbody tr.prop:focus-visible {
+    outline: 2px solid var(--row-outline);
+    outline-offset: -2px;
+  }
+
+  .board tbody tr.detail {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+  }
+
+  .board tr.detail td {
+    position: static;
+    width: auto;
+    border: 0;
+  }
+
+  .board tr.detail td > * {
+    width: auto;
+    min-width: 0;
+  }
+
+  .board tr.detail td.lines {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    align-items: center;
+    padding: 0 12px;
+  }
+
+  .board tr.detail td.sticky-col {
+    order: 1;
+    padding-block: 9px 10px;
+    border-top: 1px solid var(--sep);
+  }
+
+  .board tr.detail .phone-logo img {
+    width: 20px;
+    height: 20px;
+  }
+
+  .slots {
+    grid-column: 2;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: auto;
+    line-height: 1.3;
+  }
+
+  .slots > span {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    padding: 6px 0;
+    text-align: center;
+  }
+
+  .slots > :first-child { order: 3; }
+  .slots > .at { order: 2; }
+  .slots > :last-child { order: 1; }
+  .slots .way { visibility: visible; }
+
+  .slots .lead {
+    justify-self: center;
+    padding: 0;
+  }
+
+  .slots .at {
+    background: var(--band);
+    white-space: normal;
+  }
+
+  .slots .at .whole {
+    padding: 0 4px;
+    background: none;
+  }
+
+  .why { margin-bottom: 4px; }
+  .source { margin: 0; }
+  .caveat { margin-top: 4px; }
+}
+
+@media (max-width: 720px) and (hover: hover) {
+  .board tbody tr.prop:hover {
+    outline: 2px solid var(--row-outline);
+    outline-offset: -2px;
+  }
+}
+
 /* The one tooltip (components/Tip.tsx): fixed, so the table's scroll box cannot clip it. */
 .tip {
   position: fixed;
@@ -1789,7 +2064,7 @@ table.board {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  :root { --t-quick: 0s; --t-open: 0s; --t-close: 0s; }
+  :root { --t-quick: 0s; --t-open: 0s; --t-close: 0s; --t-unfold: 0s; }
 }
 
 @keyframes rise {
@@ -1868,13 +2143,28 @@ table.board {
 
 .tip:not([hidden]) { animation: rise calc(var(--t-open) / 2) var(--ease-open); }
 
-/* In-page content opens with motion and closes at once, so nothing below it waits. */
 .board tr.detail td > * { animation: rise var(--t-open) var(--ease-open); }
+.board tbody tr.detail { animation: unfold var(--t-unfold) var(--ease-unfold); }
+.board tbody tr.detail.closing { animation: fold var(--t-unfold) var(--ease-unfold) forwards; }
+.board tbody tr.prop[aria-expanded="true"] { animation: glide-up var(--t-unfold) var(--ease-unfold); }
+@media (max-width: 720px) {
+  .board tbody tr.detail { overflow: hidden; }
+  .board tr.detail td > * { animation-duration: var(--t-unfold); }
+}
+@keyframes unfold {
+  from { height: 0; }
+  to { height: var(--h); }
+}
+@keyframes fold {
+  from { height: var(--h); }
+  to { height: 0; }
+}
+@keyframes glide-up {
+  from { margin-top: var(--moved-up, 0px); }
+}
 .opt.unfold { animation: fade var(--t-open) var(--ease-open); }
 .chip { animation: grow var(--t-open) var(--ease-open); }
 
-/* The chip row holds the only in-page closes with motion. A removed chip: short, then the
-   chips after it slide into the gap (ChipRow, on --t-open). */
 .chip.leaving {
   animation: shrink calc(var(--t-close) * 0.75) var(--ease-close) forwards;
   pointer-events: none;

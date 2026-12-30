@@ -1,10 +1,12 @@
 "use client";
 
 import {
+  type CSSProperties,
   Fragment,
   type ReactNode,
   type RefObject,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +20,7 @@ import { isSlashShortcut } from "@/lib/keys";
 import { SearchBox } from "@/components/SearchBox";
 
 import {
+  BETR,
   type Book,
   type BoardRow,
   DASH,
@@ -75,10 +78,8 @@ type SortKey = "player" | "hit";
 type Sort = { key: SortKey; dir: 1 | -1 };
 
 type Column = {
-  id: string;
   header: ReactNode;
-  /** Set on a sortable column; its header becomes a sort button. */
-  sortKey?: SortKey;
+  sortKey: SortKey;
   /** A header tip; the header then shows an ⓘ. */
   tip?: string;
   className?: string;
@@ -121,11 +122,27 @@ function sorted(props: Prop[], { key, dir }: Sort): Prop[] {
   });
 }
 
+function BookImage({ book }: { book: Book }) {
+  return (
+    <>
+      <img src={`/books/${book.key}.webp`} alt="" />
+      <span className="sr">{book.name}</span>
+    </>
+  );
+}
+
 function Logo({ book }: { book: Book }) {
   return (
     <span className="logo" tabIndex={0} data-tip={book.name} data-tip-named="">
-      <img src={`/books/${book.key}.webp`} alt="" />
-      <span className="sr">{book.name}</span>
+      <BookImage book={book} />
+    </span>
+  );
+}
+
+function PhoneLogo({ book }: { book: Book }) {
+  return (
+    <span className="phone-logo">
+      <BookImage book={book} />
     </span>
   );
 }
@@ -186,11 +203,23 @@ function OddsPair({ prices, side }: { prices: Prices; side: string | null }) {
 
 function BookCell({ row, book }: { row: BoardRow; book: Book }) {
   const shown = bookLine(row, book);
-  if (shown === null) return <span className="none">{DASH}</span>;
+  if (shown === null) {
+    return (
+      <>
+        <span className="quote-head">
+          <PhoneLogo book={book} />
+        </span>
+        <span className="none">{DASH}</span>
+      </>
+    );
+  }
   const counted = inAverage(row, book);
   return (
     <span className={counted ? "slash" : "slash unused"} data-tip={bookTip(row, shown) ?? undefined}>
-      {shown.gapLine !== null && <span className="gapline">{shown.gapLine}</span>}
+      <span className="quote-head">
+        <PhoneLogo book={book} />
+        {shown.gapLine !== null && <span className="gapline">{shown.gapLine}</span>}
+      </span>
       <OddsPair prices={shown.prices} side={counted ? str(row, F.side) : null} />
     </span>
   );
@@ -247,15 +276,22 @@ export function Detail({ row, books }: { row: BoardRow; books: Book[] }) {
       </td>
       <td className="lines">
         <div className="slots">
-          <span />
-          <span className="at">
-            <span className="whole">Betr {num(row, F.line) ?? DASH}</span>
+          <span className="way" aria-hidden="true">
+            ↑
           </span>
-          <span />
+          <span className="at">
+            <span className="whole betr">
+              <BookImage book={BETR} /> {num(row, F.line) ?? DASH}
+            </span>
+          </span>
+          <span className="way" aria-hidden="true">
+            ↓
+          </span>
         </div>
       </td>
       {books.map((book) => (
         <td className="lines" key={book.key}>
+          <PhoneLogo book={book} />
           <BookLines row={row} book={book} />
         </td>
       ))}
@@ -263,21 +299,23 @@ export function Detail({ row, books }: { row: BoardRow; books: Book[] }) {
   );
 }
 
+function setUnfoldHeight(detail: HTMLTableRowElement | null) {
+  detail?.style.setProperty("--h", `${detail.scrollHeight}px`);
+}
+
 function shownBooks(rows: BoardRow[]): Book[] {
   return PRICED_BOOKS.filter((book) => rows.some((row) => bookLine(row, book) !== null));
 }
 
-function columnsFor(rows: BoardRow[], books: Book[]): Column[] {
+function columnsFor(rows: BoardRow[]): Column[] {
   return [
     {
-      id: "player",
       header: "Player",
       sortKey: "player",
       className: "sticky-col",
       cell: (row) => <PlayerCell row={row} />,
     },
     {
-      id: "hit",
       header: "Hit %",
       sortKey: "hit",
       tip: hitHeaderTip(rows),
@@ -285,14 +323,6 @@ function columnsFor(rows: BoardRow[], books: Book[]): Column[] {
       cellClass: (row) => edgeStep(edgePts(row)),
       cell: (row) => <HitCell row={row} />,
     },
-    ...books.map(
-      (book): Column => ({
-        id: book.key,
-        header: <Logo book={book} />,
-        className: "book",
-        cell: (row) => <BookCell row={row} book={book} />,
-      }),
-    ),
   ];
 }
 
@@ -377,20 +407,18 @@ function FilterBar({
 
 function SortHeader({
   col,
-  sortKey,
   sort,
   onSort,
 }: {
   col: Column;
-  sortKey: SortKey;
   sort: Sort;
   onSort: (key: SortKey) => void;
 }) {
-  const active = sort.key === sortKey;
+  const active = sort.key === col.sortKey;
   const dir = sort.dir < 0 ? "descending" : "ascending";
   return (
     <th scope="col" className={col.className} aria-sort={active ? dir : undefined}>
-      <button type="button" className="sort" onClick={() => onSort(sortKey)}>
+      <button type="button" className="sort" onClick={() => onSort(col.sortKey)}>
         {col.header}
         <span className="arrow" aria-hidden="true">
           {active ? (sort.dir < 0 ? "▾" : "▴") : ""}
@@ -411,12 +439,14 @@ export function BoardTable({
   emptyText?: string;
 }) {
   const [open, setOpen] = useState<string | null>(null);
+  const [foldingShut, setFoldingShut] = useState<string | null>(null);
   const [filters, setFilters] = useState<Filters>(NO_FILTERS);
   const [sort, setSort] = useState<Sort>(DEFAULT_SORT);
   const [shownCount, setShownCount] = useState(PAGE_SIZE);
   /** Position of the first row a "Show more" added, to bring into view once it renders. */
   const [revealFrom, setRevealFrom] = useState<number | null>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const toggledFrom = useRef<{ tableRow: HTMLElement; top: number } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const filtersButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -432,7 +462,7 @@ export function BoardTable({
   }, []);
 
   const books = useMemo(() => shownBooks(rows), [rows]);
-  const columns = useMemo(() => columnsFor(rows, books), [rows, books]);
+  const columns = useMemo(() => columnsFor(rows), [rows]);
   const props = useMemo(
     () => rows.map((row): Prop => ({ id: rowId(row), row, search: searchEntry(row, teamNames) })),
     [rows, teamNames],
@@ -475,6 +505,17 @@ export function BoardTable({
     // "Show all" and the last "Show more" remove the button that held focus.
     if (!grid.contains(document.activeElement)) first.focus({ preventScroll: true });
   }, [revealFrom]);
+
+  useLayoutEffect(() => {
+    const grid = gridRef.current;
+    if (!toggledFrom.current || !grid) return;
+    const { tableRow, top } = toggledFrom.current;
+    toggledFrom.current = null;
+    tableRow.style.removeProperty("--moved-up");
+    grid.scrollTop += tableRow.getBoundingClientRect().top - top;
+    const movedUp = top - tableRow.getBoundingClientRect().top;
+    if (movedUp > 1) tableRow.style.setProperty("--moved-up", `${movedUp}px`);
+  }, [open]);
 
   if (!rows.length) {
     return <p className="empty">{emptyText}</p>;
@@ -529,30 +570,28 @@ export function BoardTable({
         shown={matching.length}
       />
       <div className="grid" ref={gridRef}>
-        <table className="board">
+        <table className="board" style={{ "--books": books.length } as CSSProperties}>
           <thead>
             <tr>
-              {columns.map((col) =>
-                col.sortKey ? (
-                  <SortHeader
-                    key={col.id}
-                    col={col}
-                    sortKey={col.sortKey}
-                    sort={sort}
-                    onSort={changeSort}
-                  />
-                ) : (
-                  <th key={col.id} scope="col" className={col.className}>
-                    {col.header}
-                  </th>
-                ),
-              )}
+              {columns.map((col) => (
+                <SortHeader
+                  key={col.sortKey}
+                  col={col}
+                  sort={sort}
+                  onSort={changeSort}
+                />
+              ))}
+              {books.map((book) => (
+                <th key={book.key} scope="col" className="book">
+                  <Logo book={book} />
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
             {visible.length === 0 && (
               <tr>
-                <td colSpan={columns.length} className="empty">
+                <td colSpan={columns.length + books.length} className="empty">
                   No props match {activeSummary(options, filters)}.{" "}
                   {picked && (
                     <button type="button" className="link" onClick={clearPicks}>
@@ -570,7 +609,11 @@ export function BoardTable({
             )}
             {visible.map(({ id, row }, pos) => {
               const isOpen = open === id;
-              const toggle = () => setOpen(isOpen ? null : id);
+              const toggle = (tableRow: HTMLElement) => {
+                toggledFrom.current = { tableRow, top: tableRow.getBoundingClientRect().top };
+                setOpen(isOpen ? null : id);
+                setFoldingShut(isOpen ? id : null);
+              };
               return (
                 <Fragment key={id}>
                   <tr
@@ -580,19 +623,19 @@ export function BoardTable({
                     aria-expanded={isOpen}
                     onClick={(event) => {
                       if ((event.target as Element).closest(".logo")) return;
-                      toggle();
+                      toggle(event.currentTarget);
                     }}
                     onKeyDown={(event) => {
                       if (event.target !== event.currentTarget) return;
                       if (event.key === "Enter" || event.key === " ") {
                         event.preventDefault();
-                        toggle();
+                        toggle(event.currentTarget);
                       }
                     }}
                   >
                     {columns.map((col) => (
                       <td
-                        key={col.id}
+                        key={col.sortKey}
                         className={
                           [col.className, col.cellClass?.(row)].filter(Boolean).join(" ") ||
                           undefined
@@ -601,9 +644,26 @@ export function BoardTable({
                         {col.cell(row)}
                       </td>
                     ))}
+                    {books.length > 0 && (
+                      <td className="odds" colSpan={books.length}>
+                        <div className="odds-row">
+                          {books.map((book) => (
+                            <div className="book" key={book.key}>
+                              <BookCell row={row} book={book} />
+                            </div>
+                          ))}
+                        </div>
+                      </td>
+                    )}
                   </tr>
-                  {isOpen && (
-                    <tr className="detail">
+                  {(isOpen || foldingShut === id) && (
+                    <tr
+                      className={isOpen ? "detail" : "detail closing"}
+                      ref={setUnfoldHeight}
+                      onAnimationEnd={(event) => {
+                        if (!isOpen && event.target === event.currentTarget) setFoldingShut(null);
+                      }}
+                    >
                       <Detail row={row} books={books} />
                     </tr>
                   )}
@@ -612,7 +672,7 @@ export function BoardTable({
             })}
             {matching.length > PAGE_SIZE && (
               <tr className="more-row">
-                <td colSpan={columns.length}>
+                <td colSpan={columns.length + books.length}>
                   <div className="more-inner">
                     <span className="progress" aria-live="polite">
                       {remaining > 0

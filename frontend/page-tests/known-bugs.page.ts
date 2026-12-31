@@ -66,7 +66,8 @@ test.describe("desktop", () => {
   });
 
   test("Esc after a click on a category closes the popup", async ({ page, browserName }) => {
-    test.fail(browserName === "webkit", "Safari gives a clicked button no focus");
+    const safariOnMac = browserName === "webkit" && process.platform === "darwin";
+    test.fail(safariOnMac, "Safari on a Mac gives a clicked button no focus");
     await page.locator(CONTROLS["Filters button"]).click();
     await page.locator(CONTROLS.category).nth(1).click();
     await page.keyboard.press("Escape");

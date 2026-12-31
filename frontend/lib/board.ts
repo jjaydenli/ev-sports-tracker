@@ -492,12 +492,14 @@ export function formatPacificTime(
   iso: string,
   { seconds = false, date = true }: { seconds?: boolean; date?: boolean } = {},
 ): string {
-  const text = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIME_ZONE,
-    ...(date && { month: "short", day: "numeric" }),
+  const format = (options: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat("en-US", { timeZone: TIME_ZONE, ...options }).format(new Date(iso));
+  const time = format({
     hour: "numeric",
     minute: "2-digit",
     ...(seconds && { second: "2-digit" }),
-  }).format(new Date(iso));
-  return `${text} PT`;
+  });
+  if (!date) return `${time} PT`;
+  const day = format({ month: "short", day: "numeric" });
+  return `${day}, ${time} PT`;
 }

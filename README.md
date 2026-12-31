@@ -70,6 +70,8 @@ Frontend checks, once `npm --prefix frontend ci` has run ([Run the board locally
 
 ```bash
 cd frontend && npm test && npx tsc --noEmit && npm run lint
+npx playwright install chromium webkit   # once
+npm run test:page                        # taps through the built page in Chrome and Safari's engine
 ```
 
 ## Usage

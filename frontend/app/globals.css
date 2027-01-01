@@ -161,6 +161,7 @@ h1 {
 
 /* The description: two short labels in spaced caps, split by a bar like the pick line. */
 .lede {
+  --tracking: 0.14em;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -169,8 +170,28 @@ h1 {
   color: var(--muted);
   font-size: var(--fs-xs);
   font-weight: 500;
-  letter-spacing: 0.14em;
+  letter-spacing: var(--tracking);
   text-transform: uppercase;
+}
+
+.lede .app {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-right: calc(-1 * var(--tracking));
+  color: var(--fg);
+  font-weight: 700;
+}
+
+.lede img {
+  border-radius: 5px;
+}
+
+@media (max-width: 340px) {
+  .lede {
+    --tracking: 0.08em;
+    column-gap: 10px;
+  }
 }
 
 .pill {
@@ -224,8 +245,8 @@ h1 {
 .info-btn {
   display: inline-flex;
   vertical-align: middle;
-  margin: -5px -4px -5px 0;
-  padding: 5px;
+  margin: -6px -4px -6px -2px;
+  padding: 6px;
   border: 0;
   border-radius: 50%;
   background: none;
@@ -233,8 +254,8 @@ h1 {
   cursor: pointer;
 }
 .info-btn svg {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
 }
 .info-btn:hover,
 .info-btn:focus-visible {
@@ -1385,7 +1406,7 @@ table.board {
 .board th .sort {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   padding: 0;
   border: 0;
   background: none;
@@ -1399,7 +1420,33 @@ table.board {
 }
 
 .board th .sort .arrow {
-  min-width: 0.7em;
+  display: flex;
+  width: 12px;
+}
+
+.board .head {
+  display: flex;
+  align-items: baseline;
+  line-height: 19px;
+}
+
+.board .head .info-btn {
+  align-self: center;
+  margin-right: 8px;
+}
+
+.lede :is(.bar, img),
+.board .head :is(.bar, svg) {
+  translate: 0 0.5px;
+}
+
+.board .hint {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 16px;
+  margin-left: 2px;
+  font-size: var(--fs-xs);
+  font-weight: 500;
 }
 
 .board td.empty {
@@ -1418,8 +1465,12 @@ table.board {
   text-align: center;
 }
 
-.board th.metric .sort {
+.board th.metric .head {
   justify-content: center;
+}
+
+.board th.metric .sort {
+  flex-direction: row-reverse;
 }
 
 .board td.odds { padding: 0; }

@@ -13,7 +13,7 @@ import {
 } from "react";
 
 import { ChipRow } from "@/components/ChipRow";
-import { Warning } from "@/components/icons";
+import { SortArrow, Warning } from "@/components/icons";
 import { InfoTip } from "@/components/InfoTip";
 import { FiltersPopup } from "@/components/FiltersPopup";
 import { isSlashShortcut } from "@/lib/keys";
@@ -29,6 +29,7 @@ import {
   bool,
   bookChance,
   bookLine,
+  bookLogo,
   bookTip,
   edgePts,
   edgeStep,
@@ -82,6 +83,7 @@ type Column = {
   sortKey: SortKey;
   /** A header tip; the header then shows an ⓘ. */
   tip?: string;
+  hint?: string;
   className?: string;
   /** A per-row class on the cell, added to `className` (the Hit % fill step). */
   cellClass?: (row: BoardRow) => string | null;
@@ -125,7 +127,7 @@ function sorted(props: Prop[], { key, dir }: Sort): Prop[] {
 function BookImage({ book }: { book: Book }) {
   return (
     <>
-      <img src={`/books/${book.key}.webp`} alt="" />
+      <img src={bookLogo(book)} alt="" />
       <span className="sr">{book.name}</span>
     </>
   );
@@ -311,6 +313,7 @@ function columnsFor(rows: BoardRow[]): Column[] {
   return [
     {
       header: "Player",
+      hint: "Tap a row for details",
       sortKey: "player",
       className: "sticky-col",
       cell: (row) => <PlayerCell row={row} />,
@@ -418,13 +421,19 @@ function SortHeader({
   const dir = sort.dir < 0 ? "descending" : "ascending";
   return (
     <th scope="col" className={col.className} aria-sort={active ? dir : undefined}>
-      <button type="button" className="sort" onClick={() => onSort(col.sortKey)}>
-        {col.header}
-        <span className="arrow" aria-hidden="true">
-          {active ? (sort.dir < 0 ? "▾" : "▴") : ""}
-        </span>
-      </button>
-      {col.tip && <InfoTip tip={col.tip} label={`About ${col.header}`} />}
+      <span className="head">
+        <button type="button" className="sort" onClick={() => onSort(col.sortKey)}>
+          {col.header}
+          <span className="arrow">{active && <SortArrow up={sort.dir > 0} />}</span>
+        </button>
+        {col.tip && <InfoTip tip={col.tip} label={`About ${col.header}`} />}
+        {col.hint && (
+          <span className="hint" aria-hidden="true">
+            <span className="bar" />
+            {col.hint}
+          </span>
+        )}
+      </span>
     </th>
   );
 }

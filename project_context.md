@@ -77,7 +77,7 @@ Default: all leagues (NBA, MLB, WNBA). Filter with `--mlb` / `--nba` / `--wnba` 
 ev-sports-tracker/
 ├── scripts/                            # check_arch_sync.sh; local-board.sh (root package.json `npm run dev`: uvicorn web.local_board + next dev, BOARD_LOCAL=1)
 ├── docs/design/                        # architecture decision records
-├── .github/workflows/                  # ci.yml; live-board.yml (4x/day scrape → web.publish)
+├── .github/workflows/                  # ci.yml; page-tests.yml (frontend changes only); live-board.yml (4x/day scrape → web.publish)
 ├── frontend/                           # Next.js hosted board (app/, components/, fonts/ (OFL caps subset), lib/{board-fields,books,market-words}.json, lib/{filters,search,keys}.ts, lib/*.test.ts via Vitest, page-tests/ via Playwright on the built page, public/books/)
 ├── ev                                    # → backend pipeline_runner
 ├── loop                                  # ./ev loop; all leagues, no default --min-ev; colored table + toast

@@ -1,6 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { centreOf, CONTROLS, dragInChrome, openBoardAndWaitForReact, PHONE, skipToSettledPage, tapOn, topOf } from "./board-page";
+import { centreOf, CONTROLS, dragInChrome, openBoardAndWaitForReact, PHONE, PHONE_SIDEWAYS, skipToSettledPage, tapOn, topOf } from "./board-page";
 import ports from "./ports.json";
 
 async function brightnessOfLightestFullWidthLine(page: Page): Promise<number> {
@@ -83,6 +83,61 @@ test.describe("phone", () => {
     expect(await row.locator(".odds-row").evaluate((prices) => prices.scrollLeft)).toBeGreaterThan(0);
     expect([await leftOf(".sticky-col"), await leftOf(".metric")]).toEqual(before);
     expect(await page.evaluate(() => window.scrollX)).toBe(0);
+  });
+});
+
+for (const width of [700, 1440]) {
+  test(`a row reached by keyboard shows its outline at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await openBoardAndWaitForReact(page);
+    const row = page.locator(CONTROLS.row).first();
+    const look = () =>
+      row.evaluate((tableRow) => {
+        const { outlineStyle, outlineColor } = getComputedStyle(tableRow);
+        return [outlineStyle, outlineColor, getComputedStyle(tableRow.querySelector("td")!).boxShadow];
+      });
+    const before = await look();
+    await page.keyboard.press("Tab");
+    await row.focus();
+    await skipToSettledPage(page);
+    const [outlineStyle, outlineColor, boxShadow] = await look();
+    expect(width <= 720 ? outlineStyle : boxShadow).not.toBe("none");
+    expect([outlineColor, boxShadow]).not.toEqual(before.slice(1));
+  });
+}
+
+test("turning a phone sideways never flashes the row dividers", async ({ page }) => {
+  await page.setViewportSize(PHONE.viewport);
+  await openBoardAndWaitForReact(page);
+  await page.setViewportSize(PHONE_SIDEWAYS.viewport);
+  const fadingDividers = await page.evaluate(
+    () =>
+      new Promise<number>((resolve) =>
+        requestAnimationFrame(() =>
+          resolve(
+            document
+              .getAnimations()
+              .filter((a) => a instanceof CSSTransition && a.transitionProperty.startsWith("border"))
+              .length,
+          ),
+        ),
+      ),
+  );
+  expect(fadingDividers).toBe(0);
+});
+
+test.describe("phone sideways", () => {
+  test.use({ ...PHONE_SIDEWAYS, isMobile: true });
+
+  test("a tapped row keeps no hover outline", async ({ page }) => {
+    await openBoardAndWaitForReact(page);
+    const row = page.locator(CONTROLS.row).first();
+    const outline = () =>
+      row.locator("td").first().evaluate((cell) => getComputedStyle(cell).boxShadow);
+    const before = await outline();
+    await tapOn(page, row);
+    await skipToSettledPage(page);
+    expect(await outline()).toBe(before);
   });
 });
 

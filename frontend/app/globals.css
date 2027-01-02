@@ -114,7 +114,9 @@ h1 {
   :root {
     --t-unfold: 150ms;
   }
+}
 
+@media (max-width: 1023px) {
   main {
     padding-inline: 16px;
   }
@@ -244,7 +246,6 @@ h1 {
    padding makes the 24px hit target. */
 .info-btn {
   display: inline-flex;
-  vertical-align: middle;
   margin: -6px -4px -6px -2px;
   padding: 6px;
   border: 0;
@@ -1334,7 +1335,6 @@ body:has([aria-modal="true"]) .sbox .skey {
 }
 
 .grid {
-  --player: 380px;
   --hit: 120px;
   overflow: auto;
   max-height: calc(100vh - 150px);
@@ -1346,8 +1346,7 @@ body:has([aria-modal="true"]) .sbox .skey {
 table.board {
   border-collapse: separate;
   border-spacing: 0;
-  width: max-content;
-  min-width: 100%;
+  width: 100%;
   font-size: var(--fs-base);
 }
 
@@ -1388,8 +1387,8 @@ table.board {
 
 @media (min-width: 721px) {
   .board .sticky-col {
-    width: var(--player);
-    min-width: var(--player);
+    width: 380px;
+    min-width: 200px;
   }
 }
 
@@ -1462,7 +1461,7 @@ table.board {
 .board th.metric {
   width: var(--hit);
   min-width: var(--hit);
-  text-align: center;
+  padding-inline: 4px;
 }
 
 .board th.metric .head {
@@ -1483,39 +1482,45 @@ table.board {
 
 .odds-row .book {
   position: relative;
-  padding: 11px 12px;
+  padding: 11px 4px;
 }
-
-.board th.book { width: calc((100% - var(--player) - var(--hit)) / var(--books)); }
 
 .board th.book,
 .odds-row .book {
-  min-width: 156px;
+  min-width: 130px;
   text-align: center;
 }
 
 .board tbody tr.prop {
-  --row-outline: var(--hover-line);
+  --row-outline: transparent;
   cursor: pointer;
+}
+
+@media (hover: hover) {
+  .board tbody tr.prop:hover { --row-outline: var(--hover-line); }
+}
+
+.board tr.prop td.sticky-col {
+  padding-right: 8px;
+  white-space: normal;
 }
 
 .board tbody tr.prop:focus-visible {
   --row-outline: var(--focus);
-  outline: none;
 }
 
 @media (min-width: 721px) {
-  /* Hover: one accent outline round the whole row, drawn inside the cells so it never sits
-     on the dividers between them. */
-  .board tbody tr.prop:is(:hover, :focus-visible) td {
+  .board tbody tr.prop { outline: none; }
+
+  .board tbody tr.prop td {
     box-shadow: inset 0 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
   }
 
-  .board tbody tr.prop:is(:hover, :focus-visible) td:first-child {
+  .board tbody tr.prop td:first-child {
     box-shadow: inset 2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
   }
 
-  .board tbody tr.prop:is(:hover, :focus-visible) td:last-child {
+  .board tbody tr.prop td:last-child {
     box-shadow: inset -2px 2px 0 var(--row-outline), inset 0 -2px 0 var(--row-outline);
   }
 }
@@ -1595,7 +1600,7 @@ table.board {
   align-items: center;
   gap: 1px;
   width: 100%;
-  padding: 11px 12px;
+  padding: 11px 4px;
 }
 
 .hit {
@@ -1611,11 +1616,11 @@ table.board {
 
 .shaky {
   position: absolute;
-  top: calc(50% + 1px);
-  left: calc(100% + 5px);
-  translate: 0 -50%;
-  width: 13px;
-  height: 13px;
+  bottom: calc(100% - 3px);
+  left: 50%;
+  translate: -50% 0;
+  width: 12px;
+  height: 12px;
   fill: none;
   stroke: color-mix(in srgb, var(--fg) 60%, transparent);
   stroke-width: 1.4;
@@ -1790,7 +1795,7 @@ table.board {
 
 .slots > span {
   display: grid;
-  grid-template-columns: calc(50% - 2.3em) 1fr;
+  grid-template-columns: max(50% - 2.3em, 3.2em) 1fr;
   align-items: baseline;
   align-content: center;
   color: var(--muted);
@@ -1799,7 +1804,7 @@ table.board {
 
 .slots .lead {
   justify-self: end;
-  padding-right: 14px;
+  padding-right: 10px;
 }
 
 .slots .whole {
@@ -1873,6 +1878,40 @@ table.board {
   text-decoration: underline;
 }
 
+@media (max-width: 1023px) {
+  .grid { --hit: 96px; }
+
+  .board tr.prop td.sticky-col {
+    padding-block: 9px;
+    line-height: 1.25;
+  }
+
+  .idrow {
+    flex-wrap: wrap;
+    gap: 3px 6px;
+    margin-bottom: 0;
+  }
+
+  .idrow :is(.matchup, .live) { line-height: 16px; }
+
+  .idrow .player { flex-basis: 100%; }
+  .idrow .bar { display: none; }
+
+  .pickrow {
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+}
+
+@media (min-width: 721px) and (max-height: 500px) {
+  .grid { max-height: calc(100svh - 16px); }
+
+  .board thead th {
+    height: 40px;
+    padding-block: 4px;
+  }
+}
+
 @media (max-width: 720px) {
   .grid {
     overflow-x: hidden;
@@ -1918,7 +1957,6 @@ table.board {
 
   .board thead th.metric {
     justify-content: center;
-    padding-inline: 4px;
   }
 
   .board thead th.book { display: none; }
@@ -1933,14 +1971,8 @@ table.board {
     position: static;
     width: auto;
     min-width: 0;
-    border-bottom: 0;
-  }
-
-  .board tr.prop td.sticky-col {
-    padding-block: 9px;
-    border-right: 0;
-    line-height: 1.25;
-    white-space: normal;
+    border-right-width: 0;
+    border-bottom-width: 0;
   }
 
   .board tr.prop td.metric {
@@ -1948,34 +1980,9 @@ table.board {
     align-items: center;
   }
 
-  .mstack { padding: 0 4px; }
+  .mstack { padding-block: 0; }
 
-  .hit {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-  }
-
-  .shaky {
-    position: static;
-    translate: none;
-  }
-
-  .idrow {
-    flex-wrap: wrap;
-    gap: 3px 6px;
-    margin-bottom: 0;
-  }
-
-  .idrow :is(.matchup, .live) { line-height: 16px; }
-
-  .idrow .player { flex-basis: 100%; }
-  .idrow .bar { display: none; }
-
-  .pickrow {
-    flex-wrap: wrap;
-    row-gap: 0;
-  }
+  .pickrow { column-gap: 14px; }
 
   .board tr.prop td.odds {
     grid-column: 1 / -1;
@@ -2024,7 +2031,7 @@ table.board {
 
   .gapline { position: static; }
 
-  .board tbody tr.prop:focus-visible {
+  .board tbody tr.prop {
     outline: 2px solid var(--row-outline);
     outline-offset: -2px;
   }
@@ -2102,13 +2109,6 @@ table.board {
   .why { margin-bottom: 4px; }
   .source { margin: 0; }
   .caveat { margin-top: 4px; }
-}
-
-@media (max-width: 720px) and (hover: hover) {
-  .board tbody tr.prop:hover {
-    outline: 2px solid var(--row-outline);
-    outline-offset: -2px;
-  }
 }
 
 /* The one tooltip (components/Tip.tsx): fixed, so the table's scroll box cannot clip it. */

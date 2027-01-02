@@ -2,7 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 export const PHONE = { viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true };
 export const PHONE_SIDEWAYS = {
-  viewport: { width: 844, height: 390 },
+  viewport: { width: 750, height: 348 },
   hasTouch: true,
   isMobile: false,
 };

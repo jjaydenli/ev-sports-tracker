@@ -147,8 +147,8 @@ export function readPage(page: Page): Promise<Snapshot> {
       seen.set(kind + baseName, count);
       const box = element.getBoundingClientRect();
       const target = (element.querySelector(".disc") ?? element).getBoundingClientRect();
-      const tapX = target.x + Math.min(target.width / 2, 60);
-      const tapY = target.y + target.height / 2;
+      const tapX = Math.round(target.x + Math.min(target.width / 2, 60));
+      const tapY = Math.round(target.y + target.height / 2);
       const onTop = document.elementFromPoint(tapX, tapY);
       controls.push({
         kind,

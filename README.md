@@ -130,7 +130,7 @@ To work on the page against another board API instead, run `npm run dev` inside 
 ```
 ev-sports-tracker/
 ├── ev                    # entry point → backend/core/pipeline_runner.py
-├── .github/workflows/    # ci.yml (tests, lint, types), live-board.yml (scheduled scrape)
+├── .github/workflows/    # ci.yml (tests, lint, types), page-tests.yml (browser tests), live-board.yml (scheduled scrape)
 ├── frontend/             # Next.js hosted board page
 │   ├── app/              # page (revalidates every 5 min), layout, error page
 │   ├── components/       # board table, status pill, tooltips

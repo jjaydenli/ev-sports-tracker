@@ -213,17 +213,18 @@ test.describe("phone sideways", () => {
 
   test("in Chrome, a table that grows scrolls a page that was at its end", async ({ page, browserName }) => {
     test.fail(browserName === "chromium", bug("in Chrome, a table that grows scrolls a page that was at its end"));
-    const evOnly = page.locator(CONTROLS["+EV only"]);
-    await tapOn(page, page.locator(CONTROLS["game state"], { hasText: "Live" }));
+    const pressEvOnly = () =>
+      page.locator(CONTROLS["+EV only"]).evaluate((button: HTMLElement) => button.click());
+    await page.locator(CONTROLS.search).fill("CLE");
     await skipToSettledPage(page);
     await scrollToEnd(page);
-    await tapOn(page, evOnly);
+    await pressEvOnly();
     await skipToSettledPage(page);
     await scrollToEnd(page);
-    const before = await topOf(evOnly);
-    await tapOn(page, evOnly);
+    const before = await page.evaluate(() => window.scrollY);
+    await pressEvOnly();
     await skipToSettledPage(page);
-    expect(await topOf(evOnly)).toBeCloseTo(before, 0);
+    expect(await page.evaluate(() => window.scrollY)).toBe(before);
   });
 
   test.fail(bug("the popup runs off a phone held sideways"), async ({ page }) => {

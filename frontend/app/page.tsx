@@ -1,7 +1,7 @@
 import { BoardTable } from "@/components/BoardTable";
 import { StatusPill } from "@/components/StatusPill";
 import { TipLayer } from "@/components/Tip";
-import { BETR, SITE_NAME, SOURCE_URL, emptyCause, fetchBoard, isLocalBoard } from "@/lib/board";
+import { BETR, SITE_NAME, SOURCE_URL, bookLogo, emptyCause, fetchBoard, isLocalBoard } from "@/lib/board";
 
 // ISR: visitors get the cached page; only the background revalidation waits on the API.
 // Next reads this segment config statically, so it cannot import REVALIDATE_SECONDS
@@ -27,9 +27,12 @@ export default async function Page() {
           </a>
         </div>
         <p className="lede">
-          <span>Fair hit chance vs Betr breakeven</span>
+          <span className="app">
+            <img src={bookLogo(BETR)} alt="" width={20} height={20} />
+            {BETR.name}
+          </span>
           <span className="bar" aria-hidden="true" />
-          <span>Select a row for the breakdown</span>
+          <span>Hit % from sportsbook odds</span>
         </p>
         <StatusPill run={latestRun} board={board} local={isLocalBoard()} />
       </header>

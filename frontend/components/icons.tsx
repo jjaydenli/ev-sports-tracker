@@ -15,6 +15,14 @@ export function Chevron({ className }: { className?: string }) {
   );
 }
 
+export function SortArrow({ up }: { up: boolean }) {
+  return (
+    <svg width="12" height="12" viewBox="0 0 12 12" {...ICON_PROPS}>
+      <path d={up ? "M3 8h6L6 4z" : "M3 4h6L6 8z"} fill="currentColor" />
+    </svg>
+  );
+}
+
 /** Two slider rails with knobs: the Filters trigger. */
 export function Sliders() {
   return (

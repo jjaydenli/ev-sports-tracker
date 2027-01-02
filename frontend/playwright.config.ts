@@ -9,7 +9,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: 0,
   timeout: 120_000,
-  workers: process.env.CI ? 1 : undefined,
+  workers: process.env.CI ? 2 : undefined,
   reporter: "list",
   use: { baseURL: `http://127.0.0.1:${ports.board}`, trace: "retain-on-failure" },
   projects: [

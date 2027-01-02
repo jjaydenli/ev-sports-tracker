@@ -190,6 +190,10 @@ function bookByKey(key: string): Book | undefined {
 
 export const BETR = bookByKey("betr") as Book;
 
+export function bookLogo(book: Book): string {
+  return `/books/${book.key}.webp`;
+}
+
 /** "dk:NBA" → "DraftKings"; unknown sources fall back to the raw key. */
 export function sourceBookName(sourceKey: string): string {
   return bookByKey(sourceKey.split(":")[0])?.name ?? sourceKey;

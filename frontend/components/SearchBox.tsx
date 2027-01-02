@@ -44,7 +44,10 @@ export function SearchBox({
         value={text}
         onChange={(event) => onText(event.target.value)}
         onKeyDown={(event) => {
+          const isTouchSearchKey =
+            event.key === "Enter" && window.matchMedia("(pointer: coarse)").matches;
           if (event.key === "Escape" && text) onText("");
+          else if (event.key === "Escape" || isTouchSearchKey) event.currentTarget.blur();
         }}
       />
       {!text && (

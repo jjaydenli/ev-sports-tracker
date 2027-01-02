@@ -44,6 +44,17 @@ test.describe("phone", () => {
     expect(Math.abs((await topOf(rows.nth(6))) - before)).toBeLessThanOrEqual(1);
   });
 
+  test("the keyboard's search key closes it, and × goes back to the box", async ({ page }) => {
+    const search = page.locator(CONTROLS.search);
+    await search.fill("a");
+    await search.press("Enter");
+    await expect(search).not.toBeFocused();
+    await expect(search).toHaveValue("a");
+    await tapOn(page, page.locator(CONTROLS["search ×"]));
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
+  });
+
   test("opening a row never flashes a light line", async ({ page }) => {
     const closed = await brightnessOfLightestFullWidthLine(page);
     await tapOn(page, page.locator(CONTROLS.row).first());

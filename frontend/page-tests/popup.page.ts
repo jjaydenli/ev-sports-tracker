@@ -41,6 +41,30 @@ test.describe("desktop", () => {
     await expect(page.locator(CONTROLS["popup search"])).toBeFocused();
   });
 
+  test("Esc empties the search box, then leaves it; Enter stays in it", async ({ page }) => {
+    const search = page.locator(CONTROLS.search);
+    await search.fill("a");
+    await search.press("Enter");
+    await expect(search).toBeFocused();
+    await search.press("Escape");
+    await expect(search).toHaveValue("");
+    await expect(search).toBeFocused();
+    await search.press("Escape");
+    await expect(search).not.toBeFocused();
+  });
+
+  test("the search box in use shows one outline, hovered or not", async ({ page }) => {
+    const search = page.locator(CONTROLS.search);
+    await search.focus();
+    await search.hover();
+    await skipToSettledPage(page);
+    const look = await page.locator(".sbox").evaluate((box) => {
+      const { outlineStyle, borderTopColor } = getComputedStyle(box);
+      return { outlineStyle, borderTopColor };
+    });
+    expect(look).toEqual({ outlineStyle: "solid", borderTopColor: "rgba(0, 0, 0, 0)" });
+  });
+
   test("the / hint shows only in the box / goes to", async ({ page }) => {
     const boardHint = page.locator(".sbox .skey");
     await expect(boardHint).toBeVisible();

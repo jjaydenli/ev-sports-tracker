@@ -1185,6 +1185,7 @@ input:focus-visible,
 }
 
 .sbox:focus-within {
+  border-color: transparent;
   outline: 2px solid var(--focus);
   outline-offset: 1px;
 }
